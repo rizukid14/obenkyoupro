@@ -1,0 +1,302 @@
+package com.obenkyou.pro.ui.navigation
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.runtime.Composable
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.obenkyou.pro.data.AppDatabase
+import com.obenkyou.pro.ui.learn.GrammarListScreen
+import com.obenkyou.pro.ui.learn.KanaListScreen
+import com.obenkyou.pro.ui.learn.KanjiDetailScreen
+import com.obenkyou.pro.ui.learn.KanjiListScreen
+import com.obenkyou.pro.ui.learn.NumberListScreen
+import com.obenkyou.pro.ui.learn.ParticleListScreen
+import com.obenkyou.pro.ui.learn.VocabDetailScreen
+import com.obenkyou.pro.ui.learn.VocabListScreen
+import com.obenkyou.pro.ui.menu.MainMenuScreen
+import com.obenkyou.pro.ui.settings.SettingsScreen
+import com.obenkyou.pro.ui.test.FindKanjiTestScreen
+import com.obenkyou.pro.ui.test.KanaTestScreen
+import com.obenkyou.pro.ui.test.NumberTestScreen
+import com.obenkyou.pro.ui.test.ParticleTestScreen
+import com.obenkyou.pro.ui.test.RecogniseKanjiTestScreen
+import com.obenkyou.pro.ui.test.TestModeSelectScreen
+import com.obenkyou.pro.ui.test.VocabTestScreen
+
+@Composable
+fun AppNavigation(database: AppDatabase) {
+    val navController = rememberNavController()
+
+    NavHost(
+        navController = navController,
+        startDestination = Screen.MainMenu.route,
+        enterTransition = {
+            slideInHorizontally(
+                initialOffsetX = { fullWidth -> (fullWidth * 0.12f).toInt() },
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            ) + fadeIn(
+                animationSpec = tween(280, easing = FastOutSlowInEasing)
+            )
+        },
+        exitTransition = {
+            slideOutHorizontally(
+                targetOffsetX = { fullWidth -> -(fullWidth * 0.12f).toInt() },
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            ) + fadeOut(
+                animationSpec = tween(220, easing = FastOutSlowInEasing)
+            )
+        },
+        popEnterTransition = {
+            slideInHorizontally(
+                initialOffsetX = { fullWidth -> -(fullWidth * 0.12f).toInt() },
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            ) + fadeIn(
+                animationSpec = tween(280, easing = FastOutSlowInEasing)
+            )
+        },
+        popExitTransition = {
+            slideOutHorizontally(
+                targetOffsetX = { fullWidth -> (fullWidth * 0.12f).toInt() },
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            ) + fadeOut(
+                animationSpec = tween(220, easing = FastOutSlowInEasing)
+            )
+        }
+    ) {
+        // Main Menu
+        composable(Screen.MainMenu.route) {
+            MainMenuScreen(
+                database = database,
+                onNavigateToLearn = { category ->
+                    when (category) {
+                        "KANJI" -> navController.navigate(Screen.KanjiList.route)
+                        "VOCAB" -> navController.navigate(Screen.VocabList.route)
+                        "HIRAGANA" -> navController.navigate(Screen.KanaList.createRoute("HIRAGANA"))
+                        "KATAKANA" -> navController.navigate(Screen.KanaList.createRoute("KATAKANA"))
+                        "NUMBERS" -> navController.navigate(Screen.NumberList.route)
+                        "PARTICLES" -> navController.navigate(Screen.ParticleList.route)
+                        "GRAMMAR" -> navController.navigate(Screen.GrammarList.route)
+                    }
+                },
+                onNavigateToTest = { category ->
+                    when (category) {
+                        "KANJI" -> navController.navigate(Screen.TestModeSelect.createRoute("KANJI"))
+                        "VOCAB" -> navController.navigate(Screen.TestModeSelect.createRoute("VOCAB"))
+                        "HIRAGANA" -> navController.navigate(Screen.KanaTest.createRoute("HIRAGANA"))
+                        "KATAKANA" -> navController.navigate(Screen.KanaTest.createRoute("KATAKANA"))
+                        "NUMBERS" -> navController.navigate(Screen.NumberTest.route)
+                        "PARTICLES" -> navController.navigate(Screen.ParticleTest.route)
+                        else -> navController.navigate(Screen.TestModeSelect.createRoute("KANJI"))
+                    }
+                },
+                onNavigateToSettings = { navController.navigate(Screen.Settings.route) }
+            )
+        }
+
+        // Learn Screens
+        composable(Screen.KanjiList.route) {
+            KanjiListScreen(
+                database = database,
+                onKanjiSelected = { char ->
+                    navController.navigate(Screen.KanjiDetail.createRoute(char))
+                },
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.KanjiDetail.route,
+            arguments = listOf(navArgument("char") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val char = backStackEntry.arguments?.getString("char") ?: "宇"
+            KanjiDetailScreen(
+                kanjiChar = char,
+                database = database,
+                onBack = { navController.popBackStack() },
+                onNavigateKanji = { newChar ->
+                    navController.navigate(Screen.KanjiDetail.createRoute(newChar)) {
+                        popUpTo(Screen.KanjiDetail.route) { inclusive = true }
+                    }
+                },
+                onStartQuiz = {
+                    navController.navigate(Screen.TestModeSelect.createRoute("KANJI"))
+                }
+            )
+        }
+
+        composable(Screen.VocabList.route) {
+            VocabListScreen(
+                database = database,
+                onVocabSelected = { id ->
+                    navController.navigate(Screen.VocabDetail.createRoute(id))
+                },
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.VocabDetail.route,
+            arguments = listOf(navArgument("id") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val id = backStackEntry.arguments?.getInt("id") ?: 1
+            VocabDetailScreen(
+                vocabId = id,
+                database = database,
+                onBack = { navController.popBackStack() },
+                onNavigateKanji = { char ->
+                    navController.navigate(Screen.KanjiDetail.createRoute(char))
+                },
+                onStartQuiz = {
+                    navController.navigate(Screen.TestModeSelect.createRoute("VOCAB"))
+                }
+            )
+        }
+
+        composable(
+            route = Screen.KanaList.route,
+            arguments = listOf(navArgument("type") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val type = backStackEntry.arguments?.getString("type") ?: "HIRAGANA"
+            KanaListScreen(
+                kanaType = type,
+                database = database,
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.ParticleList.route) {
+            ParticleListScreen(
+                database = database,
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.GrammarList.route) {
+            GrammarListScreen(
+                database = database,
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.NumberList.route) {
+            NumberListScreen(
+                database = database,
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.Settings.route) {
+            SettingsScreen(onBack = { navController.popBackStack() })
+        }
+
+        // Test Mode Select
+        composable(
+            route = Screen.TestModeSelect.route,
+            arguments = listOf(navArgument("category") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val category = backStackEntry.arguments?.getString("category") ?: "KANJI"
+            TestModeSelectScreen(
+                category = category,
+                database = database,
+                onNavigateToTest = { mode ->
+                    when (mode) {
+                        "FIND_KANJI" -> navController.navigate(Screen.FindKanjiTest.route)
+                        "RECOGNISE_KANJI" -> navController.navigate(Screen.RecogniseKanjiTest.route)
+                        "VOCAB_FIND" -> navController.navigate(Screen.VocabTest.createRoute("VOCAB_FIND"))
+                        "VOCAB_RECOGNISE" -> navController.navigate(Screen.VocabTest.createRoute("VOCAB_RECOGNISE"))
+                        "PARTICLE_QUIZ" -> navController.navigate(Screen.ParticleTest.route)
+                        else -> navController.navigate(Screen.FindKanjiTest.route)
+                    }
+                },
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        // Test Screens
+        composable(Screen.FindKanjiTest.route) {
+            FindKanjiTestScreen(
+                database = database,
+                onBack = { navController.popBackStack() },
+                onNavigateToLearnKanji = { char ->
+                    navController.navigate(Screen.KanjiDetail.createRoute(char))
+                }
+            )
+        }
+
+        composable(Screen.RecogniseKanjiTest.route) {
+            RecogniseKanjiTestScreen(
+                database = database,
+                onBack = { navController.popBackStack() },
+                onNavigateToLearnKanji = { char ->
+                    navController.navigate(Screen.KanjiDetail.createRoute(char))
+                }
+            )
+        }
+
+        composable(
+            route = Screen.VocabTest.route,
+            arguments = listOf(navArgument("submode") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val submode = backStackEntry.arguments?.getString("submode") ?: "VOCAB_FIND"
+            VocabTestScreen(
+                submode = submode,
+                database = database,
+                onBack = { navController.popBackStack() },
+                onNavigateToLearnVocab = { word ->
+                    navController.navigate(Screen.VocabList.route)
+                }
+            )
+        }
+
+        composable(Screen.ParticleTest.route) {
+            ParticleTestScreen(
+                database = database,
+                onBack = { navController.popBackStack() },
+                onNavigateToLearnParticles = {
+                    navController.navigate(Screen.ParticleList.route)
+                }
+            )
+        }
+
+        composable(
+            route = Screen.KanaTest.route,
+            arguments = listOf(navArgument("type") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val type = backStackEntry.arguments?.getString("type") ?: "HIRAGANA"
+            KanaTestScreen(
+                kanaType = type,
+                database = database,
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.NumberTest.route) {
+            NumberTestScreen(
+                database = database,
+                onBack = { navController.popBackStack() }
+            )
+        }
+    }
+}

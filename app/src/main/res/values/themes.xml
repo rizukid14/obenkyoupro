@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.ObenkyouPro" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#323437</item>
+        <item name="android:navigationBarColor">#323437</item>
+        <item name="android:windowBackground">#323437</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

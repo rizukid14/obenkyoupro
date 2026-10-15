@@ -1,0 +1,356 @@
+package com.obenkyou.pro.ui.test
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.obenkyou.pro.ObenkyouApp
+import com.obenkyou.pro.data.AppDatabase
+import com.obenkyou.pro.data.entity.NumberEntity
+import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
+import com.obenkyou.pro.ui.components.bounce
+import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NumberTestScreen(
+    database: AppDatabase,
+    onBack: () -> Unit
+) {
+    val palette = LocalObenkyouPalette.current
+    val soundManager = remember { ObenkyouApp.instance.soundEffectManager }
+    val scope = rememberCoroutineScope()
+
+    val numberList by database.numberDao().getAllNumbers().collectAsState(initial = emptyList())
+    val userStats by database.userStatDao().getStatsByCategory("NUMBER").collectAsState(initial = emptyList())
+    val statsMap = remember(userStats) { userStats.associateBy({ it.itemId }, { it.statisticalWeight }) }
+
+    val session = rememberTestSession("NUMBER", "BASIC")
+
+    var target by remember { mutableStateOf<NumberEntity?>(null) }
+    var choices by remember { mutableStateOf<List<NumberEntity>>(emptyList()) }
+    var chosenId by remember { mutableStateOf<String?>(null) }
+
+    val scrollState = rememberScrollState()
+
+    LaunchedEffect(chosenId) {
+        if (chosenId != null) {
+            kotlinx.coroutines.delay(80)
+            scrollState.animateScrollTo(
+                value = scrollState.maxValue,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            )
+        } else {
+            scrollState.animateScrollTo(
+                value = 0,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            )
+        }
+    }
+
+    fun loadNewQuestion() {
+        if (numberList.size < 2) return
+        chosenId = null
+        val t = StatisticalWeightEngine.selectWeightedItem(numberList) { item ->
+            statsMap[AppDatabase.statKey("NUMBER", item.id)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
+        } ?: numberList.random()
+        target = t
+        choices = StatisticalWeightEngine.generateChoices(
+            correctItem = t,
+            pool = numberList,
+            totalChoices = 4,
+            idProvider = { it.id }
+        )
+    }
+
+    LaunchedEffect(numberList) {
+        if (numberList.isNotEmpty() && target == null) loadNewQuestion()
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = "Benar: ${session.score}   Salah: ${session.errors}",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.textPrimary
+                            )
+                            Text(
+                                text = "Tes Angka (数字)",
+                                fontSize = 11.sp,
+                                color = palette.textSecondary
+                            )
+                        }
+                        Text(
+                            text = "${session.index}/${session.total}",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            color = palette.primary
+                        )
+                    }
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = palette.textPrimary)
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.background)
+            )
+        },
+        containerColor = palette.background
+    ) { paddingValues ->
+        if (session.finished) {
+            TestResultScreen(
+                title = "Tes Angka (数字)",
+                score = session.score,
+                errors = session.errors,
+                total = session.total,
+                testedItems = session.testedItems,
+                onRestart = { session.restart(); loadNewQuestion() },
+                onFinish = { session.restart(); onBack() }
+            )
+            return@Scaffold
+        }
+        val t = target
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .verticalScroll(scrollState)
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            if (t == null) {
+                Text("Memuat angka...", color = palette.textSecondary)
+                return@Column
+            }
+
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = palette.surface),
+                border = BorderStroke(1.5.dp, palette.outline)
+            ) {
+                AnimatedContent(
+                    targetState = t,
+                    transitionSpec = {
+                        (slideInHorizontally(
+                            initialOffsetX = { 50 },
+                            animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+                        ) + fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing))) togetherWith
+                        (slideOutHorizontally(
+                            targetOffsetX = { -50 },
+                            animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+                        ) + fadeOut(animationSpec = tween(180, easing = FastOutSlowInEasing)))
+                    },
+                    label = "number_prompt_anim"
+                ) { currentTarget ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "PILIH BACAAN (ROMAJI) YANG TEPAT:",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.primary
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = currentTarget.kanji,
+                            fontSize = 72.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.onyomiColor
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = currentTarget.meaningId,
+                            fontSize = 14.sp,
+                            color = palette.textSecondary
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                choices.forEach { choice ->
+                    val isChosen = chosenId == choice.id
+                    val isCorrect = choice.id == t.id
+                    val targetBg = when {
+                        chosenId != null && isCorrect -> palette.success.copy(alpha = 0.15f)
+                        isChosen && !isCorrect -> palette.danger.copy(alpha = 0.15f)
+                        else -> palette.surface
+                    }
+                    val cardBg by animateColorAsState(
+                        targetValue = targetBg,
+                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                        label = "choice_bg"
+                    )
+
+                    val targetBorder = when {
+                        chosenId != null && isCorrect -> palette.success
+                        isChosen && !isCorrect -> palette.danger
+                        else -> palette.outline
+                    }
+                    val cardBorder by animateColorAsState(
+                        targetValue = targetBorder,
+                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                        label = "choice_border"
+                    )
+
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .bounce()
+                            .clickable(enabled = chosenId == null) {
+                                chosenId = choice.id
+                                session.record(isCorrect)
+                                if (isCorrect) {
+                                    soundManager.playCorrectChime()
+                                    ObenkyouApp.instance.onCorrectAnswer()
+                                    scope.launch {
+                                        val res = database.recordAnswer("NUMBER", t.id, true)
+                                        session.recordItemResult(
+                                            itemId = t.id,
+                                            displayName = t.kanji,
+                                            subtext = "${t.arabic} • ${t.kana} (${t.romaji})",
+                                            wasCorrect = true,
+                                            oldWeight = res.oldWeight,
+                                            newWeight = res.newWeight
+                                        )
+                                    }
+                                } else {
+                                    soundManager.playWrongThud()
+                                    ObenkyouApp.instance.onWrongAnswer()
+                                    scope.launch {
+                                        val res = database.recordAnswer("NUMBER", t.id, false)
+                                        session.recordItemResult(
+                                            itemId = t.id,
+                                            displayName = t.kanji,
+                                            subtext = "${t.arabic} • ${t.kana} (${t.romaji})",
+                                            wasCorrect = false,
+                                            oldWeight = res.oldWeight,
+                                            newWeight = res.newWeight
+                                        )
+                                    }
+                                }
+                            },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = cardBg),
+                        border = BorderStroke(1.5.dp, cardBorder)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = choice.kana,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (chosenId != null && isCorrect) palette.success else palette.kunyomiColor
+                            )
+                            Text(
+                                text = choice.romaji,
+                                fontSize = 16.sp,
+                                color = palette.textPrimary
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            if (chosenId != null) {
+                Button(
+                    onClick = {
+                        if (session.isComplete) session.finish() else loadNewQuestion()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
+                ) {
+                    Text("Lanjut Soal Berikutnya ▶", fontWeight = FontWeight.Bold, color = palette.onPrimary)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+}
