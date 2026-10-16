@@ -17,9 +17,23 @@ object AppPreferences {
     private const val KEY_DAILY_GOAL = "daily_goal"
     private const val KEY_TODAY_ANSWERED = "today_answered"
     private const val KEY_ACTIVE_THEME = "active_theme_id"
+    private const val KEY_SFX_ENABLED = "sfx_enabled"
+    private const val KEY_HAPTICS_ENABLED = "haptics_enabled"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun isSfxEnabled(context: Context): Boolean = prefs(context).getBoolean(KEY_SFX_ENABLED, true)
+
+    fun setSfxEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SFX_ENABLED, enabled).apply()
+    }
+
+    fun isHapticsEnabled(context: Context): Boolean = prefs(context).getBoolean(KEY_HAPTICS_ENABLED, true)
+
+    fun setHapticsEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_HAPTICS_ENABLED, enabled).apply()
+    }
 
     fun getThemeId(context: Context): String =
         prefs(context).getString(KEY_ACTIVE_THEME, "serika_dark") ?: "serika_dark"
@@ -51,7 +65,79 @@ object AppPreferences {
 
     fun getStreakDays(context: Context): Int = prefs(context).getInt(KEY_STREAK, 0)
 
-    fun getDailyGoal(context: Context): Int = prefs(context).getInt(KEY_DAILY_GOAL, 20)
+    private const val KEY_DAILY_GOAL_CLAIMED_DATE = "daily_goal_claimed_date"
+    private const val KEY_OVER_TARGET_BONUS_TIER = "over_target_bonus_tier"
+    private const val KEY_TODAY_GOAL_LOCKED = "today_goal_locked"
+    private const val KEY_TODAY_GOAL_DATE = "today_goal_date"
+
+    /** Target harian yang dikonfigurasi pengguna (default 20, min 20, max 100). */
+    fun getConfiguredDailyGoal(context: Context): Int = prefs(context).getInt(KEY_DAILY_GOAL, 20)
+
+    /**
+     * Target harian yang berlaku aktif hari ini.
+     * Jika target hari ini sudah tercapai sebelum diubah, target lama dipertahankan
+     * agar tidak merusak status 'Tercapai', dan target baru otomatis berlaku besok.
+     */
+    fun getEffectiveDailyGoal(context: Context): Int {
+        val p = prefs(context)
+        val today = LocalDate.now().toString()
+        val lockedDate = p.getString(KEY_TODAY_GOAL_DATE, null)
+        val configured = getConfiguredDailyGoal(context)
+        if (lockedDate != today) {
+            return configured
+        }
+        return p.getInt(KEY_TODAY_GOAL_LOCKED, configured)
+    }
+
+    /** Kompatibilitas untuk pemanggil getDailyGoal */
+    fun getDailyGoal(context: Context): Int = getEffectiveDailyGoal(context)
+
+    /**
+     * Mengatur target harian:
+     * - Jika target hari ini BELUM tercapai: perubahan langsung berlaku instan hari ini.
+     * - Jika target hari ini SUDAH tercapai: target hari ini tidak dirusak, dan target baru berlaku mulai besok.
+     */
+    fun setDailyGoal(context: Context, goal: Int) {
+        val clamped = goal.coerceIn(20, 100)
+        val p = prefs(context)
+        val today = LocalDate.now().toString()
+        val currentEffective = getEffectiveDailyGoal(context)
+        val answeredToday = getTodayAnswered(context)
+
+        p.edit().putInt(KEY_DAILY_GOAL, clamped).apply()
+
+        if (answeredToday < currentEffective) {
+            // Belum tercapai: instan ubah target hari ini juga
+            p.edit()
+                .putString(KEY_TODAY_GOAL_DATE, today)
+                .putInt(KEY_TODAY_GOAL_LOCKED, clamped)
+                .apply()
+
+            // Jika dengan target baru ini sekarang menjadi tercapai, klaim bonus harian (+50 XP) jika belum didapat hari ini
+            val lastGoalClaimed = p.getString(KEY_DAILY_GOAL_CLAIMED_DATE, null)
+            if (answeredToday >= clamped && lastGoalClaimed != today) {
+                p.edit().putString(KEY_DAILY_GOAL_CLAIMED_DATE, today).apply()
+                addXp(context, 50)
+            }
+        } else {
+            // Sudah tercapai: pertahankan target hari ini agar tidak merusak status 'Tercapai', target baru aktif besok
+            p.edit()
+                .putString(KEY_TODAY_GOAL_DATE, today)
+                .putInt(KEY_TODAY_GOAL_LOCKED, currentEffective)
+                .apply()
+        }
+    }
+
+    /** Mengecek apakah perubahan target sedang ditunda hingga besok karena target hari ini sudah tercapai */
+    fun isTodayGoalLockedForTomorrow(context: Context): Boolean {
+        val p = prefs(context)
+        val today = LocalDate.now().toString()
+        val lockedDate = p.getString(KEY_TODAY_GOAL_DATE, null)
+        if (lockedDate != today) return false
+        val configured = getConfiguredDailyGoal(context)
+        val todayLocked = p.getInt(KEY_TODAY_GOAL_LOCKED, configured)
+        return configured != todayLocked && getTodayAnswered(context) >= todayLocked
+    }
 
     fun getTodayAnswered(context: Context): Int = prefs(context).getInt(KEY_TODAY_ANSWERED, 0)
 
@@ -63,24 +149,49 @@ object AppPreferences {
 
     /**
      * Catat satu aktivitas hari ini: reset hitungan harian bila tanggal berganti, lalu
-     * perbarui streak harian. Mengembalikan streak terkini.
+     * perbarui streak harian, evaluasi bonus target harian (+50 XP), dan bonus over-target (+15 XP per 10 soal ekstra).
      */
-    fun registerDailyStudy(context: Context): Int {
+    fun registerDailyStudy(context: Context, countAnswered: Boolean = true): Int {
         val p = prefs(context)
         val today = LocalDate.now().toString()
         val last = p.getString(KEY_LAST_STUDY, null)
         var streak = p.getInt(KEY_STREAK, 0)
         var todayAnswered = p.getInt(KEY_TODAY_ANSWERED, 0)
+        var overTargetTier = p.getInt(KEY_OVER_TARGET_BONUS_TIER, 0)
+        val lastGoalClaimed = p.getString(KEY_DAILY_GOAL_CLAIMED_DATE, null)
+        val dailyGoal = getEffectiveDailyGoal(context)
+
         if (last != today) {
             val yesterday = LocalDate.now().minusDays(1).toString()
             streak = if (last == yesterday) streak + 1 else 1
             todayAnswered = 0
+            overTargetTier = 0
         }
-        todayAnswered += 1
+        if (countAnswered) {
+            todayAnswered += 1
+
+            // Bonus 1: Target harian pertama kali tercapai hari ini (+50 XP)
+            if (todayAnswered >= dailyGoal && lastGoalClaimed != today) {
+                addXp(context, 50)
+                p.edit().putString(KEY_DAILY_GOAL_CLAIMED_DATE, today).apply()
+            }
+
+            // Bonus 2: Over-target bonus (+15 XP per 10 soal ekstra di atas target)
+            if (todayAnswered > dailyGoal) {
+                val extraQuestions = todayAnswered - dailyGoal
+                val currentTier = extraQuestions / 10
+                if (currentTier > overTargetTier) {
+                    val tiersEarned = currentTier - overTargetTier
+                    addXp(context, tiersEarned * 15)
+                    overTargetTier = currentTier
+                }
+            }
+        }
         p.edit()
             .putString(KEY_LAST_STUDY, today)
             .putInt(KEY_STREAK, streak)
             .putInt(KEY_TODAY_ANSWERED, todayAnswered)
+            .putInt(KEY_OVER_TARGET_BONUS_TIER, overTargetTier)
             .apply()
         return streak
     }

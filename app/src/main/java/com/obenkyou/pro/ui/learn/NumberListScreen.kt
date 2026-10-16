@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.height
 import com.obenkyou.pro.domain.engine.MasteryColorMapper
 import com.obenkyou.pro.ui.components.ColoredDot
 import com.obenkyou.pro.ui.components.LearnMasteryHeaderCard
+import com.obenkyou.pro.ui.components.bounceClick
 import com.obenkyou.pro.ui.components.masteryColorForWeight
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 
@@ -113,7 +114,7 @@ fun NumberListScreen(
                     Card(
                         modifier = Modifier
                             .size(100.dp)
-                            .clickable { soundManager.playCardTap() },
+                            .bounceClick { soundManager.playCardTap() },
                         shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(containerColor = palette.surface),
                         border = BorderStroke(1.dp, palette.outline)

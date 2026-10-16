@@ -5,9 +5,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -24,9 +27,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obenkyou.pro.domain.engine.MasteryColorMapper
@@ -48,135 +57,118 @@ fun MasteryBar(
     val grayWeight = counts.unseenCount / total
 
     val animGreen by animateFloatAsState(
-        targetValue = if (counts.masteredCount > 0) greenWeight.coerceAtLeast(0.04f) else 0.001f,
+        targetValue = if (counts.masteredCount > 0) greenWeight.coerceAtLeast(0.04f) else 0f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
         label = "anim_green"
     )
     val animYellow by animateFloatAsState(
-        targetValue = if (counts.goodCount > 0) yellowWeight.coerceAtLeast(0.04f) else 0.001f,
+        targetValue = if (counts.goodCount > 0) yellowWeight.coerceAtLeast(0.04f) else 0f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
         label = "anim_yellow"
     )
     val animOrange by animateFloatAsState(
-        targetValue = if (counts.reviewCount > 0) orangeWeight.coerceAtLeast(0.04f) else 0.001f,
+        targetValue = if (counts.reviewCount > 0) orangeWeight.coerceAtLeast(0.04f) else 0f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
         label = "anim_orange"
     )
     val animRed by animateFloatAsState(
-        targetValue = if (counts.hardCount > 0) redWeight.coerceAtLeast(0.04f) else 0.001f,
+        targetValue = if (counts.hardCount > 0) redWeight.coerceAtLeast(0.04f) else 0f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
         label = "anim_red"
     )
     val animGray by animateFloatAsState(
-        targetValue = if (counts.unseenCount > 0) grayWeight.coerceAtLeast(0.04f) else 0.001f,
+        targetValue = if (counts.unseenCount > 0) grayWeight.coerceAtLeast(0.04f) else 0f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
         label = "anim_gray"
     )
 
-    Row(
+    val sumWeight = (if (counts.masteredCount > 0) animGreen else 0f) +
+        (if (counts.goodCount > 0) animYellow else 0f) +
+        (if (counts.reviewCount > 0) animOrange else 0f) +
+        (if (counts.hardCount > 0) animRed else 0f) +
+        (if (counts.unseenCount > 0) animGray else 0f)
+
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .height(height.dp)
             .clip(RoundedCornerShape(8.dp))
-            .background(palette.surfaceVariant),
-        verticalAlignment = Alignment.CenterVertically
+            .background(palette.surfaceVariant)
     ) {
-        if (counts.masteredCount > 0) {
-            Box(
-                modifier = Modifier
-                    .weight(animGreen)
-                    .fillMaxHeight()
-                    .background(palette.masteryMastered),
-                contentAlignment = Alignment.Center
-            ) {
-                if (counts.masteredCount >= 5 && height >= 14) {
-                    Text(
-                        text = "${counts.masteredCount}",
-                        color = Color.White,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                }
+        // Layer 1: Segmen Bar Warna (Background)
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (counts.masteredCount > 0) {
+                MasterySegment(weight = animGreen, color = palette.masteryMastered)
+            }
+            if (counts.goodCount > 0) {
+                MasterySegment(weight = animYellow, color = palette.masteryGood)
+            }
+            if (counts.reviewCount > 0) {
+                MasterySegment(weight = animOrange, color = palette.masteryReview)
+            }
+            if (counts.hardCount > 0) {
+                MasterySegment(weight = animRed, color = palette.masteryHard)
+            }
+            if (counts.unseenCount > 0) {
+                MasterySegment(weight = animGray, color = palette.masteryEmpty)
             }
         }
-        if (counts.goodCount > 0) {
+
+        // Layer 2: Counter transparan di DEPAN layer progress bar (Terpusat, tanpa pembungkus div/box)
+        if (height >= 14 && counts.totalCount > 0) {
+            val studied = counts.totalCount - counts.unseenCount
+            val counterText = "$studied / ${counts.totalCount}"
             Box(
-                modifier = Modifier
-                    .weight(animYellow)
-                    .fillMaxHeight()
-                    .background(palette.masteryGood),
+                modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                if (counts.goodCount >= 5 && height >= 14) {
-                    Text(
-                        text = "${counts.goodCount}",
-                        color = Color.Black.copy(alpha = 0.85f),
+                Text(
+                    text = counterText,
+                    color = Color.White,
+                    style = TextStyle(
                         fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        }
-        if (counts.reviewCount > 0) {
-            Box(
-                modifier = Modifier
-                    .weight(animOrange)
-                    .fillMaxHeight()
-                    .background(palette.masteryReview),
-                contentAlignment = Alignment.Center
-            ) {
-                if (counts.reviewCount >= 5 && height >= 14) {
-                    Text(
-                        text = "${counts.reviewCount}",
-                        color = Color.White,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        }
-        if (counts.hardCount > 0) {
-            Box(
-                modifier = Modifier
-                    .weight(animRed)
-                    .fillMaxHeight()
-                    .background(palette.masteryHard),
-                contentAlignment = Alignment.Center
-            ) {
-                if (counts.hardCount >= 5 && height >= 14) {
-                    Text(
-                        text = "${counts.hardCount}",
-                        color = Color.White,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        }
-        if (counts.unseenCount > 0) {
-            Box(
-                modifier = Modifier
-                    .weight(animGray)
-                    .fillMaxHeight()
-                    .background(palette.masteryEmpty),
-                contentAlignment = Alignment.Center
-            ) {
-                if (counts.unseenCount >= 5 && height >= 14) {
-                    Text(
-                        text = "${counts.unseenCount}",
-                        color = Color.White.copy(alpha = 0.9f),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                }
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 10.sp,
+                        shadow = Shadow(
+                            color = Color.Black.copy(alpha = 0.70f),
+                            offset = Offset(0f, 1f),
+                            blurRadius = 3f
+                        ),
+                        platformStyle = PlatformTextStyle(
+                            includeFontPadding = false
+                        ),
+                        lineHeightStyle = LineHeightStyle(
+                            alignment = LineHeightStyle.Alignment.Center,
+                            trim = LineHeightStyle.Trim.Both
+                        )
+                    ),
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
         }
     }
+}
+
+/**
+ * Satu segmen warna bar penguasaan (tanpa teks internal agar tidak menggeser counter).
+ */
+@Composable
+private fun RowScope.MasterySegment(
+    weight: Float,
+    color: Color
+) {
+    val safeWeight = weight.coerceAtLeast(0.0001f)
+    Box(
+        modifier = Modifier
+            .weight(safeWeight)
+            .fillMaxHeight()
+            .background(color)
+    )
 }
 
 @Composable

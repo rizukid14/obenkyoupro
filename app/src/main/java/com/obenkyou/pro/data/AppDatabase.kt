@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.obenkyou.pro.data.dao.GrammarDao
 import com.obenkyou.pro.data.dao.KanaDao
 import com.obenkyou.pro.data.dao.KanjiDao
@@ -32,7 +34,7 @@ import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
         GrammarEntity::class,
         UserStatEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -57,22 +59,27 @@ abstract class AppDatabase : RoomDatabase() {
 
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
-                // If existing database was from old prototype (< 500KB), delete it so Room copies full asset
-                val dbFile = context.getDatabasePath("obenkyou_pro.db")
-                if (dbFile.exists() && dbFile.length() < 500_000) {
-                    context.deleteDatabase("obenkyou_pro.db")
-                }
-
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
                     "obenkyou_pro.db"
                 )
                     .createFromAsset("databases/obenkyou_pro.db")
-                    .fallbackToDestructiveMigration()
+                    .addMigrations(MIGRATION_1_2)
                     .build()
                 INSTANCE = instance
                 instance
+            }
+        }
+
+        /**
+         * Schema tidak berubah antara v1 dan v2; hanya nomor versi database yang
+         * disesuaikan dengan asset. Migration kosong ini menjaga progres user
+         * (user_stats) agar tidak dihapus oleh destructive migration.
+         */
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // No-op: tabel dan kolom identik antara versi 1 dan 2.
             }
         }
     }
@@ -111,6 +118,10 @@ data class StatUpdateResult(
         }
         val newCorrect = prevCorrect + if (correct) 1 else 0
         val newWrong = prevWrong + if (correct) 0 else 1
+        android.util.Log.d(
+            "ObenkyouPro",
+            "recordAnswer category=$category key=$key correct=$correct weight=$currentWeight->$newWeight correct#$newCorrect wrong#$newWrong"
+        )
         dao.insertOrUpdate(
             UserStatEntity(
                 itemId = key,
@@ -120,6 +131,11 @@ data class StatUpdateResult(
                 wrongCount = newWrong,
                 lastTestedAt = System.currentTimeMillis()
             )
+        )
+        val verify = dao.getStat(key)
+        android.util.Log.d(
+            "ObenkyouPro",
+            "READBACK key=$key found=${verify != null} weight=${verify?.statisticalWeight} correct=${verify?.correctCount} wrong=${verify?.wrongCount}"
         )
         StatUpdateResult(
             itemId = itemId,

@@ -80,6 +80,7 @@ import com.obenkyou.pro.data.HistoryEntry
 import com.obenkyou.pro.data.HistoryStore
 import com.obenkyou.pro.data.entity.KanjiEntity
 import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
+import com.obenkyou.pro.domain.engine.XpEngine
 import com.obenkyou.pro.ui.components.AiSenseiModal
 import com.obenkyou.pro.ui.components.AnswerFeedbackData
 import com.obenkyou.pro.ui.components.BottomAnswerDrawer
@@ -279,6 +280,7 @@ fun RecogniseKanjiTestScreen(
                 errors = session.errors,
                 total = session.total,
                 testedItems = session.testedItems,
+                inputSessionBonus = session.sessionBonus,
                 onRestart = { session.restart(); loadNewQuestion() },
                 onFinish = { session.restart(); onBack() },
                 onItemClick = { onNavigateToLearnKanji(it) }
@@ -445,10 +447,20 @@ fun RecogniseKanjiTestScreen(
                                                     soundManager.playCorrectChime(streak)
                                                 }
                                                 showConfetti = true
-                                                floatingText = if (streak >= 3) "x$streak COMBO!" else "+10 XP"
-                                                ObenkyouApp.instance.onCorrectAnswer()
-                                                    ObenkyouApp.instance.appScope.launch {
+                                                val baseXp = XpEngine.getBaseXp(
+                                                    module = XpEngine.Module.KANJI,
+                                                    jlptLevel = target.jlptLevel,
+                                                    grade = target.grade
+                                                )
+                                                ObenkyouApp.instance.appScope.launch {
                                                     val res = database.recordAnswer("KANJI", target.kanji, true)
+                                                    val isMastered = res.oldWeight < 20
+                                                    val awardedXp = ObenkyouApp.instance.onCorrectAnswer(baseXp = baseXp, isAlreadyMastered = isMastered)
+                                                    floatingText = when {
+                                                        isMastered -> if (streak >= 3) "x$streak COMBO! (Mahir)" else "Mahir (0 XP)"
+                                                        streak >= 3 -> "x$streak COMBO! +${awardedXp} XP"
+                                                        else -> "+${awardedXp} XP"
+                                                    }
                                                     session.recordItemResult(
                                                         itemId = target.kanji,
                                                         displayName = target.kanji,
@@ -456,7 +468,8 @@ fun RecogniseKanjiTestScreen(
                                                         wasCorrect = true,
                                                         oldWeight = res.oldWeight,
                                                         newWeight = res.newWeight,
-                                                        correctAnswer = target.meaningId
+                                                        correctAnswer = target.meaningId,
+                                                        earnedXp = awardedXp
                                                     )
                                                 }
                                             } else {

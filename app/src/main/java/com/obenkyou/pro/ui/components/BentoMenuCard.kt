@@ -176,7 +176,9 @@ fun BentoMenuCard(
                             text = if (testedCount > 0) "Penguasaan $percentProgress" else "Belum pernah diuji",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = palette.textPrimary
+                            color = palette.textPrimary,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
 

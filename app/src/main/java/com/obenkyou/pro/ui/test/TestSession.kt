@@ -5,14 +5,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import com.obenkyou.pro.ObenkyouApp
 import com.obenkyou.pro.data.SessionState
 import com.obenkyou.pro.data.SessionStore
-
-import androidx.compose.runtime.mutableStateListOf
+import com.obenkyou.pro.domain.engine.SessionXpBreakdown
 
 /** Panjang satu sesi tes (jumlah soal). */
 const val SESSION_LENGTH = 20
@@ -30,6 +31,7 @@ data class TestedItemResult(
     val newWeight: Int,
     val correctAnswer: String = "",
     val selectedAnswer: String? = null,
+    val earnedXp: Int = 0,
     val timestamp: Long = System.currentTimeMillis()
 )
 
@@ -41,7 +43,8 @@ data class TestedItemResult(
 class TestSessionState(
     private val context: Context,
     private val category: String,
-    private val mode: String
+    private val mode: String,
+    val customTotal: Int? = null
 ) {
     private var indexState by mutableIntStateOf(0)
     private var scoreState by mutableIntStateOf(0)
@@ -49,11 +52,15 @@ class TestSessionState(
     private var finishedState by mutableStateOf(false)
     val testedItems = mutableStateListOf<TestedItemResult>()
 
+    /** Rincian bonus XP sesi (hanya diberikan 1x saat finish()). */
+    var sessionBonus: SessionXpBreakdown? by mutableStateOf(null)
+        private set
+
     val index: Int get() = indexState
     val score: Int get() = scoreState
     val errors: Int get() = errorsState
     val finished: Boolean get() = finishedState
-    val total: Int get() = if (category.equals("KANJI", ignoreCase = true)) SESSION_LENGTH_KANJI else SESSION_LENGTH
+    val total: Int get() = customTotal ?: if (category.equals("KANJI", ignoreCase = true)) SESSION_LENGTH_KANJI else SESSION_LENGTH
     val isComplete: Boolean get() = indexState >= total
 
     init {
@@ -68,6 +75,10 @@ class TestSessionState(
                 scoreState = saved.score
                 errorsState = saved.errors
                 finishedState = saved.finished
+                if (saved.finished) {
+                    val answered = saved.score + saved.errors
+                    sessionBonus = ObenkyouApp.instance.calculateSessionCompletionXp(answered, saved.score)
+                }
             }
         }
     }
@@ -86,7 +97,8 @@ class TestSessionState(
         oldWeight: Int,
         newWeight: Int,
         correctAnswer: String = "",
-        selectedAnswer: String? = null
+        selectedAnswer: String? = null,
+        earnedXp: Int = 0
     ) {
         val existingIndex = testedItems.indexOfFirst { it.itemId == itemId }
         val item = TestedItemResult(
@@ -97,7 +109,8 @@ class TestSessionState(
             oldWeight = oldWeight,
             newWeight = newWeight,
             correctAnswer = correctAnswer,
-            selectedAnswer = selectedAnswer
+            selectedAnswer = selectedAnswer,
+            earnedXp = earnedXp
         )
         if (existingIndex >= 0) {
             testedItems[existingIndex] = item
@@ -106,10 +119,21 @@ class TestSessionState(
         }
     }
 
-    fun finish() {
-        finishedState = true
-        SessionStore.markFinishedInProcess(category, mode)
-        persist()
+    /**
+     * Menyelesaikan sesi secara idempoten:
+     * Menghitung dan memberikan bonus XP sesi tepat satu kali.
+     */
+    fun finish(): SessionXpBreakdown {
+        if (!finishedState) {
+            finishedState = true
+            SessionStore.markFinishedInProcess(category, mode)
+            persist()
+            val answered = scoreState + errorsState
+            val bonus = ObenkyouApp.instance.awardSessionCompletionXp(answered, scoreState)
+            sessionBonus = bonus
+            return bonus
+        }
+        return sessionBonus ?: ObenkyouApp.instance.calculateSessionCompletionXp(scoreState + errorsState, scoreState)
     }
 
     fun restart() {
@@ -117,6 +141,7 @@ class TestSessionState(
         scoreState = 0
         errorsState = 0
         finishedState = false
+        sessionBonus = null
         testedItems.clear()
         SessionStore.clearFinishedInProcess(category, mode)
         persist()
@@ -131,7 +156,13 @@ class TestSessionState(
 }
 
 @Composable
-fun rememberTestSession(category: String, mode: String): TestSessionState {
+fun rememberTestSession(
+    category: String,
+    mode: String,
+    customTotal: Int? = null
+): TestSessionState {
     val context = LocalContext.current
-    return remember(category, mode) { TestSessionState(context, category, mode) }
+    return remember(category, mode, customTotal) {
+        TestSessionState(context, category, mode, customTotal)
+    }
 }

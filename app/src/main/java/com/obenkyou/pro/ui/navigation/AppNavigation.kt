@@ -28,6 +28,10 @@ import com.obenkyou.pro.ui.learn.VocabListScreen
 import com.obenkyou.pro.ui.history.HistoryScreen
 import com.obenkyou.pro.ui.menu.MainMenuScreen
 import com.obenkyou.pro.ui.settings.SettingsScreen
+import com.obenkyou.pro.ui.achievements.AchievementsScreen
+import com.obenkyou.pro.ui.stats.StatisticsScreen
+import com.obenkyou.pro.ui.streak.StreakScreen
+import com.obenkyou.pro.ui.test.CustomAiTestScreen
 import com.obenkyou.pro.ui.test.FindKanjiTestScreen
 import com.obenkyou.pro.ui.test.KanaTestScreen
 import com.obenkyou.pro.ui.test.NumberTestScreen
@@ -117,7 +121,13 @@ fun AppNavigation(database: AppDatabase) {
                     }
                 },
                 onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
-                onNavigateToHistory = { navController.navigate(Screen.History.route) }
+                onNavigateToHistory = { navController.navigate(Screen.History.route) },
+                onNavigateToAchievements = { navController.navigate(Screen.Achievements.route) },
+                onNavigateToStreak = { navController.navigate(Screen.Streak.route) },
+                onNavigateToStatistics = { navController.navigate(Screen.Statistics.route) },
+                onNavigateToCustomAiTest = { level, type, topic, count ->
+                    navController.navigate(Screen.CustomAiTest.createRoute(level, type, topic, count))
+                }
             )
         }
 
@@ -148,6 +158,16 @@ fun AppNavigation(database: AppDatabase) {
                 },
                 onStartQuiz = {
                     navController.navigate(Screen.TestModeSelect.createRoute("KANJI"))
+                },
+                onHome = {
+                    // Lompat ke daftar kanji sekaligus membuang seluruh rantai drilldown kanji.
+                    val popped = navController.popBackStack(Screen.KanjiList.route, inclusive = false)
+                    if (!popped) {
+                        navController.navigate(Screen.KanjiList.route) {
+                            launchSingleTop = true
+                            popUpTo(Screen.MainMenu.route) { inclusive = false }
+                        }
+                    }
                 }
             )
         }
@@ -240,6 +260,51 @@ fun AppNavigation(database: AppDatabase) {
                         "NUMBER" -> navController.navigate(Screen.NumberList.route)
                     }
                 }
+            )
+        }
+
+        composable(Screen.Statistics.route) {
+            StatisticsScreen(
+                database = database,
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.Achievements.route) {
+            AchievementsScreen(
+                database = database,
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.Streak.route) {
+            StreakScreen(
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.CustomAiTest.route,
+            arguments = listOf(
+                navArgument("level") { type = NavType.StringType },
+                navArgument("type") { type = NavType.StringType },
+                navArgument("topic") { type = NavType.StringType },
+                navArgument("count") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val level = backStackEntry.arguments?.getString("level") ?: "N5"
+            val type = backStackEntry.arguments?.getString("type") ?: "KANJI"
+            val rawTopic = backStackEntry.arguments?.getString("topic") ?: "general"
+            val topic = if (rawTopic == "general" || rawTopic == "none") "" else android.net.Uri.decode(rawTopic)
+            val count = backStackEntry.arguments?.getInt("count") ?: 10
+
+            CustomAiTestScreen(
+                jlptLevel = level,
+                questionType = type,
+                storyTopic = topic,
+                questionCount = count,
+                database = database,
+                onBack = { navController.popBackStack() }
             )
         }
 

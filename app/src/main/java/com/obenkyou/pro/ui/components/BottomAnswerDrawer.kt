@@ -9,15 +9,18 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -88,10 +91,12 @@ fun BottomAnswerDrawer(
     onNextQuestion: () -> Unit,
     onAskAi: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenKanji: ((String) -> Unit)? = null,
     onExpandedChange: ((Boolean) -> Unit)? = null
 ) {
     val palette = LocalObenkyouPalette.current
     var isExpanded by remember { mutableStateOf(false) }
+    var fullTextDetail by remember { mutableStateOf<FullTextDetailData?>(null) }
     val aiEnabled = AppPreferences.isAiEnabled(LocalContext.current)
 
     Surface(
@@ -152,127 +157,203 @@ fun BottomAnswerDrawer(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Jika SALAH dan ada info jawaban benar, tampilkan komparasi visual 2 kartu
+            // Jika SALAH dan ada info jawaban benar, tampilkan komparasi visual 2 kartu simetris.
+            // Kedua kartu memiliki tinggi identik (IntrinsicSize.Min) dan teks terpotong rapi dengan ellipsis.
             if (!feedback.isCorrect && !feedback.correctItem.isNullOrBlank()) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // Kartu Jawaban Salah (Pilihan Kamu)
-                    Card(
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = palette.danger.copy(alpha = 0.08f)),
-                        border = BorderStroke(1.dp, palette.danger.copy(alpha = 0.35f))
+                    // Kartu Jawaban Salah (Pilihan Kamu) -> ketuk untuk membuka materinya, tahan untuk detail lengkap
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(palette.danger.copy(alpha = 0.08f))
+                            .border(BorderStroke(1.dp, palette.danger.copy(alpha = 0.35f)), RoundedCornerShape(12.dp))
+                            .bounceClick(
+                                onLongClick = {
+                                    fullTextDetail = FullTextDetailData(
+                                        title = feedback.selectedItem,
+                                        subtitle = feedback.readingKana.ifBlank { "" },
+                                        meaningId = feedback.meaningId,
+                                        meaningEn = feedback.meaningEn,
+                                        onyomi = feedback.onyomi,
+                                        kunyomi = feedback.kunyomi
+                                    )
+                                }
+                            ) { onOpenLearn(feedback.selectedItem) }
+                            .padding(10.dp)
                     ) {
-                        Column(modifier = Modifier.padding(10.dp)) {
-                            Text(
-                                text = "Pilihan Kamu (Salah)",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = palette.danger
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = feedback.selectedItem,
-                                fontSize = 32.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = palette.danger
-                            )
-                            Text(
-                                text = feedback.meaningId,
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = palette.textPrimary,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (feedback.onyomi.isNotBlank()) {
-                                Text(
-                                    text = "ON: ${feedback.onyomi}",
-                                    fontSize = 10.sp,
-                                    color = palette.textSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-
-                    // Kartu Jawaban Benar (Kunci)
-                    Card(
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = palette.success.copy(alpha = 0.08f)),
-                        border = BorderStroke(1.dp, palette.success.copy(alpha = 0.40f))
-                    ) {
-                        Column(modifier = Modifier.padding(10.dp)) {
-                            Text(
-                                text = "Jawaban Benar",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = palette.success
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = feedback.correctItem,
-                                fontSize = 32.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = palette.success
-                            )
-                            Text(
-                                text = feedback.correctMeaningId ?: "",
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = palette.textPrimary,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (!feedback.correctOnyomi.isNullOrBlank()) {
-                                Text(
-                                    text = "ON: ${feedback.correctOnyomi}",
-                                    fontSize = 10.sp,
-                                    color = palette.textSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-            } else {
-                // Highlight Item Benar Tunggal
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = feedback.selectedItem,
-                        fontSize = 32.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = palette.onyomiColor
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        if (feedback.readingKana.isNotBlank() || feedback.readingRomaji.isNotBlank()) {
-                            Text(
-                                text = "${feedback.readingKana} (${feedback.readingRomaji})",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = palette.kunyomiColor
-                            )
-                        }
+                        Text(
+                            text = "Pilihan Kamu (Salah)",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.danger
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = feedback.selectedItem,
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.danger,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                         Text(
                             text = feedback.meaningId,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = palette.textPrimary
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (feedback.onyomi.isNotBlank() || feedback.kunyomi.isNotBlank()) {
+                            Text(
+                                text = "ON: ${feedback.onyomi.ifBlank { "-" }} | KUN: ${feedback.kunyomi.ifBlank { "-" }}",
+                                fontSize = 10.sp,
+                                color = palette.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(modifier = Modifier.weight(1f))
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Ketuk belajar • Tahan teks",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.danger
+                        )
+                    }
+
+                    // Kartu Jawaban Benar (Kunci) -> ketuk untuk membuka materinya, tahan untuk detail lengkap
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(palette.success.copy(alpha = 0.08f))
+                            .border(BorderStroke(1.dp, palette.success.copy(alpha = 0.40f)), RoundedCornerShape(12.dp))
+                            .bounceClick(
+                                onLongClick = {
+                                    fullTextDetail = FullTextDetailData(
+                                        title = feedback.correctItem ?: "",
+                                        subtitle = feedback.correctReadingKana ?: "",
+                                        meaningId = feedback.correctMeaningId ?: "",
+                                        meaningEn = feedback.correctMeaningEn ?: "",
+                                        onyomi = feedback.correctOnyomi ?: "",
+                                        kunyomi = feedback.correctKunyomi ?: ""
+                                    )
+                                }
+                            ) { feedback.correctItem?.let { onOpenLearn(it) } }
+                            .padding(10.dp)
+                    ) {
+                        Text(
+                            text = "Jawaban Benar",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.success
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = feedback.correctItem,
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.success,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = feedback.correctMeaningId ?: "",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (!feedback.correctOnyomi.isNullOrBlank() || !feedback.correctKunyomi.isNullOrBlank()) {
+                            Text(
+                                text = "ON: ${feedback.correctOnyomi?.ifBlank { "-" } ?: "-"} | KUN: ${feedback.correctKunyomi?.ifBlank { "-" } ?: "-"}",
+                                fontSize = 10.sp,
+                                color = palette.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(modifier = Modifier.weight(1f))
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Ketuk belajar • Tahan teks",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.success
                         )
                     }
                 }
+            } else {
+                // Highlight Item Benar Tunggal -> ketuk untuk membuka materinya, tahan untuk detail lengkap
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .bounceClick(
+                            onLongClick = {
+                                fullTextDetail = FullTextDetailData(
+                                    title = feedback.selectedItem,
+                                    subtitle = feedback.readingKana.ifBlank { "" },
+                                    meaningId = feedback.meaningId,
+                                    meaningEn = feedback.meaningEn,
+                                    onyomi = feedback.onyomi,
+                                    kunyomi = feedback.kunyomi
+                                )
+                            }
+                        ) { onOpenLearn(feedback.selectedItem) }
+                        .padding(4.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = feedback.selectedItem,
+                            fontSize = 32.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.onyomiColor
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            if (feedback.readingKana.isNotBlank() || feedback.readingRomaji.isNotBlank()) {
+                                Text(
+                                    text = "${feedback.readingKana} (${feedback.readingRomaji})",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.kunyomiColor
+                                )
+                            }
+                            Text(
+                                text = feedback.meaningId,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = palette.textPrimary
+                            )
+                        }
+                    }
+                    if (feedback.onyomi.isNotBlank() || feedback.kunyomi.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "ON: ${feedback.onyomi.ifBlank { "-" }}  |  KUN: ${feedback.kunyomi.ifBlank { "-" }}",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.textSecondary
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text("Ketuk untuk belajar →", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = palette.primary)
+                }
             }
 
-            // Bagian yang bisa di-expand dengan spring halus
+            // Bagian yang bisa di-expand: hanya menampilkan detail mendalam yang tidak ada di atas
             AnimatedVisibility(
                 visible = isExpanded,
                 enter = expandVertically(
@@ -289,45 +370,99 @@ fun BottomAnswerDrawer(
                 ) + fadeOut(animationSpec = tween(180))
             ) {
                 Column(modifier = Modifier.padding(top = 10.dp)) {
-                    if (!feedback.isCorrect && !feedback.correctItem.isNullOrBlank()) {
+                    val targetChar = feedback.correctItem ?: feedback.selectedItem
+                    val kanjiEntity = allKanjiMap[targetChar]
+
+                    if (kanjiEntity != null) {
                         Text(
-                            text = "Detail Kanji Benar (${feedback.correctItem}):",
+                            text = "Karakteristik Karakter ($targetChar):",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = palette.textPrimary
                         )
-                        if (!feedback.correctMeaningEn.isNullOrBlank()) {
-                            Text(
-                                text = "English: ${feedback.correctMeaningEn}",
-                                fontSize = 11.5.sp,
-                                color = palette.textSecondary
-                            )
-                        }
-                        if (!feedback.correctKunyomi.isNullOrBlank()) {
-                            Text(
-                                text = "KUN: ${feedback.correctKunyomi}",
-                                fontSize = 11.5.sp,
-                                color = palette.textSecondary
-                            )
-                        }
                         Spacer(modifier = Modifier.height(6.dp))
-                    } else {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(palette.surfaceVariant)
+                                    .padding(horizontal = 7.dp, vertical = 3.dp)
+                            ) {
+                                Text(
+                                    text = if (kanjiEntity.jlptLevel > 0) "JLPT N${kanjiEntity.jlptLevel}" else "Non-JLPT",
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.primary
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(palette.surfaceVariant)
+                                    .padding(horizontal = 7.dp, vertical = 3.dp)
+                            ) {
+                                Text(
+                                    text = "Grade ${kanjiEntity.grade}",
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.textSecondary
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(palette.surfaceVariant)
+                                    .padding(horizontal = 7.dp, vertical = 3.dp)
+                            ) {
+                                Text(
+                                    text = "${kanjiEntity.strokeCount} Goresan",
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.textSecondary
+                                )
+                            }
+                            if (kanjiEntity.rank > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(palette.surfaceVariant)
+                                        .padding(horizontal = 7.dp, vertical = 3.dp)
+                                ) {
+                                    Text(
+                                        text = "Rank #${kanjiEntity.rank}",
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = palette.textSecondary
+                                    )
+                                }
+                            }
+                        }
+
+                        if (kanjiEntity.meaningEn.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Nuansa Bahasa Inggris: ${kanjiEntity.meaningEn}",
+                                fontSize = 11.5.sp,
+                                color = palette.textSecondary
+                            )
+                        }
+                        if (kanjiEntity.skipCode.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = "Pola SKIP: ${kanjiEntity.skipCode}",
+                                fontSize = 11.sp,
+                                color = palette.textSecondary
+                            )
+                        }
+                    } else if (feedback.meaningEn.isNotBlank()) {
                         Text(
-                            text = "English: ${feedback.meaningEn}",
+                            text = "Nuansa Bahasa Inggris: ${feedback.meaningEn}",
                             fontSize = 12.sp,
                             color = palette.textSecondary
                         )
-
-                        // Jika kanji tunggal, tampilkan Onyomi & Kunyomi
-                        if (feedback.onyomi.isNotBlank() || feedback.kunyomi.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "ON: ${feedback.onyomi}  |  KUN: ${feedback.kunyomi}",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = palette.textPrimary
-                            )
-                        }
                     }
 
                     // Jika memiliki 2 kanji atau lebih, tampilkan tombol pembedah masing-masing kanji
@@ -336,65 +471,37 @@ fun BottomAnswerDrawer(
                         MultiKanjiRow(
                             kanjiList = feedback.kanjiComponents,
                             allKanjiMap = allKanjiMap,
-                            onKanjiSelected = onOpenLearn
+                            onKanjiSelected = onOpenKanji ?: onOpenLearn
                         )
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // Baris tombol fitur tambahan
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        val targetLearnItem = feedback.correctItem ?: feedback.selectedItem
-                        val targetAiItem = if (!feedback.correctItem.isNullOrBlank()) {
-                            "${feedback.selectedItem} vs ${feedback.correctItem}"
-                        } else {
-                            feedback.selectedItem
-                        }
+                    val targetAiItem = if (!feedback.correctItem.isNullOrBlank()) {
+                        "${feedback.selectedItem} vs ${feedback.correctItem}"
+                    } else {
+                        feedback.selectedItem
+                    }
 
-                        // Tombol Buka di Menu Belajar
-                        OutlinedButton(
-                            onClick = { onOpenLearn(targetLearnItem) },
+                    // Tombol Tanya AI Sensei (full width) — hanya bila AI diaktifkan lewat Settings
+                    if (aiEnabled) {
+                        Button(
+                            onClick = { onAskAi(targetAiItem) },
                             shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, palette.outline),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.primary),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = AiPurple),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                             modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 44.dp)
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
                                 .bounce()
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                                imageVector = Icons.Default.AutoAwesome,
                                 contentDescription = null,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(18.dp)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Menu Belajar", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                        }
-
-                        // Tombol Tanya AI Sensei (hanya bila AI diaktifkan lewat Settings)
-                        if (aiEnabled) {
-                            Button(
-                                onClick = { onAskAi(targetAiItem) },
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = AiPurple),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 44.dp)
-                                    .bounce()
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.AutoAwesome,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Tanya AI", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Tanya Kyoben Sensei (AI)", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -422,4 +529,9 @@ fun BottomAnswerDrawer(
             }
         }
     }
+
+    FullTextDetailDialog(
+        data = fullTextDetail,
+        onDismiss = { fullTextDetail = null }
+    )
 }

@@ -25,6 +25,21 @@ sealed class Screen(val route: String) {
 
     object Settings : Screen("settings")
 
+    object History : Screen("history")
+
+    // Gamification Hub Routes
+    object Statistics : Screen("statistics")
+    object Achievements : Screen("achievements")
+    object Streak : Screen("streak")
+
+    // Custom AI Test Route
+    object CustomAiTest : Screen("custom_ai_test/{level}/{type}/{topic}/{count}") {
+        fun createRoute(level: String, type: String, topic: String, count: Int): String {
+            val safeTopic = if (topic.isBlank()) "general" else android.net.Uri.encode(topic)
+            return "custom_ai_test/$level/$type/$safeTopic/$count"
+        }
+    }
+
     // Test Routes
     object TestModeSelect : Screen("test_select/{category}") {
         fun createRoute(category: String) = "test_select/$category"

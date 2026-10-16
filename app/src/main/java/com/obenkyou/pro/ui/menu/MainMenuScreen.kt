@@ -51,6 +51,7 @@ import com.obenkyou.pro.domain.engine.MasteryColorMapper
 import com.obenkyou.pro.ui.animations.EntranceAnimation
 import com.obenkyou.pro.ui.animations.entrance
 import com.obenkyou.pro.ui.components.BentoMenuCard
+import com.obenkyou.pro.ui.components.CustomAiTestCard
 import com.obenkyou.pro.ui.components.ModernHeaderHUD
 import com.obenkyou.pro.ui.components.ThemeSelectorBottomSheet
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
@@ -69,7 +70,11 @@ fun MainMenuScreen(
     onNavigateToLearn: (String) -> Unit,
     onNavigateToTest: (String) -> Unit,
     onNavigateToSettings: () -> Unit,
-    onNavigateToHistory: () -> Unit
+    onNavigateToHistory: () -> Unit,
+    onNavigateToAchievements: () -> Unit = {},
+    onNavigateToStreak: () -> Unit = {},
+    onNavigateToStatistics: () -> Unit = {},
+    onNavigateToCustomAiTest: (jlptLevel: String, questionType: String, topic: String, count: Int) -> Unit = { _, _, _, _ -> }
 ) {
     val context = LocalContext.current
     val palette = LocalObenkyouPalette.current
@@ -229,14 +234,25 @@ fun MainMenuScreen(
                     xp = xp,
                     streak = streak,
                     todayAnswered = todayAnswered,
-                    dailyGoal = dailyGoal
+                    dailyGoal = dailyGoal,
+                    onXpClick = onNavigateToAchievements,
+                    onStreakClick = onNavigateToStreak,
+                    onGoalClick = onNavigateToStatistics
+                )
+            }
+
+            // Kyoben AI Lab: Custom AI Test Generator
+            item {
+                CustomAiTestCard(
+                    modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, delayMillis = 0),
+                    onStartAiTest = onNavigateToCustomAiTest
                 )
             }
 
             // 1. Hiragana
             item {
                 BentoMenuCard(
-                    modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, delayMillis = 0),
+                    modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, delayMillis = 40),
                     titleJa = "あ",
                     titleId = "Hiragana",
                     subtitle = "ひらがな • Karakter Dasar",

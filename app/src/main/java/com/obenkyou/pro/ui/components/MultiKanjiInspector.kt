@@ -70,8 +70,7 @@ fun MultiKanjiRow(
                         .clip(RoundedCornerShape(8.dp))
                         .background(palette.primary.copy(alpha = 0.12f))
                         .border(BorderStroke(1.dp, palette.outline.copy(alpha = 0.5f)), RoundedCornerShape(8.dp))
-                        .bounce()
-                        .clickable {
+                        .bounceClick {
                             if (kanjiData != null) {
                                 selectedKanjiForDetail = kanjiData
                             } else {

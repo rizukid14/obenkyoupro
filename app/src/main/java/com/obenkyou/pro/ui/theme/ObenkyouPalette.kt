@@ -30,7 +30,12 @@ data class ObenkyouThemePalette(
     val masteryHard: Color,      // Sulit / merah bata
     val masteryReview: Color,    // Review / oranye
     val masteryGood: Color,      // Cukup lancar / kuning
-    val masteryMastered: Color   // Mastered / hijau zamrud
+    val masteryMastered: Color,  // Mastered / hijau zamrud
+    // 4 Warna Rarity Achievement
+    val rarityCommon: Color = Color(0xFFCD7F32),       // Bronze
+    val rarityRare: Color = Color(0xFF29B6F6),         // Blue
+    val rarityEpic: Color = Color(0xFFAB47BC),         // Purple
+    val rarityLegendary: Color = Color(0xFFFFB300)      // Gold
 ) {
     val success: Color get() = masteryMastered
     val danger: Color get() = masteryHard

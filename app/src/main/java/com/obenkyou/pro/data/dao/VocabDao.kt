@@ -19,6 +19,15 @@ interface VocabDao {
     @Query("SELECT * FROM vocabulary WHERE id = :id LIMIT 1")
     suspend fun getVocabById(id: Int): VocabEntity?
 
+    @Query("SELECT id FROM vocabulary WHERE id < :currentId ORDER BY id DESC LIMIT 1")
+    suspend fun getPrevVocabId(currentId: Int): Int?
+
+    @Query("SELECT id FROM vocabulary WHERE id > :currentId ORDER BY id ASC LIMIT 1")
+    suspend fun getNextVocabId(currentId: Int): Int?
+
+    @Query("SELECT * FROM vocabulary WHERE word = :word LIMIT 1")
+    suspend fun getVocabByWord(word: String): VocabEntity?
+
     @Query("SELECT * FROM vocabulary WHERE word LIKE '%' || :query || '%' OR readingKana LIKE '%' || :query || '%' OR meaningId LIKE '%' || :query || '%' OR meaningEn LIKE '%' || :query || '%'")
     fun searchVocab(query: String): Flow<List<VocabEntity>>
 

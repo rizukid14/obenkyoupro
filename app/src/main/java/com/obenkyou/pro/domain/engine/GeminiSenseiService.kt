@@ -430,13 +430,15 @@ ATURAN KONTEN:
         jlptLevel: String,
         questionType: String,
         topic: String = "",
-        count: Int = 5
+        count: Int = 5,
+        focusItems: List<String> = emptyList()
     ): List<AiGeneratedQuestion> = withContext(Dispatchers.IO) {
         if (!isConfigured) return@withContext emptyList()
 
         val targetCount = count.coerceIn(3, 15)
         val userPrompt = buildQuizUserPrompt(jlptLevel, questionType, topic, targetCount)
-        val fullPrompt = "$QUIZ_SYSTEM_PROMPT\n\n$userPrompt"
+        val focusBlock = buildFocusItemBlock(focusItems, jlptLevel)
+        val fullPrompt = "$QUIZ_SYSTEM_PROMPT\n\n$userPrompt$focusBlock"
 
         // 1. Direct REST v1beta dengan responseMimeType = application/json
         try {
@@ -515,6 +517,24 @@ ATURAN KONTEN:
         }
 
         return@withContext emptyList()
+    }
+
+    /**
+     * Daftar item yang bobot statistiknya masih tinggi (paling sering salah) dikirim ke AI
+     * sebagai bahan soal, supaya soal AI mengenai materi yang memang perlu dilatih user,
+     * sementara AI tetap yang menulis pertanyaannya.
+     */
+    private fun buildFocusItemBlock(focusItems: List<String>, jlptLevel: String): String {
+        if (focusItems.isEmpty()) return ""
+        val levelStr = jlptLevel.ifBlank { "N5" }
+        return """
+
+            ITEM PRIORITAS (materi yang masih lemah untuk user ini):
+            ${focusItems.joinToString(", ")}
+            Gunakan item di atas sebagai bahan utama soal bila memungkinkan, tetapi tingkat
+            kesulitan kalimat dan kosakatanya WAJIB tetap setara JLPT $levelStr.
+            Jangan menambah kosakata di luar level $levelStr selain yang sudah ada di daftar.
+        """.trimEnd()
     }
 
     private fun buildQuizUserPrompt(

@@ -128,6 +128,7 @@ CREATE TABLE IF NOT EXISTS room_master_table (
     identity_hash TEXT
 );
 INSERT OR REPLACE INTO room_master_table (id, identity_hash) VALUES (42, '2df46459d2fa5d399f5e1ca575ef20d0');
+PRAGMA user_version = 1;
 """)
 conn.commit()
 print("Initialized SQLite schema and Room master table.")

@@ -67,6 +67,7 @@ import com.obenkyou.pro.data.HistoryEntry
 import com.obenkyou.pro.data.HistoryStore
 import com.obenkyou.pro.data.entity.KanaEntity
 import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
+import com.obenkyou.pro.domain.engine.XpEngine
 import com.obenkyou.pro.ui.components.QuizTopBar
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 import kotlinx.coroutines.launch
@@ -183,6 +184,7 @@ fun KanaTestScreen(
                 errors = session.errors,
                 total = session.total,
                 testedItems = session.testedItems,
+                inputSessionBonus = session.sessionBonus,
                 onRestart = { session.restart(); loadNewQuestion() },
                 onFinish = { session.restart(); onBack() }
             )
@@ -295,9 +297,13 @@ fun KanaTestScreen(
                                 session.record(isCorrect)
                                 if (isCorrect) {
                                     soundManager.playCorrectChime(session.score + 1)
-                                    ObenkyouApp.instance.onCorrectAnswer()
                                     ObenkyouApp.instance.appScope.launch {
                                         val res = database.recordAnswer("KANA", t.character, true)
+                                        val isMastered = res.oldWeight < 20
+                                        val awarded = ObenkyouApp.instance.onCorrectAnswer(
+                                            baseXp = XpEngine.getBaseXp(XpEngine.Module.KANA),
+                                            isAlreadyMastered = isMastered
+                                        )
                                         session.recordItemResult(
                                             itemId = t.character,
                                             displayName = t.character,
@@ -305,7 +311,8 @@ fun KanaTestScreen(
                                             wasCorrect = true,
                                             oldWeight = res.oldWeight,
                                             newWeight = res.newWeight,
-                                            correctAnswer = t.romaji
+                                            correctAnswer = t.romaji,
+                                            earnedXp = awarded
                                         )
                                     }
                                 } else {

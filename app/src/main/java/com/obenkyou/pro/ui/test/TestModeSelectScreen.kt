@@ -329,23 +329,29 @@ fun TestModeSelectScreen(
                                         .background(palette.primary)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
+                                val unitLabel = if (category == "VOCAB") "Kata" else "Karakter"
                                 Text(
-                                    text = "$levelName • $activeTotal Karakter",
+                                    text = "$levelName • $activeTotal $unitLabel",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
                                     color = palette.textPrimary
                                 )
                             }
 
-                            val percentMastered = activeCounts.progressFormatted
-                            val activeStudying = activeCounts.activeLearningCount
+                            val masteryPercent = activeCounts.progressPercentage
                             Text(
-                                text = if (activeCounts.masteredCount > 0) "Dikuasai: ${activeCounts.masteredCount} ($percentMastered)"
-                                       else if (activeStudying > 0) "Dipelajari: $activeStudying ($percentMastered)"
-                                       else "Dikuasai: 0%",
+                                text = if (activeCounts.unseenCount == activeTotal) {
+                                     "Belum pernah diuji"
+                                } else {
+                                     "Penguasaan $masteryPercent%"
+                                },
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (activeCounts.masteredCount > 0) palette.masteryMastered else if (activeStudying > 0) palette.primary else palette.textSecondary
+                                color = when {
+                                     activeCounts.unseenCount == activeTotal -> palette.textSecondary
+                                     masteryPercent >= 50 -> palette.masteryMastered
+                                     else -> palette.primary
+                                }
                             )
                         }
 
