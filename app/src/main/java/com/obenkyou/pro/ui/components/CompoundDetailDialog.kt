@@ -20,7 +20,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,10 +46,13 @@ fun CompoundDetailDialog(
 ) {
     val palette = LocalObenkyouPalette.current
 
-    // Kanji pembentuk kata: tanpa duplikat, dan urutan aslinya dipertahankan.
-    val componentChars = remember(compound.word) {
-        compound.word.map { it.toString() }.distinct()
-    }
+    // HANYA kanji pembentuk yang muncul sebagai tombol. Hiragana/katakana (okurigana) seperti
+    // pada 大きい bukan komponen kanji, jadi tidak ditampilkan dan tidak bisa diketuk — kalau
+    // tetap ditampilkan, ketukannya cuma jalan ke item yang tidak ada di kamus.
+    val componentKanji = compound.word
+        .map { it.toString() }
+        .distinct()
+        .mapNotNull { char -> kanjiResolver(char)?.let { char to it } }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -87,7 +89,11 @@ fun CompoundDetailDialog(
                     .verticalScroll(rememberScrollState())
             ) {
                 Text(
-                    text = "Ketuk kanji untuk membuka detailnya:",
+                    text = if (componentKanji.size > 1) {
+                        "Ketuk kanji untuk membuka detailnya:"
+                    } else {
+                        "Kanji pembentuk kata ini:"
+                    },
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = palette.textSecondary
@@ -98,11 +104,10 @@ fun CompoundDetailDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    componentChars.forEach { char ->
-                        val kanjiData = kanjiResolver(char)
-                        val shortMeaning = kanjiData?.meaningId
-                            ?.split("/")
-                            ?.firstOrNull()
+                    componentKanji.forEach { (char, kanjiData) ->
+                        val shortMeaning = kanjiData.meaningId
+                            .split("/")
+                            .firstOrNull()
                             ?.trim()
                             .orEmpty()
 
@@ -137,8 +142,13 @@ fun CompoundDetailDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Setiap kanji membuka halamannya sendiri. Tombol Back menelusuri kembali " +
-                        "urutan kanji yang sudah kamu buka.",
+                    text = if (componentKanji.size > 1) {
+                        "Setiap kanji membuka halamannya sendiri. Tombol Back menelusuri kembali " +
+                            "urutan kanji yang sudah kamu buka."
+                    } else {
+                        "Kata ini hanya punya satu jenis kanji pembentuk, jadi tidak ada kanji lain " +
+                            "yang bisa dibedah."
+                    },
                     fontSize = 11.sp,
                     lineHeight = 15.sp,
                     color = palette.textSecondary
