@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -67,6 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obenkyou.pro.ObenkyouApp
@@ -75,6 +77,7 @@ import com.obenkyou.pro.data.AppPreferences
 import com.obenkyou.pro.data.entity.KanjiEntity
 import com.obenkyou.pro.data.entity.VocabEntity
 import com.obenkyou.pro.ui.components.AiSenseiModal
+import com.obenkyou.pro.ui.components.FloatingNavArrow
 import com.obenkyou.pro.ui.components.MultiKanjiRow
 import com.obenkyou.pro.ui.components.bounce
 import com.obenkyou.pro.ui.theme.AiPurple
@@ -119,8 +122,16 @@ fun VocabDetailScreen(
         }
     }
 
-    LaunchedEffect(vocabId) {
-        vocab = database.vocabDao().getVocabById(vocabId)
+    var currentId by remember(vocabId) { mutableIntStateOf(vocabId) }
+    var prevId by remember { mutableStateOf<Int?>(null) }
+    var nextId by remember { mutableStateOf<Int?>(null) }
+    val scrollState = rememberScrollState()
+
+    LaunchedEffect(currentId) {
+        vocab = database.vocabDao().getVocabById(currentId)
+        prevId = database.vocabDao().getPrevVocabId(currentId)
+        nextId = database.vocabDao().getNextVocabId(currentId)
+        scrollState.scrollTo(0)
     }
 
     Scaffold(
@@ -158,13 +169,17 @@ fun VocabDetailScreen(
         val accuracy = if (totalTested > 0) ((correctCount * 100f) / totalTested).toInt() else 0
         val masteryPercent = if (hasTested) (100 - currentWeight.coerceIn(0, 100)).coerceAtLeast(0) else 0
 
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp)
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scrollState)
+                    .padding(16.dp)
+            ) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = palette.surface),
@@ -400,24 +415,26 @@ fun VocabDetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Button(
-                            onClick = {
-                                soundManager.playCardTap()
-                                onStartQuiz?.invoke()
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(42.dp)
-                                .bounce(),
-                            shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        if (onStartQuiz != null) {
+                            Button(
+                                onClick = {
+                                    soundManager.playCardTap()
+                                    onStartQuiz()
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(42.dp)
+                                    .bounce(),
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
                             ) {
-                                Icon(Icons.Default.Quiz, contentDescription = null, tint = palette.onPrimary, modifier = Modifier.size(16.dp))
-                                Text("Latihan Kuis Kata", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(Icons.Default.Quiz, contentDescription = null, tint = palette.onPrimary, modifier = Modifier.size(16.dp))
+                                    Text("Latihan Kuis Kata", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                }
                             }
                         }
 
@@ -521,6 +538,35 @@ fun VocabDetailScreen(
                     }
                 }
             }
+            }
+
+            if (prevId != null) {
+                FloatingNavArrow(
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Kosakata sebelumnya",
+                    onClick = {
+                        soundManager.playCardTap()
+                        prevId?.let { currentId = it }
+                    },
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = 16.dp)
+                )
+            }
+
+            if (nextId != null) {
+                FloatingNavArrow(
+                    icon = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = "Kosakata berikutnya",
+                    onClick = {
+                        soundManager.playCardTap()
+                        nextId?.let { currentId = it }
+                    },
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 16.dp)
+                )
+            }
         }
     }
 
@@ -532,3 +578,4 @@ fun VocabDetailScreen(
         )
     }
 }
+

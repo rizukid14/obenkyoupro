@@ -128,23 +128,27 @@ fun BentoMenuCard(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 val percentProgress = masteryCounts.progressFormatted
-                val activeLearning = masteryCounts.activeLearningCount
+                val testedCount = masteryCounts.activeLearningCount
 
-                // Label Fungsional Jumlah Karakter Dikuasai & Pembagian Warna
+                // Satu label tetap untuk seluruh modul.
+                //
+                // Sebelumnya label bergantian: "Dikuasai: N/total" kalau sudah ada item mahir,
+                // atau "Dipelajari: M/total" kalau belum ada — padahal M mencakup N, sehingga dua
+                // modul terlihat memakai ukuran berbeda dan angkanya tidak bisa dibandingkan.
+                // Sekarang baris ini selalu bermakna sama: nilai penguasaan kontinu yang digambar
+                // MasteryBar di bawahnya. Rincian jumlah per warna tetap ada di deretan dot kanan.
+                val indicatorColor = when {
+                    masteryCounts.masteredCount > 0 -> palette.masteryMastered
+                    testedCount > 0 -> palette.masteryReview
+                    else -> palette.masteryUnseen
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        val indicatorColor = if (masteryCounts.masteredCount > 0) {
-                            palette.masteryMastered
-                        } else if (activeLearning > 0) {
-                            palette.masteryReview
-                        } else {
-                            palette.masteryUnseen
-                        }
-
                         Box(
                             modifier = Modifier
                                 .size(8.dp)
@@ -153,25 +157,14 @@ fun BentoMenuCard(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (masteryCounts.masteredCount > 0) {
-                                "Dikuasai: ${masteryCounts.masteredCount} / ${masteryCounts.totalCount}"
-                            } else if (activeLearning > 0) {
-                                "Dipelajari: $activeLearning / ${masteryCounts.totalCount}"
-                            } else {
-                                "Dikuasai: 0 / ${masteryCounts.totalCount}"
-                            },
+                            text = if (testedCount > 0) "Penguasaan $percentProgress" else "Belum pernah diuji",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = palette.textPrimary
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "($percentProgress)",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (masteryCounts.masteredCount > 0) palette.masteryMastered else if (activeLearning > 0) palette.primary else palette.textSecondary
-                        )
                     }
+
+                    Spacer(modifier = Modifier.width(14.dp))
 
                     // Ringkasan Pembagian Warna: Hijau, Kuning, Oranye, Merah, Abu
                     Row(
@@ -209,7 +202,7 @@ fun BentoMenuCard(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 // Bar Distribusi Penguasaan 5-Warna
-                MasteryBar(counts = masteryCounts, height = 14)
+                MasteryBar(counts = masteryCounts, height = 16)
 
                 Spacer(modifier = Modifier.height(12.dp))
 

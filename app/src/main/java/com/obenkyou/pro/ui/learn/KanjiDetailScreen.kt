@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -66,7 +65,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -80,6 +78,7 @@ import com.obenkyou.pro.data.entity.CompoundEntity
 import com.obenkyou.pro.data.entity.KanjiEntity
 import com.obenkyou.pro.ObenkyouApp
 import com.obenkyou.pro.ui.components.AiSenseiModal
+import com.obenkyou.pro.ui.components.FloatingNavArrow
 import com.obenkyou.pro.ui.components.StrokeOrderDialog
 import com.obenkyou.pro.ui.components.bounce
 import com.obenkyou.pro.ui.components.masteryColorForWeight
@@ -101,6 +100,9 @@ fun KanjiDetailScreen(
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var activeChar by remember(kanjiChar) { mutableStateOf(kanjiChar) }
+    val scrollState = rememberScrollState()
+
     var currentKanji by remember { mutableStateOf<KanjiEntity?>(null) }
     var compounds by remember { mutableStateOf<List<CompoundEntity>>(emptyList()) }
     var showStrokeOrder by remember { mutableStateOf(false) }
@@ -109,8 +111,8 @@ fun KanjiDetailScreen(
 
     val allKanjiList by database.kanjiDao().getAllKanji().collectAsState(initial = emptyList())
     val statsList by database.userStatDao().getStatsByCategory("KANJI").collectAsState(initial = emptyList())
-    val statEntity = remember(statsList, kanjiChar) {
-        statsList.find { it.itemId == AppDatabase.statKey("KANJI", kanjiChar) }
+    val statEntity = remember(statsList, activeChar) {
+        statsList.find { it.itemId == AppDatabase.statKey("KANJI", activeChar) }
     }
     val currentWeight = statEntity?.statisticalWeight ?: 100
     val correctCount = statEntity?.correctCount ?: 0
@@ -120,9 +122,10 @@ fun KanjiDetailScreen(
     val accuracy = if (totalTested > 0) ((correctCount * 100f) / totalTested).toInt() else 0
     val masteryPercent = if (hasTested) (100 - currentWeight.coerceIn(0, 100)).coerceAtLeast(0) else 0
 
-    LaunchedEffect(kanjiChar) {
-        currentKanji = database.kanjiDao().getKanji(kanjiChar)
-        compounds = database.kanjiDao().getCompoundsSync(kanjiChar)
+    LaunchedEffect(activeChar) {
+        currentKanji = database.kanjiDao().getKanji(activeChar)
+        compounds = database.kanjiDao().getCompoundsSync(activeChar)
+        scrollState.scrollTo(0)
     }
 
     val kanji = currentKanji
@@ -170,7 +173,7 @@ fun KanjiDetailScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             // Header Top Bar: Brush Stroke order icon
@@ -647,12 +650,12 @@ fun KanjiDetailScreen(
         val kanjiIndex = allKanjiList.indexOfFirst { it.kanji == kanji.kanji }
 
         if (kanjiIndex > 0) {
-            FloatingKanjiNavArrow(
+            FloatingNavArrow(
                 icon = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Kanji sebelumnya",
                 onClick = {
                     soundManager.playCardTap()
-                    onNavigateKanji(allKanjiList[kanjiIndex - 1].kanji)
+                    activeChar = allKanjiList[kanjiIndex - 1].kanji
                 },
                 modifier = Modifier
                     .align(Alignment.CenterStart)
@@ -661,12 +664,12 @@ fun KanjiDetailScreen(
         }
 
         if (kanjiIndex >= 0 && kanjiIndex < allKanjiList.size - 1) {
-            FloatingKanjiNavArrow(
+            FloatingNavArrow(
                 icon = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = "Kanji berikutnya",
                 onClick = {
                     soundManager.playCardTap()
-                    onNavigateKanji(allKanjiList[kanjiIndex + 1].kanji)
+                    activeChar = allKanjiList[kanjiIndex + 1].kanji
                 },
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
@@ -689,37 +692,3 @@ fun KanjiDetailScreen(
     }
 }
 
-/**
- * Tombol panah navigasi kanji yang mengapung di lapisan depan layar Detail Kanji.
- * Warna latar dan ikonnya dibuat sedikit transparan agar tulisan di belakangnya
- * masih terbaca, sekaligus tetap terlihat di atas konten yang sedang digulir.
- */
-@Composable
-private fun FloatingKanjiNavArrow(
-    icon: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val palette = LocalObenkyouPalette.current
-
-    Box(
-        modifier = modifier
-            .size(42.dp)
-            .clip(CircleShape)
-            .background(palette.surface.copy(alpha = 0.62f))
-            .border(
-                BorderStroke(1.dp, palette.outline.copy(alpha = 0.5f)),
-                CircleShape
-            )
-            .clickable { onClick() },
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = palette.textPrimary.copy(alpha = 0.8f),
-            modifier = Modifier.size(24.dp)
-        )
-    }
-}
