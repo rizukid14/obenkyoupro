@@ -67,9 +67,15 @@ object WeakItemSelector {
         }
 
         "PARTICLE" -> {
-            // Catatan: tabel particles tidak menyimpan kolom level JLPT, jadi tidak bisa
-            // disaring per level. Urutannya murni dari bobot statistik (paling sering salah).
-            val particles = database.particleDao().getAllParticles().first()
+            // Partikel kini punya kolom jlptLevel, jadi bisa disaring sesuai level pilihan.
+            // Kalau level itu tidak punya partikel sendiri (mis. N3 ke atas hanya berisi N5/N4),
+            // pakai semua partikel supaya daftar fokus tidak kosong.
+            val allParticles = database.particleDao().getAllParticles().first()
+            val particles = if (jlptInt == 0) {
+                allParticles
+            } else {
+                allParticles.filter { it.jlptLevel == jlptInt }.ifEmpty { allParticles }
+            }
             val stats = database.userStatDao().getStatsByCategory("PARTICLE").first()
                 .associateBy({ it.itemId }, { it.statisticalWeight })
             particles

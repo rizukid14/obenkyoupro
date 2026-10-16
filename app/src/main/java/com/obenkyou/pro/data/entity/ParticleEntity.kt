@@ -13,7 +13,8 @@ data class ParticleEntity(
     val exampleKana: String,       // Pembacaan kana
     val exampleRomaji: String,     // Romaji
     val exampleId: String,         // Terjemahan contoh
-    val testOptions: String        // Opsi pilihan ganda dipisahkan koma, misal: "は,が,を,に"
+    val testOptions: String,       // Opsi pilihan ganda dipisahkan koma, misal: "は,が,を,に"
+    val jlptLevel: Int = 5         // Level JLPT (5 = N5 paling dasar, 4 = N4)
 ) {
     fun getOptionsList(): List<String> {
         return testOptions.split(",").map { it.trim() }

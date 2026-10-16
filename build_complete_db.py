@@ -97,6 +97,7 @@ CREATE TABLE IF NOT EXISTS `particles` (
     `exampleRomaji` TEXT NOT NULL,
     `exampleId` TEXT NOT NULL,
     `testOptions` TEXT NOT NULL,
+    `jlptLevel` INTEGER NOT NULL DEFAULT 5,
     PRIMARY KEY(`particle`)
 );
 
@@ -127,8 +128,8 @@ CREATE TABLE IF NOT EXISTS room_master_table (
     id INTEGER PRIMARY KEY,
     identity_hash TEXT
 );
-INSERT OR REPLACE INTO room_master_table (id, identity_hash) VALUES (42, '2df46459d2fa5d399f5e1ca575ef20d0');
-PRAGMA user_version = 1;
+INSERT OR REPLACE INTO room_master_table (id, identity_hash) VALUES (42, '437b37b765d76f0cac9c8be7f8cd9b25');
+PRAGMA user_version = 3;
 """)
 conn.commit()
 print("Initialized SQLite schema and Room master table.")
@@ -591,7 +592,20 @@ particle_rows = [
     ("ね", "Penanda Kesepakatan / Permintaan Konfirmasi di Akhir Kalimat ('Kan?')", "Partikel 'ne' ditaruh di akhir tuturan untuk mencari kesepahaman ramah dengan lawan bicara.", "今日はいい天気です [ ね ]。", "きょうはいいてんきです [ ね ]。", "Kyō wa ii tenki desu [ ne ].", "Cuacanya bagus hari ini ya, kan?", "ね,よ,わ,な"),
     ("よ", "Penanda Informasi Baru / Penegasan di Akhir Kalimat", "Partikel 'yo' di akhir kalimat memberi tahu hal baru yang lawan bicara belum tahu atau menegaskan pendirian.", "これはおいしいです [ よ ]。", "これはおいしいです [ よ ]。", "Kore wa oishii desu [ yo ].", "Ini enak banget lho!", "よ,ね,ぜ,ぞ")
 ]
-cursor.executemany("INSERT INTO `particles` VALUES (?,?,?,?,?,?,?,?)", particle_rows)
+cursor.executemany(
+    "INSERT INTO `particles` (particle, functionSummary, explanationId, exampleJa, exampleKana, "
+    "exampleRomaji, exampleId, testOptions) VALUES (?,?,?,?,?,?,?,?)",
+    particle_rows,
+)
+
+# Level JLPT partikel: partikel dasar N5, sisanya N4 (harus sama dengan aset DB).
+particle_levels = {
+    "は": 5, "が": 5, "を": 5, "に": 5, "で": 5, "へ": 5, "と": 5, "も": 5,
+    "から": 5, "まで": 5, "ね": 5, "よ": 5,
+    "より": 4, "だけ": 4, "しか": 4,
+}
+for particle, level in particle_levels.items():
+    cursor.execute("UPDATE `particles` SET `jlptLevel` = ? WHERE `particle` = ?", (level, particle))
 
 # Grammar
 grammar_rows = [

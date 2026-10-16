@@ -34,7 +34,7 @@ import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
         GrammarEntity::class,
         UserStatEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -65,7 +65,7 @@ abstract class AppDatabase : RoomDatabase() {
                     "obenkyou_pro.db"
                 )
                     .createFromAsset("databases/obenkyou_pro.db")
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                 INSTANCE = instance
                 instance
@@ -80,6 +80,17 @@ abstract class AppDatabase : RoomDatabase() {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 // No-op: tabel dan kolom identik antara versi 1 dan 2.
+            }
+        }
+
+        /**
+         * v2 → v3: tabel `particles` mendapat kolom `jlptLevel` supaya soal isian
+         * rumpang bisa disaring sesuai level JLPT yang dipilih user. Hanya menambah
+         * kolom, jadi progres user (user_stats) tetap utuh.
+         */
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `particles` ADD COLUMN `jlptLevel` INTEGER NOT NULL DEFAULT 5")
             }
         }
     }
