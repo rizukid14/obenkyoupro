@@ -137,6 +137,18 @@ private fun quickQuestionsFor(contextType: String): List<QuickQuestionItem> = wh
         )
     )
 
+    // Konteks kombinasi kanji: yang dicari user adalah alasan di balik arti kata gabungannya.
+    "COMPOUND" -> listOf(
+        QuickQuestionItem(
+            "Kenapa Artinya Begini?", "Kenapa artinya begini? Jelaskan makna dan penggunaan kata ini", Icons.Filled.PriorityHigh, Color(0xFFE53935)
+        ),
+        QuickQuestionItem(
+            "Peran Tiap Kanji", "Apa makna tiap kanji yang menyusun kata ini?", Icons.Filled.Translate, Color(0xFF00ACC1)
+        ),
+        SIMILAR_QUESTION,
+        CONVERSATION_QUESTION
+    )
+
     else -> listOf(NUANCE_QUESTION, MNEMONIC_QUESTION, SIMILAR_QUESTION, CONVERSATION_QUESTION)
 }
 
@@ -215,6 +227,7 @@ fun parseKyobenAnswer(text: String, primaryColor: Color): AnnotatedString {
 fun AiSenseiModal(
     contextItem: String,
     contextType: String = "KANJI",
+    contextDetail: String? = null,
     onDismiss: () -> Unit
 ) {
     val palette = LocalObenkyouPalette.current
@@ -233,7 +246,7 @@ fun AiSenseiModal(
         answerText = ""
         answerIsOffline = false
         scope.launch {
-            val reply = GeminiSenseiService.askSensei(contextItem, query, contextType)
+            val reply = GeminiSenseiService.askSensei(contextItem, query, contextType, contextDetail)
             answerText = reply.text
             answerIsOffline = reply.fromOfflineTemplate
             isLoading = false
@@ -296,6 +309,7 @@ fun AiSenseiModal(
                         "VOCAB" -> "Kosakata"
                         "PARTICLE" -> "Partikel Kalimat"
                         "NUMBER" -> "Angka & Hitungan"
+                        "COMPOUND" -> "Kombinasi Kanji"
                         else -> contextType
                     }
                     Text(

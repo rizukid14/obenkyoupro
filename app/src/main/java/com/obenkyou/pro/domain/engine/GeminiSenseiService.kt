@@ -3,6 +3,8 @@ package com.obenkyou.pro.domain.engine
 import com.google.ai.client.generativeai.GenerativeModel
 import com.google.gson.Gson
 import com.google.gson.JsonObject
+import com.google.gson.annotations.SerializedName
+import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -21,6 +23,24 @@ import java.util.concurrent.TimeUnit
 data class SenseiReply(
     val text: String,
     val fromOfflineTemplate: Boolean
+)
+
+/**
+ * Soal latihan kuis yang dihasilkan secara dinamis oleh Kyoben AI (Gemini 3.5 Flash-Lite).
+ */
+data class AiGeneratedQuestion(
+    @SerializedName(value = "prompt", alternate = ["question", "soal"])
+    val prompt: String,
+    @SerializedName(value = "subPrompt", alternate = ["sub_prompt", "instruction", "petunjuk"])
+    val subPrompt: String = "",
+    @SerializedName(value = "contextText", alternate = ["context_text", "passage", "cerita", "context"])
+    val contextText: String = "",
+    @SerializedName(value = "options", alternate = ["choices", "pilihan"])
+    val options: List<String>,
+    @SerializedName(value = "correctIndex", alternate = ["correct_index", "answerIndex", "answer_index", "jawaban"])
+    val correctIndex: Int,
+    @SerializedName(value = "explanation", alternate = ["pembahasan", "alasan"])
+    val explanation: String = ""
 )
 
 object GeminiSenseiService {
@@ -68,12 +88,14 @@ object GeminiSenseiService {
     suspend fun askSensei(
         contextItem: String,
         questionPrompt: String,
-        contextType: String = "KANJI"
+        contextType: String = "KANJI",
+        contextDetail: String? = null
     ): SenseiReply = withContext(Dispatchers.IO) {
         val promptPayload = """
             Kamu adalah Kyoben-sensei (nama dari kata 'benkyo' yang dibalik), guru Bahasa Jepang resmi yang cerdas, ramah, dan to the point di aplikasi Obenkyou Pro.
             
             Topik Pembelajaran: $contextType '$contextItem'.
+            ${if (contextDetail.isNullOrBlank()) "" else "Konteks tambahan (jadikan dasar jawaban, jangan diulang mentah-mentah): $contextDetail"}
             Pertanyaan Pengguna: "$questionPrompt"
             
             ATURAN WAJIB MENJAWAB (PATUHI SECARA KETAT):
@@ -375,6 +397,240 @@ object GeminiSenseiService {
                 Kyoben-sensei siap memandu belajarmu, tetap semangat ya! がんばってください！
                 """.trimIndent()
             }
+        }
+    }
+
+    private const val QUIZ_SYSTEM_PROMPT = """
+Kamu adalah Kyoben-sensei, pakar master pembuatan materi dan soal ujian JLPT resmi di Obenkyou Pro.
+TUGAS: Hasilkan array soal kuis pilihan ganda bahasa Jepang edukatif berkualitas tinggi dalam format JSON murni.
+
+ATURAN STRUKTUR OUTPUT (WAJIB):
+1. Balas HANYA dengan JSON array valid tanpa teks markdown pembuka/penutup dan tanpa basa-basi.
+2. Setiap objek di dalam array HARUS memiliki key persis berikut:
+   - "prompt": String pertanyaan utama atau kalimat Jepang.
+   - "subPrompt": String instruksi singkat, petunjuk, atau cara baca pendukung.
+   - "contextText": String teks bacaan/cerita (WAJIB diisi cerita bahasa Jepang untuk tipe Dokkai/Cerita; kosongkan "" untuk tipe lain).
+   - "options": Array berisi tepat 4 string pilihan jawaban unik.
+   - "correctIndex": Integer 0, 1, 2, atau 3 (indeks jawaban yang benar di dalam options). Acak posisi jawaban benar secara merata!
+   - "explanation": String penjelasan ringkas, akurat, dan edukatif dalam bahasa Indonesia.
+
+ATURAN KONTEN:
+- Gunakan tulisan Jepang asli (Kanji sesuai level JLPT, Hiragana, Katakana). DILARANG menulis teks bacaan dengan romaji.
+- Tingkat kesulitan HARUS sesuai level JLPT yang diminta (N5 = paling dasar, N1 = tingkat mahir).
+- Pilihan jawaban pengecoh harus realistis dan mendidik, bukan jawaban asal-asalan.
+- Untuk bagian rumpang gunakan tepat 5 garis bawah " _____ ".
+"""
+
+    /**
+     * Memanggil Gemini 3.5 Flash-Lite secara live untuk meracik soal kuis pilihan ganda.
+     * Mengembalikan daftar [AiGeneratedQuestion] yang sudah diparsing dan disanitasi.
+     * Jika terjadi kegagalan jaringan atau API error, mengembalikan list kosong (agar caller bisa fallback).
+     */
+    suspend fun generateQuizQuestions(
+        jlptLevel: String,
+        questionType: String,
+        topic: String = "",
+        count: Int = 5
+    ): List<AiGeneratedQuestion> = withContext(Dispatchers.IO) {
+        if (!isConfigured) return@withContext emptyList()
+
+        val targetCount = count.coerceIn(3, 15)
+        val userPrompt = buildQuizUserPrompt(jlptLevel, questionType, topic, targetCount)
+        val fullPrompt = "$QUIZ_SYSTEM_PROMPT\n\n$userPrompt"
+
+        // 1. Direct REST v1beta dengan responseMimeType = application/json
+        try {
+            val url = "https://generativelanguage.googleapis.com/v1beta/models/$modelName:generateContent?key=$apiKey"
+            val jsonObject = JsonObject().apply {
+                val contentsArr = com.google.gson.JsonArray().apply {
+                    val contentObj = JsonObject().apply {
+                        val partsArr = com.google.gson.JsonArray().apply {
+                            val partObj = JsonObject().apply {
+                                addProperty("text", fullPrompt)
+                            }
+                            add(partObj)
+                        }
+                        add("parts", partsArr)
+                    }
+                    add(contentObj)
+                }
+                add("contents", contentsArr)
+                val genConfig = JsonObject().apply {
+                    addProperty("maxOutputTokens", (targetCount * 380).coerceIn(1200, 4000))
+                    addProperty("temperature", 0.4)
+                    addProperty("responseMimeType", "application/json")
+                }
+                add("generationConfig", genConfig)
+            }
+
+            val request = Request.Builder()
+                .url(url)
+                .post(gson.toJson(jsonObject).toRequestBody("application/json".toMediaType()))
+                .build()
+
+            val response = client.newCall(request).execute()
+            if (response.isSuccessful) {
+                val respStr = response.body?.string() ?: ""
+                val root = gson.fromJson(respStr, JsonObject::class.java)
+                val candidates = root.getAsJsonArray("candidates")
+                if (candidates != null && candidates.size() > 0) {
+                    val content = candidates.get(0).asJsonObject.getAsJsonObject("content")
+                    val parts = content?.getAsJsonArray("parts")
+                    if (parts != null && parts.size() > 0) {
+                        val rawText = parts.get(0).asJsonObject.get("text")?.asString
+                        if (!rawText.isNullOrBlank()) {
+                            val parsed = parseAndSanitizeQuestions(rawText)
+                            if (parsed.isNotEmpty()) {
+                                return@withContext parsed
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            // Lanjut ke fallback SDK
+        }
+
+        // 2. Google GenAI SDK Resmi
+        try {
+            val generativeModel = GenerativeModel(
+                modelName = modelName,
+                apiKey = apiKey,
+                generationConfig = com.google.ai.client.generativeai.type.generationConfig {
+                    temperature = 0.4f
+                    maxOutputTokens = (targetCount * 380).coerceIn(1200, 4000)
+                    responseMimeType = "application/json"
+                }
+            )
+            val sdkResponse = generativeModel.generateContent(fullPrompt)
+            val text = sdkResponse.text
+            if (!text.isNullOrBlank()) {
+                val parsed = parseAndSanitizeQuestions(text)
+                if (parsed.isNotEmpty()) {
+                    return@withContext parsed
+                }
+            }
+        } catch (_: Exception) {
+            // SDK error
+        }
+
+        return@withContext emptyList()
+    }
+
+    private fun buildQuizUserPrompt(
+        jlptLevel: String,
+        questionType: String,
+        topic: String,
+        count: Int
+    ): String {
+        val levelStr = jlptLevel.ifBlank { "N5" }
+        val topicSafe = topic.ifBlank { "Kehidupan sehari-hari di Jepang" }
+
+        return when (questionType) {
+            "KANJI" -> """
+                Buatkan $count soal kuis Kanji tingkat JLPT $levelStr.
+                Variasikan antara:
+                - Menanyakan arti kanji dalam bahasa Indonesia (prompt: karakter kanji contoh '食べる' atau '学校', subPrompt: 'Pilih arti bahasa Indonesia yang tepat:', options: 4 arti dalam bahasa Indonesia).
+                - Menanyakan cara baca kana/hiragana yang tepat (prompt: karakter kanji contoh '山' atau '先生', subPrompt: 'Pilih cara baca (hiragana) yang tepat:', options: 4 bacaan hiragana).
+                Penjelasan (explanation) sertakan Onyomi, Kunyomi, dan arti ringkasnya.
+            """.trimIndent()
+
+            "VOCAB" -> """
+                Buatkan $count soal kuis Kosakata (Vocab) tingkat JLPT $levelStr.
+                - prompt: Kosakata bahasa Jepang (dalam Kanji/Kana).
+                - subPrompt: Cara baca dalam hiragana/romaji dan instruksi 'Pilih arti kosakata yang tepat:'
+                - options: 4 pilihan arti bahasa Indonesia yang berbeda dan mendidik.
+                - explanation: Arti kata dan contoh konteks penggunaannya.
+            """.trimIndent()
+
+            "FILL_IN_BLANK" -> """
+                Buatkan $count soal kuis Isian Rumpang (Partikel / Konjugasi) tingkat JLPT $levelStr.
+                - prompt: Satu kalimat bahasa Jepang alami dengan satu bagian rumpang ditandai dengan " _____ " (5 garis bawah).
+                - subPrompt: Terjemahan arti kalimat dalam bahasa Indonesia sebagai panduan siswa.
+                - options: 4 pilihan partikel (misal: "を", "に", "で", "が") atau konjugasi bentuk kata kerja.
+                - explanation: Alasan mengapa partikel/konjugasi tersebut yang benar berdasarkan aturan tata bahasa Jepang.
+            """.trimIndent()
+
+            "GRAMMAR" -> """
+                Buatkan $count soal kuis Pola Tata Bahasa (Grammar) tingkat JLPT $levelStr.
+                - prompt: Kalimat Jepang yang memuat atau membutuhkan pola tata bahasa JLPT $levelStr tertentu (bagian pola dibuat rumpang " _____ " atau tanyakan makna pola tersebut).
+                - subPrompt: Petunjuk atau terjemahan kalimat.
+                - options: 4 pilihan pola tata bahasa yang kontras.
+                - explanation: Rumus pola tata bahasa tersebut dan nuansa maknanya.
+            """.trimIndent()
+
+            "SENTENCE" -> """
+                Buatkan $count soal Pemahaman Kalimat tingkat JLPT $levelStr.
+                - prompt: Kalimat bahasa Jepang utuh tingkat $levelStr.
+                - subPrompt: 'Pahami makna kalimat di atas dan pilih terjemahan bahasa Indonesia yang paling akurat:'
+                - options: 4 pilihan terjemahan bahasa Indonesia (1 benar, 3 pengecoh alami).
+                - explanation: Bedah makna kata kunci dan partikel dalam kalimat tersebut.
+            """.trimIndent()
+
+            "STORY" -> """
+                Buatkan $count soal Dokkai (Reading Comprehension / Soal Cerita) tingkat JLPT $levelStr dengan tema "$topicSafe".
+                - contextText: Paragraf cerita pendek (2-4 kalimat) yang kohesif dan menarik dalam tulisan Jepang asli (gunakan Kanji tingkat $levelStr dan Hiragana/Katakana. DILARANG menggunakan romaji). Cerita harus bertema "$topicSafe".
+                - prompt: Pertanyaan pemahaman cerita dalam bahasa Indonesia (misal: 'Di mana mereka bertemu?', 'Mengapa tokoh merasa senang?').
+                - subPrompt: 'Tema: $topicSafe • JLPT $levelStr Dokkai'
+                - options: 4 pilihan jawaban pemahaman cerita dalam bahasa Indonesia.
+                - explanation: Kutipan kalimat bahasa Jepang dari cerita beserta terjemahannya yang membuktikan jawaban yang benar.
+            """.trimIndent()
+
+            else -> """
+                Buatkan $count soal kuis latihan bahasa Jepang tingkat JLPT $levelStr dengan 4 pilihan ganda.
+            """.trimIndent()
+        }
+    }
+
+    fun parseAndSanitizeQuestions(raw: String): List<AiGeneratedQuestion> {
+        var text = raw.trim()
+        if (text.startsWith("```json")) {
+            text = text.removePrefix("```json").trim()
+        } else if (text.startsWith("```")) {
+            text = text.removePrefix("```").trim()
+        }
+        if (text.endsWith("```")) {
+            text = text.removeSuffix("```").trim()
+        }
+        val firstBracket = text.indexOf('[')
+        val lastBracket = text.lastIndexOf(']')
+        val cleanJson = if (firstBracket != -1 && lastBracket != -1 && lastBracket > firstBracket) {
+            text.substring(firstBracket, lastBracket + 1)
+        } else {
+            text
+        }
+
+        val type = object : TypeToken<List<AiGeneratedQuestion>>() {}.type
+        val rawList: List<AiGeneratedQuestion> = try {
+            gson.fromJson(cleanJson, type) ?: emptyList()
+        } catch (_: Exception) {
+            emptyList()
+        }
+
+        return rawList.mapNotNull { q ->
+            if (q.prompt.isBlank() && q.contextText.isBlank()) return@mapNotNull null
+            val validOptions = q.options.filter { it.isNotBlank() }
+            if (validOptions.size < 2) return@mapNotNull null
+
+            val safeIndex = q.correctIndex.coerceIn(0, validOptions.size - 1)
+
+            // Rapikan markdown furigana [kanji](furigana) -> kanji (furigana)
+            val cleanContext = q.contextText.replace(Regex("\\[(.*?)\\]\\((.*?)\\)"), "$1 ($2)")
+
+            // Normalisasi penanda isian rumpang ke format standar " _____ "
+            val cleanPrompt = q.prompt
+                .replace(Regex("\\[\\s*_{1,}\\s*\\]"), " _____ ")
+                .replace(Regex("_{3,}"), " _____ ")
+                .replace(Regex("\\[\\s*\\]"), " _____ ")
+
+            q.copy(
+                prompt = cleanPrompt,
+                subPrompt = q.subPrompt.trim(),
+                contextText = cleanContext.trim(),
+                options = validOptions,
+                correctIndex = safeIndex,
+                explanation = q.explanation.trim()
+            )
         }
     }
 }

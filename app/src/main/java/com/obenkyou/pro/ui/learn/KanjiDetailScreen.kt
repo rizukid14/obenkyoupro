@@ -117,6 +117,7 @@ fun KanjiDetailScreen(
     var showStrokeOrder by remember { mutableStateOf(false) }
     var showAiSensei by remember { mutableStateOf(false) }
     var selectedCompound by remember { mutableStateOf<CompoundEntity?>(null) }
+    var explainCompound by remember { mutableStateOf<CompoundEntity?>(null) }
     var showResetConfirm by remember { mutableStateOf(false) }
     val aiEnabled = AppPreferences.isAiEnabled(context)
 
@@ -150,6 +151,19 @@ fun KanjiDetailScreen(
 
     val allKanjiList by database.kanjiDao().getAllKanji().collectAsState(initial = emptyList())
     val kanjiByChar = remember(allKanjiList) { allKanjiList.associateBy { it.kanji } }
+
+    // Bahan grounding untuk Kyoben-sensei saat menjelaskan logika sebuah kombinasi:
+    // arti tiap kanji penyusun + arti kata gabungannya.
+    fun compoundContextDetail(compound: CompoundEntity): String {
+        val parts = compound.word
+            .map { it.toString() }
+            .distinct()
+            .mapNotNull { char -> kanjiByChar[char]?.let { char to it } }
+            .joinToString(", ") { (char, kanji) ->
+                "$char (arti: ${kanji.meaningId.split("/").firstOrNull()?.trim().orEmpty()})"
+            }
+        return "Kanji penyusun: $parts. Arti kata: ${compound.meaningId.ifBlank { compound.meaningEn }}."
+    }
     val statsList by database.userStatDao().getStatsByCategory("KANJI").collectAsState(initial = emptyList())
     val statEntity = remember(statsList, activeChar) {
         statsList.find { it.itemId == AppDatabase.statKey("KANJI", activeChar) }
@@ -756,7 +770,24 @@ fun KanjiDetailScreen(
                 selectedCompound = null
                 openKanjiFromCompound(char)
             },
+            onExplain = if (aiEnabled) {
+                {
+                    selectedCompound = null
+                    explainCompound = compound
+                }
+            } else {
+                null
+            },
             onDismiss = { selectedCompound = null }
+        )
+    }
+
+    explainCompound?.let { compound ->
+        AiSenseiModal(
+            contextItem = "${compound.word} (${compound.readingKana})",
+            contextType = "COMPOUND",
+            contextDetail = compoundContextDetail(compound),
+            onDismiss = { explainCompound = null }
         )
     }
 
