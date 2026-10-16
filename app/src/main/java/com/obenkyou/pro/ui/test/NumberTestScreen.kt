@@ -53,11 +53,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obenkyou.pro.ObenkyouApp
 import com.obenkyou.pro.data.AppDatabase
+import com.obenkyou.pro.data.HistoryEntry
+import com.obenkyou.pro.data.HistoryStore
 import com.obenkyou.pro.data.entity.NumberEntity
 import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
 import com.obenkyou.pro.ui.components.QuizTopBar
@@ -74,6 +77,7 @@ fun NumberTestScreen(
     database: AppDatabase,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
     val palette = LocalObenkyouPalette.current
     val soundManager = remember { ObenkyouApp.instance.soundEffectManager }
     val scope = rememberCoroutineScope()
@@ -305,7 +309,8 @@ fun NumberTestScreen(
                                             subtext = "${t.arabic} • ${t.kana} (${t.romaji})",
                                             wasCorrect = true,
                                             oldWeight = res.oldWeight,
-                                            newWeight = res.newWeight
+                                            newWeight = res.newWeight,
+                                            correctAnswer = t.romaji
                                         )
                                     }
                                 } else {
@@ -319,7 +324,9 @@ fun NumberTestScreen(
                                             subtext = "${t.arabic} • ${t.kana} (${t.romaji})",
                                             wasCorrect = false,
                                             oldWeight = res.oldWeight,
-                                            newWeight = res.newWeight
+                                            newWeight = res.newWeight,
+                                            correctAnswer = t.romaji,
+                                            selectedAnswer = choice.romaji
                                         )
                                     }
                                 }
@@ -357,7 +364,25 @@ fun NumberTestScreen(
             if (chosenId != null) {
                 Button(
                     onClick = {
-                        if (session.isComplete) session.finish() else loadNewQuestion()
+                        if (session.isComplete) {
+                            session.finish()
+                            HistoryStore.appendAll(
+                                context,
+                                session.testedItems.map {
+                                    HistoryEntry(
+                                        itemId = it.itemId,
+                                        displayName = it.displayName,
+                                        category = "NUMBER",
+                                        correct = it.wasCorrect,
+                                        correctAnswer = it.correctAnswer,
+                                        selectedAnswer = it.selectedAnswer,
+                                        timestamp = it.timestamp
+                                    )
+                                }
+                            )
+                        } else {
+                            loadNewQuestion()
+                        }
                     },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),

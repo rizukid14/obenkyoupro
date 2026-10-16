@@ -9,12 +9,14 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.obenkyou.pro.data.AppDatabase
+import com.obenkyou.pro.data.HistoryEntry
 import com.obenkyou.pro.ui.learn.GrammarListScreen
 import com.obenkyou.pro.ui.learn.KanaListScreen
 import com.obenkyou.pro.ui.learn.KanjiDetailScreen
@@ -23,6 +25,7 @@ import com.obenkyou.pro.ui.learn.NumberListScreen
 import com.obenkyou.pro.ui.learn.ParticleListScreen
 import com.obenkyou.pro.ui.learn.VocabDetailScreen
 import com.obenkyou.pro.ui.learn.VocabListScreen
+import com.obenkyou.pro.ui.history.HistoryScreen
 import com.obenkyou.pro.ui.menu.MainMenuScreen
 import com.obenkyou.pro.ui.settings.SettingsScreen
 import com.obenkyou.pro.ui.test.FindKanjiTestScreen
@@ -32,10 +35,12 @@ import com.obenkyou.pro.ui.test.ParticleTestScreen
 import com.obenkyou.pro.ui.test.RecogniseKanjiTestScreen
 import com.obenkyou.pro.ui.test.TestModeSelectScreen
 import com.obenkyou.pro.ui.test.VocabTestScreen
+import kotlinx.coroutines.launch
 
 @Composable
 fun AppNavigation(database: AppDatabase) {
     val navController = rememberNavController()
+    val scope = rememberCoroutineScope()
 
     NavHost(
         navController = navController,
@@ -111,7 +116,8 @@ fun AppNavigation(database: AppDatabase) {
                         else -> navController.navigate(Screen.TestModeSelect.createRoute("KANJI"))
                     }
                 },
-                onNavigateToSettings = { navController.navigate(Screen.Settings.route) }
+                onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
+                onNavigateToHistory = { navController.navigate(Screen.History.route) }
             )
         }
 
@@ -211,6 +217,32 @@ fun AppNavigation(database: AppDatabase) {
             SettingsScreen(onBack = { navController.popBackStack() })
         }
 
+        composable(Screen.History.route) {
+            HistoryScreen(
+                onBack = { navController.popBackStack() },
+                onOpenItem = { entry ->
+                    when (entry.category) {
+                        "KANJI" -> navController.navigate(Screen.KanjiDetail.createRoute(entry.itemId))
+
+                        "VOCAB" -> scope.launch {
+                            val vocab = database.vocabDao().getVocabByWord(entry.itemId)
+                            if (vocab != null) {
+                                navController.navigate(Screen.VocabDetail.createRoute(vocab.id))
+                            } else {
+                                navController.navigate(Screen.VocabList.route)
+                            }
+                        }
+
+                        "PARTICLE" -> navController.navigate(Screen.ParticleList.route)
+
+                        "KANA" -> navController.navigate(Screen.KanaList.createRoute(kanaTypeOf(entry)))
+
+                        "NUMBER" -> navController.navigate(Screen.NumberList.route)
+                    }
+                }
+            )
+        }
+
         // Test Mode Select
         composable(
             route = Screen.TestModeSelect.route,
@@ -265,7 +297,14 @@ fun AppNavigation(database: AppDatabase) {
                 database = database,
                 onBack = { navController.popBackStack() },
                 onNavigateToLearnVocab = { word ->
-                    navController.navigate(Screen.VocabList.route)
+                    scope.launch {
+                        val vocab = database.vocabDao().getVocabByWord(word)
+                        if (vocab != null) {
+                            navController.navigate(Screen.VocabDetail.createRoute(vocab.id))
+                        } else {
+                            navController.navigate(Screen.VocabList.route)
+                        }
+                    }
                 }
             )
         }
@@ -299,4 +338,13 @@ fun AppNavigation(database: AppDatabase) {
             )
         }
     }
+}
+
+/**
+ * Tentukan HIRAGANA atau KATAKANA dari karakter pada entri riwayat. Entri riwayat tidak
+ * menyimpan jenis skripnya, jadi dibaca dari rentang Unicode blok kana.
+ */
+private fun kanaTypeOf(entry: HistoryEntry): String {
+    val code = entry.displayName.firstOrNull()?.code ?: 0
+    return if (code in 0x30A0..0x30FF) "KATAKANA" else "HIRAGANA"
 }
