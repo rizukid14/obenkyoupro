@@ -1,5 +1,6 @@
 package com.obenkyou.pro.ui.learn
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
@@ -24,11 +25,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.PriorityHigh
@@ -58,6 +61,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -74,13 +78,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obenkyou.pro.data.AppDatabase
 import com.obenkyou.pro.data.AppPreferences
+import com.obenkyou.pro.data.HistoryStore
 import com.obenkyou.pro.data.entity.CompoundEntity
 import com.obenkyou.pro.data.entity.KanjiEntity
 import com.obenkyou.pro.ObenkyouApp
 import com.obenkyou.pro.ui.components.AiSenseiModal
+import com.obenkyou.pro.ui.components.CompoundDetailDialog
+import com.obenkyou.pro.ui.components.ConfirmActionDialog
 import com.obenkyou.pro.ui.components.FloatingNavArrow
 import com.obenkyou.pro.ui.components.StrokeOrderDialog
 import com.obenkyou.pro.ui.components.bounce
+import com.obenkyou.pro.ui.components.bounceClick
 import com.obenkyou.pro.ui.components.masteryColorForWeight
 import com.obenkyou.pro.ui.theme.AiPurple
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
@@ -93,7 +101,8 @@ fun KanjiDetailScreen(
     database: AppDatabase,
     onBack: () -> Unit,
     onNavigateKanji: (String) -> Unit,
-    onStartQuiz: (() -> Unit)? = null
+    onStartQuiz: (() -> Unit)? = null,
+    onHome: (() -> Unit)? = null
 ) {
     val palette = LocalObenkyouPalette.current
     val soundManager = remember { ObenkyouApp.instance.soundEffectManager }
@@ -107,9 +116,40 @@ fun KanjiDetailScreen(
     var compounds by remember { mutableStateOf<List<CompoundEntity>>(emptyList()) }
     var showStrokeOrder by remember { mutableStateOf(false) }
     var showAiSensei by remember { mutableStateOf(false) }
+    var selectedCompound by remember { mutableStateOf<CompoundEntity?>(null) }
+    var showResetConfirm by remember { mutableStateOf(false) }
     val aiEnabled = AppPreferences.isAiEnabled(context)
 
+    // Rantai drilldown: kanji yang dibuka dari daftar kombinasi ditumpuk di sini, sehingga
+    // Back menelusuri balik urutan kanji yang sudah dibuka, dan tombol Home membersihkannya.
+    val chain = remember(kanjiChar) { mutableStateListOf<String>() }
+
+    fun goBackFromDetail() {
+        if (chain.isNotEmpty()) {
+            activeChar = chain.removeAt(chain.lastIndex)
+        } else {
+            onBack()
+        }
+    }
+
+    fun goToKanjiList() {
+        chain.clear()
+        onHome?.invoke()
+    }
+
+    fun openKanjiFromCompound(char: String) {
+        if (char != activeChar) {
+            chain.add(activeChar)
+            activeChar = char
+        }
+    }
+
+    // Back sistem menelusuri rantai drilldown lebih dulu; kalau rantai kosong, perilaku
+    // bawaan (pop navigasi / penutup overlay detail) yang jalan.
+    BackHandler(enabled = chain.isNotEmpty()) { goBackFromDetail() }
+
     val allKanjiList by database.kanjiDao().getAllKanji().collectAsState(initial = emptyList())
+    val kanjiByChar = remember(allKanjiList) { allKanjiList.associateBy { it.kanji } }
     val statsList by database.userStatDao().getStatsByCategory("KANJI").collectAsState(initial = emptyList())
     val statEntity = remember(statsList, activeChar) {
         statsList.find { it.itemId == AppDatabase.statKey("KANJI", activeChar) }
@@ -141,16 +181,25 @@ fun KanjiDetailScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    // Back menelusuri rantai drilldown dulu, baru keluar dari layar.
+                    IconButton(onClick = { goBackFromDetail() }) {
                         Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = palette.textPrimary)
                     }
                 },
                 actions = {
-                    IconButton(onClick = {
-                        soundManager.playCardTap()
-                        showStrokeOrder = true
-                    }) {
-                        Icon(imageVector = Icons.Default.Brush, contentDescription = "Stroke Order", tint = palette.textPrimary)
+                    // Tombol Home: lompat ke daftar kanji sekaligus membersihkan seluruh rantai
+                    // drilldown. Stroke order tetap bisa dibuka dari baris "Stroke order" di konten.
+                    if (onHome != null) {
+                        IconButton(onClick = {
+                            soundManager.playCardTap()
+                            goToKanjiList()
+                        }) {
+                            Icon(
+                                imageVector = Icons.Filled.Home,
+                                contentDescription = "Kembali ke daftar kanji",
+                                tint = palette.textPrimary
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.background)
@@ -466,10 +515,7 @@ fun KanjiDetailScreen(
                             OutlinedButton(
                                 onClick = {
                                     soundManager.playCardTap()
-                                    scope.launch {
-                                        database.resetItemMastery("KANJI", kanji.kanji)
-                                    }
-                                    Toast.makeText(context, "Progres statistik direset", Toast.LENGTH_SHORT).show()
+                                    showResetConfirm = true
                                 },
                                 modifier = Modifier
                                     .height(42.dp)
@@ -496,7 +542,7 @@ fun KanjiDetailScreen(
 
             // Daftar Kata Majemuk (Compounds) dengan kanji target berwarna peran
             Text(
-                text = "Kombinasi Kata (Compounds terurut frekuensi):",
+                text = "Kombinasi Kata (ketuk untuk bedah kanji):",
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
                 color = palette.textPrimary
@@ -507,36 +553,55 @@ fun KanjiDetailScreen(
                 Text("Belum ada daftar kombinasi untuk kanji ini.", fontSize = 12.sp, color = palette.textSecondary)
             } else {
                 compounds.forEach { compound ->
-                    Column(modifier = Modifier.padding(vertical = 6.dp)) {
-                        val annotatedWord = buildAnnotatedString {
-                            compound.word.forEach { char ->
-                                if (char.toString() == kanji.kanji) {
-                                    withStyle(style = SpanStyle(color = palette.onyomiColor, fontWeight = FontWeight.Bold, fontSize = 20.sp)) {
-                                        append(char)
-                                    }
-                                } else {
-                                    withStyle(style = SpanStyle(color = palette.textPrimary, fontSize = 18.sp)) {
-                                        append(char)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .bounceClick {
+                                soundManager.playCardTap()
+                                selectedCompound = compound
+                            }
+                            .padding(vertical = 8.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            val annotatedWord = buildAnnotatedString {
+                                compound.word.forEach { char ->
+                                    if (char.toString() == kanji.kanji) {
+                                        withStyle(style = SpanStyle(color = palette.onyomiColor, fontWeight = FontWeight.Bold, fontSize = 20.sp)) {
+                                            append(char)
+                                        }
+                                    } else {
+                                        withStyle(style = SpanStyle(color = palette.textPrimary, fontSize = 18.sp)) {
+                                            append(char)
+                                        }
                                     }
                                 }
+                                append(" - ")
+                                withStyle(style = SpanStyle(color = palette.kunyomiColor, fontSize = 14.sp)) {
+                                    append(compound.readingKana)
+                                }
                             }
-                            append(" - ")
-                            withStyle(style = SpanStyle(color = palette.kunyomiColor, fontSize = 14.sp)) {
-                                append(compound.readingKana)
-                            }
+
+                            Text(text = annotatedWord)
+                            Text(
+                                text = compound.readingRomaji,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.kunyomiColor
+                            )
+                            Text(
+                                text = "- ${compound.meaningId} (${compound.meaningEn})",
+                                fontSize = 13.sp,
+                                color = palette.textSecondary
+                            )
                         }
 
-                        Text(text = annotatedWord)
-                        Text(
-                            text = compound.readingRomaji,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = palette.kunyomiColor
-                        )
-                        Text(
-                            text = "- ${compound.meaningId} (${compound.meaningEn})",
-                            fontSize = 13.sp,
-                            color = palette.textSecondary
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = "Bedah kanji kombinasi ini",
+                            tint = palette.textSecondary.copy(alpha = 0.7f),
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -681,6 +746,38 @@ fun KanjiDetailScreen(
 
     if (showStrokeOrder && kanji != null) {
         StrokeOrderDialog(kanji = kanji, onDismiss = { showStrokeOrder = false })
+    }
+
+    selectedCompound?.let { compound ->
+        CompoundDetailDialog(
+            compound = compound,
+            kanjiResolver = { char -> kanjiByChar[char] },
+            onOpenKanji = { char ->
+                selectedCompound = null
+                openKanjiFromCompound(char)
+            },
+            onDismiss = { selectedCompound = null }
+        )
+    }
+
+    if (showResetConfirm && kanji != null) {
+        ConfirmActionDialog(
+            title = "Reset progres kanji ini?",
+            message = "Bobot, statistik benar/salah, dan riwayat soal untuk '${kanji.kanji}' akan dihapus. " +
+                "Item kembali ke status Belum Diuji dan tindakan ini tidak bisa dibatalkan.",
+            confirmLabel = "Reset",
+            onConfirm = {
+                showResetConfirm = false
+                scope.launch {
+                    database.resetItemMastery("KANJI", kanji.kanji)
+                    // Riwayat item ini ikut dibuang supaya progres yang sudah direset
+                    // tidak dipulihkan kembali dari riwayat.
+                    HistoryStore.removeItems(context, "KANJI", kanji.kanji)
+                }
+                Toast.makeText(context, "Progres kanji direset", Toast.LENGTH_SHORT).show()
+            },
+            onDismiss = { showResetConfirm = false }
+        )
     }
 
     if (showAiSensei && kanji != null) {

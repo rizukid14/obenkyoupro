@@ -69,4 +69,26 @@ object HistoryStore {
         prefs(context).edit().putString(KEY, gson.toJson(remaining)).apply()
         return remaining
     }
+
+    /**
+     * Buang SEMUA entri riwayat satu item. Dipakai ketika progres item tersebut direset:
+     * kalau entri lama dibiarkan, `ObenkyouApp` akan memulihkan kembali progres itu dari
+     * riwayat setiap kali `user_stats` kosong.
+     */
+    fun removeItems(context: Context, category: String, itemId: String): List<HistoryEntry> {
+        val remaining = getAll(context).filterNot { it.category == category && it.itemId == itemId }
+        prefs(context).edit().putString(KEY, gson.toJson(remaining)).apply()
+        return remaining
+    }
+
+    /**
+     * Buang seluruh entri riwayat satu kategori (mis. saat reset progres modul Kanji).
+     * Alasan sama seperti [removeItems]: menjaga agar progres yang sudah direset tidak
+     * dipulihkan kembali dari riwayat.
+     */
+    fun removeCategory(context: Context, category: String): List<HistoryEntry> {
+        val remaining = getAll(context).filterNot { it.category == category }
+        prefs(context).edit().putString(KEY, gson.toJson(remaining)).apply()
+        return remaining
+    }
 }

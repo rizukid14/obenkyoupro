@@ -23,7 +23,7 @@ import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
  * Sebelumnya hanya lingkarannya yang diredupkan sementara ikonnya hampir solid (alpha 0.8),
  * sehingga tombolnya terlihat setengah transparan dan tidak konsisten.
  */
-private const val NAV_ARROW_ALPHA = 0.62f
+private const val NAV_ARROW_ALPHA = 0.45f
 
 /**
  * Tombol panah navigasi (sebelumnya / berikutnya) yang mengapung di lapisan depan layar Detail.

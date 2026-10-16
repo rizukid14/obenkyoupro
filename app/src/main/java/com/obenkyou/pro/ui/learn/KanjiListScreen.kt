@@ -62,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obenkyou.pro.ObenkyouApp
@@ -520,20 +521,36 @@ fun KanjiListItem(
                 color = palette.textPrimary
             )
             Spacer(modifier = Modifier.width(14.dp))
+
+            // ON di atas, KUN di bawah — masing-masing dibatasi satu baris supaya tinggi kartu
+            // tetap seragam walau kanji punya banyak bacaan (mis. 生). Daftar bacaan lengkap
+            // tetap bisa dilihat di halaman Detail Kanji.
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.meaningId,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
-                    color = palette.textPrimary
+                    color = palette.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(2.dp))
-                Row {
-                    Text(text = "ON: ${item.onyomi}", fontSize = 12.sp, color = palette.onyomiColor)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "KUN: ${item.kunyomi}", fontSize = 12.sp, color = palette.kunyomiColor)
-                }
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                    text = "ON  ${readingsPreview(item.onyomi)}",
+                    fontSize = 12.sp,
+                    color = palette.onyomiColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "KUN ${readingsPreview(item.kunyomi)}",
+                    fontSize = 12.sp,
+                    color = palette.kunyomiColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
+            Spacer(modifier = Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = "N${item.jlptLevel}",
@@ -552,4 +569,16 @@ fun KanjiListItem(
             }
         }
     }
+}
+
+/**
+ * Ambil maksimal dua bacaan pertama dari kolom bacaan (yang isinya dipisah koma, mis.
+ * "いえ, のき" atau "-"). Ini yang membuat tinggi baris daftar kanji tetap seragam.
+ */
+private fun readingsPreview(readings: String): String {
+    val parts = readings
+        .split(',', '、', '・')
+        .map { it.trim() }
+        .filter { it.isNotEmpty() && it != "-" }
+    return if (parts.isEmpty()) "—" else parts.take(2).joinToString(" / ")
 }

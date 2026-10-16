@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obenkyou.pro.ObenkyouApp
 import com.obenkyou.pro.data.AppDatabase
+import com.obenkyou.pro.data.HistoryStore
 import com.obenkyou.pro.data.AppPreferences
 import com.obenkyou.pro.data.ModuleFilterStore
 import com.obenkyou.pro.data.entity.KanaEntity
@@ -67,6 +68,7 @@ import com.obenkyou.pro.ui.animations.EntranceAnimation
 import com.obenkyou.pro.ui.animations.entrance
 import com.obenkyou.pro.ui.components.bounce
 import com.obenkyou.pro.ui.components.bounceClick
+import com.obenkyou.pro.ui.components.ConfirmActionDialog
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 import kotlinx.coroutines.launch
 
@@ -90,6 +92,7 @@ fun KanaListScreen(
     // Memori Kategori Kana
     var selectedCategory by remember { mutableStateOf(ModuleFilterStore.getKanaCategory(context)) }
     var selectedKanaItem by remember { mutableStateOf<KanaEntity?>(null) }
+    var pendingKanaReset by remember { mutableStateOf<KanaEntity?>(null) }
 
     fun updateCategory(cat: String) {
         selectedCategory = cat
@@ -334,10 +337,8 @@ fun KanaListScreen(
                         OutlinedButton(
                             onClick = {
                                 soundManager.playCardTap()
-                                scope.launch {
-                                    database.resetItemMastery("KANA", item.character)
-                                }
-                                Toast.makeText(context, "Status direset", Toast.LENGTH_SHORT).show()
+                                // Tutup panel detail dulu, lalu minta konfirmasi reset.
+                                pendingKanaReset = item
                                 selectedKanaItem = null
                             },
                             modifier = Modifier.weight(1f).bounce(),
@@ -351,5 +352,25 @@ fun KanaListScreen(
                 Spacer(modifier = Modifier.height(20.dp))
             }
         }
+    }
+
+    pendingKanaReset?.let { kana ->
+        ConfirmActionDialog(
+            title = "Reset progres kana ini?",
+            message = "Bobot, statistik benar/salah, dan riwayat soal untuk '${kana.character}' akan dihapus. " +
+                "Kana kembali ke status Belum Diuji dan tindakan ini tidak bisa dibatalkan.",
+            confirmLabel = "Reset",
+            onConfirm = {
+                pendingKanaReset = null
+                scope.launch {
+                    database.resetItemMastery("KANA", kana.character)
+                    // Riwayat item ini ikut dibuang supaya progres yang sudah direset
+                    // tidak dipulihkan kembali dari riwayat.
+                    HistoryStore.removeItems(context, "KANA", kana.character)
+                }
+                Toast.makeText(context, "Progres kana direset", Toast.LENGTH_SHORT).show()
+            },
+            onDismiss = { pendingKanaReset = null }
+        )
     }
 }

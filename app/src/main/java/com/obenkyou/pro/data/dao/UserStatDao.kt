@@ -22,6 +22,18 @@ interface UserStatDao {
     @Query("DELETE FROM user_stats WHERE itemId = :itemId")
     suspend fun deleteStat(itemId: String)
 
+    @Query("SELECT count(*) FROM user_stats")
+    suspend fun getCount(): Int
+
+    @Query("SELECT count(*) FROM user_stats WHERE category = :category")
+    suspend fun getCountByCategory(category: String): Int
+
+    @Query("DELETE FROM user_stats WHERE category = :category")
+    suspend fun deleteByCategory(category: String)
+
+    @Query("DELETE FROM user_stats")
+    suspend fun deleteAll()
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertOrUpdate(stat: UserStatEntity)
 }

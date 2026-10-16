@@ -3,6 +3,8 @@ package com.obenkyou.pro.ui.settings
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +22,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Adjust
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -31,6 +38,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -48,8 +57,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.obenkyou.pro.ObenkyouApp
 import com.obenkyou.pro.data.AppPreferences
 import com.obenkyou.pro.domain.engine.GeminiSenseiService
+import com.obenkyou.pro.domain.engine.SoundEffectManager
 import com.obenkyou.pro.ui.components.ThemeSelectorBottomSheet
 import com.obenkyou.pro.ui.components.bounceClick
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
@@ -61,9 +72,16 @@ fun SettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val palette = LocalObenkyouPalette.current
     val updateTheme = LocalThemeUpdater.current
+    val soundManager = remember { ObenkyouApp.instance.soundEffectManager }
 
     var showThemeSelector by remember { mutableStateOf(false) }
+    var sfxEnabled by remember { mutableStateOf(AppPreferences.isSfxEnabled(context)) }
+    var hapticsEnabled by remember { mutableStateOf(AppPreferences.isHapticsEnabled(context)) }
     var aiEnabled by remember { mutableStateOf(AppPreferences.isAiEnabled(context)) }
+
+    var configuredDailyGoal by remember { mutableStateOf(AppPreferences.getConfiguredDailyGoal(context)) }
+    var effectiveTodayGoal by remember { mutableStateOf(AppPreferences.getEffectiveDailyGoal(context)) }
+    var isLockedForTomorrow by remember { mutableStateOf(AppPreferences.isTodayGoalLockedForTomorrow(context)) }
 
     Scaffold(
         topBar = {
@@ -200,6 +218,259 @@ fun SettingsScreen(onBack: () -> Unit) {
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            // ---- Target Belajar Harian (20 - 100 Soal) ----
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = palette.surface),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, palette.outline)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Adjust,
+                                contentDescription = "Target Harian",
+                                tint = palette.primary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = "Target Belajar Harian",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp,
+                                    color = palette.textPrimary
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "Batas soal per hari (minimal 20, maksimal 100).",
+                                    fontSize = 12.sp,
+                                    color = palette.textSecondary
+                                )
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(palette.surfaceVariant)
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = "$configuredDailyGoal Soal",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.primary
+                            )
+                        }
+                    }
+
+                    if (isLockedForTomorrow) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(palette.masteryMastered.copy(alpha = 0.12f))
+                                .border(BorderStroke(1.dp, palette.masteryMastered.copy(alpha = 0.35f)), RoundedCornerShape(10.dp))
+                                .padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Info,
+                                contentDescription = null,
+                                tint = palette.masteryMastered,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Target hari ini ($effectiveTodayGoal soal) sudah tercapai! Target baru ($configuredDailyGoal soal) akan aktif otomatis mulai besok.",
+                                fontSize = 11.sp,
+                                color = palette.textPrimary,
+                                lineHeight = 16.sp
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    val targetPresets = listOf(20, 30, 50, 75, 100)
+                    val currentPresetIndex = targetPresets.indexOf(configuredDailyGoal).let { idx ->
+                        if (idx >= 0) idx else targetPresets.indexOf(targetPresets.minBy { p -> kotlin.math.abs(p - configuredDailyGoal) })
+                    }
+
+                    Slider(
+                        value = currentPresetIndex.toFloat(),
+                        onValueChange = {
+                            val index = kotlin.math.round(it).toInt().coerceIn(0, targetPresets.size - 1)
+                            val newGoal = targetPresets[index]
+                            configuredDailyGoal = newGoal
+                            AppPreferences.setDailyGoal(context, newGoal)
+                            effectiveTodayGoal = AppPreferences.getEffectiveDailyGoal(context)
+                            isLockedForTomorrow = AppPreferences.isTodayGoalLockedForTomorrow(context)
+                        },
+                        valueRange = 0f..(targetPresets.size - 1).toFloat(),
+                        steps = targetPresets.size - 2, // 3 steps (titik diskrit: 0, 1, 2, 3, 4)
+                        colors = SliderDefaults.colors(
+                            thumbColor = palette.primary,
+                            activeTrackColor = palette.primary,
+                            inactiveTrackColor = palette.outline
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        targetPresets.forEachIndexed { index, preset ->
+                            val isSelected = configuredDailyGoal == preset
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (isSelected) palette.primary else palette.surfaceVariant)
+                                    .clickable {
+                                        soundManager.playCardTap()
+                                        configuredDailyGoal = preset
+                                        AppPreferences.setDailyGoal(context, preset)
+                                        effectiveTodayGoal = AppPreferences.getEffectiveDailyGoal(context)
+                                        isLockedForTomorrow = AppPreferences.isTodayGoalLockedForTomorrow(context)
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "$preset",
+                                    fontSize = 12.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) palette.background else palette.textPrimary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // ---- Audio & Efek Suara (SFX) ----
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = palette.surface),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, palette.outline)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    // Item 1: SFX Toggle
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = if (sfxEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                                contentDescription = "SFX",
+                                tint = if (sfxEnabled) palette.primary else palette.textSecondary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = "Efek Suara (SFX)",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp,
+                                    color = palette.textPrimary
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "Denting marimba saat benar, soft thud saat salah, dan fanfare.",
+                                    fontSize = 12.sp,
+                                    color = palette.textSecondary
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Switch(
+                            checked = sfxEnabled,
+                            onCheckedChange = {
+                                sfxEnabled = it
+                                AppPreferences.setSfxEnabled(context, it)
+                                if (it) {
+                                    ObenkyouApp.instance.soundEffectManager.playCorrectChime(1)
+                                }
+                                val msg = if (it) "Efek suara diaktifkan" else "Efek suara dimatikan"
+                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                            }
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider(color = palette.outline.copy(alpha = 0.5f))
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Item 2: Haptic Feedback Toggle
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Vibration,
+                                contentDescription = "Getaran",
+                                tint = if (hapticsEnabled) palette.accent else palette.textSecondary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = "Getaran Haptik",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp,
+                                    color = palette.textPrimary
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "Umpan balik sentuhan taktil saat menjawab dan memilih kartu.",
+                                    fontSize = 12.sp,
+                                    color = palette.textSecondary
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Switch(
+                            checked = hapticsEnabled,
+                            onCheckedChange = {
+                                hapticsEnabled = it
+                                AppPreferences.setHapticsEnabled(context, it)
+                                if (it) {
+                                    ObenkyouApp.instance.soundEffectManager.playCardTap()
+                                }
+                                val msg = if (it) "Getaran haptik diaktifkan" else "Getaran haptik dimatikan"
+                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                            }
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
             // ---- AI Sensei Assistant ----
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -256,6 +527,11 @@ fun SettingsScreen(onBack: () -> Unit) {
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // ---- Reset Progres & Riwayat (aksi destruktif, selalu dengan konfirmasi) ----
+            ResetProgressSection()
 
             Spacer(modifier = Modifier.height(16.dp))
 

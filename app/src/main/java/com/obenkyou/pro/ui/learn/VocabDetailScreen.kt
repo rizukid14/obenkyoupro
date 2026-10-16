@@ -74,9 +74,11 @@ import androidx.compose.ui.unit.sp
 import com.obenkyou.pro.ObenkyouApp
 import com.obenkyou.pro.data.AppDatabase
 import com.obenkyou.pro.data.AppPreferences
+import com.obenkyou.pro.data.HistoryStore
 import com.obenkyou.pro.data.entity.KanjiEntity
 import com.obenkyou.pro.data.entity.VocabEntity
 import com.obenkyou.pro.ui.components.AiSenseiModal
+import com.obenkyou.pro.ui.components.ConfirmActionDialog
 import com.obenkyou.pro.ui.components.FloatingNavArrow
 import com.obenkyou.pro.ui.components.MultiKanjiRow
 import com.obenkyou.pro.ui.components.bounce
@@ -102,6 +104,7 @@ fun VocabDetailScreen(
     var vocab by remember { mutableStateOf<VocabEntity?>(null) }
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     var showAiSensei by remember { mutableStateOf(false) }
+    var showResetConfirm by remember { mutableStateOf(false) }
     val aiEnabled = AppPreferences.isAiEnabled(context)
 
     val allKanjiList by database.kanjiDao().getAllKanji().collectAsState(initial = emptyList())
@@ -442,10 +445,7 @@ fun VocabDetailScreen(
                             OutlinedButton(
                                 onClick = {
                                     soundManager.playCardTap()
-                                    scope.launch {
-                                        database.resetItemMastery("VOCAB", item.word)
-                                    }
-                                    Toast.makeText(context, "Progres statistik direset", Toast.LENGTH_SHORT).show()
+                                    showResetConfirm = true
                                 },
                                 modifier = Modifier
                                     .height(42.dp)
@@ -568,6 +568,27 @@ fun VocabDetailScreen(
                 )
             }
         }
+    }
+
+    val vocabItem = vocab
+    if (showResetConfirm && vocabItem != null) {
+        ConfirmActionDialog(
+            title = "Reset progres kata ini?",
+            message = "Bobot, statistik benar/salah, dan riwayat soal untuk '${vocabItem.word}' akan dihapus. " +
+                "Kata kembali ke status Belum Diuji dan tindakan ini tidak bisa dibatalkan.",
+            confirmLabel = "Reset",
+            onConfirm = {
+                showResetConfirm = false
+                scope.launch {
+                    database.resetItemMastery("VOCAB", vocabItem.word)
+                    // Riwayat item ini ikut dibuang supaya progres yang sudah direset
+                    // tidak dipulihkan kembali dari riwayat.
+                    HistoryStore.removeItems(context, "VOCAB", vocabItem.word)
+                }
+                Toast.makeText(context, "Progres kosakata direset", Toast.LENGTH_SHORT).show()
+            },
+            onDismiss = { showResetConfirm = false }
+        )
     }
 
     if (showAiSensei && vocab != null) {
