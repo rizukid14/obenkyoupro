@@ -1,6 +1,7 @@
 package com.obenkyou.pro.ui.learn
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,7 +29,10 @@ import androidx.compose.material.icons.filled.PriorityHigh
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,6 +54,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -59,7 +64,9 @@ import com.obenkyou.pro.data.AppDatabase
 import com.obenkyou.pro.data.ModuleFilterStore
 import com.obenkyou.pro.ui.components.ColoredDot
 import com.obenkyou.pro.ui.components.LearnMasteryHeaderCard
-import com.obenkyou.pro.ui.components.bounce
+import com.obenkyou.pro.ui.animations.EntranceAnimation
+import com.obenkyou.pro.ui.animations.entrance
+import com.obenkyou.pro.ui.components.bounceClick
 import com.obenkyou.pro.ui.components.masteryColorForWeight
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 
@@ -83,6 +90,7 @@ fun VocabListScreen(
     var selectedJlpt by remember { mutableIntStateOf(ModuleFilterStore.getVocabJlpt(context)) }
     var searchQuery by remember { mutableStateOf(ModuleFilterStore.getVocabSearch(context)) }
     var selectedMastery by remember { mutableStateOf(ModuleFilterStore.getVocabMastery(context)) }
+    var showFilters by remember { mutableStateOf(false) }
 
     val hasActiveFilter = selectedJlpt != 0 || searchQuery.isNotBlank() || selectedMastery != "ALL"
 
@@ -217,6 +225,61 @@ fun VocabListScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
+                // Baris toggle panel filter (tertutup default agar list tidak terdorong ke bawah).
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(palette.surfaceVariant)
+                        .clickable { showFilters = !showFilters }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.Tune,
+                            contentDescription = null,
+                            tint = palette.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Filter Level & Progres",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.textPrimary
+                        )
+                        val activeFilterCount = (if (selectedJlpt != 0) 1 else 0) +
+                            (if (selectedMastery != "ALL") 1 else 0)
+                        if (activeFilterCount > 0) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(palette.primary)
+                                    .padding(horizontal = 6.dp, vertical = 1.dp)
+                            ) {
+                                Text(
+                                    text = "$activeFilterCount aktif",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.onPrimary
+                                )
+                            }
+                        }
+                    }
+                    Icon(
+                        imageVector = if (showFilters) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = palette.textSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                if (showFilters) {
+                    Spacer(modifier = Modifier.height(8.dp))
+
                 // JLPT Filter Chips (Scrollable horizontal & tidak gepeng)
                 Row(
                     modifier = Modifier
@@ -278,6 +341,7 @@ fun VocabListScreen(
                     title = "Progres Penguasaan Kosakata${if (selectedJlpt == 0) " (Semua)" else " (JLPT N$selectedJlpt)"}",
                     counts = poolMasteryCounts
                 )
+                }
             }
 
             if (filteredVocab.isEmpty()) {
@@ -299,6 +363,11 @@ fun VocabListScreen(
                     }
                 }
             } else {
+                // Animasi masuk hanya diputar sekali per item. LazyColumn membuang komposisi
+                // item yang keluar layar, jadi tanpa flag ini scroll naik/turun memicu ulang
+                // animasi dan membuat daftar kosakata tersendat.
+                val animatedVocab = remember { mutableSetOf<Int>() }
+
                 LazyColumn(
                     contentPadding = PaddingValues(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -311,9 +380,13 @@ fun VocabListScreen(
                         val hasTested = stat != null && (stat.correctCount > 0 || stat.wrongCount > 0)
                         Card(
                             modifier = Modifier
+                                .entrance(
+                                    EntranceAnimation.FADE_IN_UP,
+                                    durationMillis = 200,
+                                    enabled = remember(item.id) { animatedVocab.add(item.id) }
+                                )
                                 .fillMaxWidth()
-                                .bounce()
-                                .clickable {
+                                .bounceClick {
                                     soundManager.playCardTap()
                                     onVocabSelected(item.id)
                                 },

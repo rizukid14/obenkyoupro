@@ -1,6 +1,8 @@
 package com.obenkyou.pro.ui.test
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +27,10 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import com.obenkyou.pro.ui.animations.AttentionAnimation
+import com.obenkyou.pro.ui.animations.attention
 import com.obenkyou.pro.ui.components.bounce
+import com.obenkyou.pro.ui.components.bounceClick
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
@@ -50,6 +55,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -58,6 +64,7 @@ import com.obenkyou.pro.ObenkyouApp
 import com.obenkyou.pro.data.AppDatabase
 import com.obenkyou.pro.data.entity.KanaEntity
 import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
+import com.obenkyou.pro.ui.components.QuizTopBar
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 import kotlinx.coroutines.launch
 
@@ -80,12 +87,12 @@ fun KanaTestScreen(
 
     var target by remember { mutableStateOf<KanaEntity?>(null) }
     var choices by remember { mutableStateOf<List<KanaEntity>>(emptyList()) }
-    var chosenRomaji by remember { mutableStateOf<String?>(null) }
+    var chosenId by remember { mutableStateOf<String?>(null) }
 
     val scrollState = rememberScrollState()
 
-    LaunchedEffect(chosenRomaji) {
-        if (chosenRomaji != null) {
+    LaunchedEffect(chosenId) {
+        if (chosenId != null) {
             kotlinx.coroutines.delay(80)
             scrollState.animateScrollTo(
                 value = scrollState.maxValue,
@@ -107,7 +114,7 @@ fun KanaTestScreen(
 
     fun loadNewQuestion() {
         if (kanaList.size < 2) return
-        chosenRomaji = null
+        chosenId = null
         val t = StatisticalWeightEngine.selectWeightedItem(kanaList) { item ->
             statsMap[AppDatabase.statKey("KANA", item.character)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
         } ?: kanaList.random()
@@ -116,7 +123,7 @@ fun KanaTestScreen(
             correctItem = t,
             pool = kanaList,
             totalChoices = 4,
-            idProvider = { it.id }
+            idProvider = { it.romaji }
         )
     }
 
@@ -124,48 +131,45 @@ fun KanaTestScreen(
         if (kanaList.isNotEmpty() && target == null) loadNewQuestion()
     }
 
+    // Popup lanjutkan/mulai ulang sesi + peringatan simpan/buang progres saat keluar tes.
+    val handleBack = rememberTestExitGuard(session = session, onExit = onBack)
+
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "Benar: ${session.score}   Salah: ${session.errors}",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = palette.textPrimary
-                            )
-                            Text(
-                                text = if (kanaType == "KATAKANA") "Tes Katakana" else "Tes Hiragana",
-                                fontSize = 11.sp,
-                                color = palette.textSecondary
-                            )
-                        }
+            if (!session.finished) {
+                QuizTopBar(
+                    title = if (kanaType == "KATAKANA") "Tes Katakana" else "Tes Hiragana",
+                    subtitle = "Kana Quiz",
+                    score = session.score,
+                    errors = session.errors,
+                    currentIndex = session.index,
+                    totalQuestions = session.total,
+                    onBack = handleBack
+                )
+            } else {
+                TopAppBar(
+                    title = {
                         Text(
-                            text = "${session.index}/${session.total}",
+                            text = "Hasil Sesi Tes",
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            color = palette.primary
+                            color = palette.textPrimary
                         )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = palette.textPrimary)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.background)
-            )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = { session.restart(); onBack() }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali", tint = palette.textPrimary)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.background)
+                )
+            }
         },
         containerColor = palette.background
     ) { paddingValues ->
         if (session.finished) {
             TestResultScreen(
+                modifier = Modifier.padding(paddingValues),
                 title = if (kanaType == "KATAKANA") "Tes Katakana" else "Tes Hiragana",
                 score = session.score,
                 errors = session.errors,
@@ -242,10 +246,10 @@ fun KanaTestScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 choices.forEach { choice ->
-                    val isChosen = chosenRomaji == choice.romaji
-                    val isCorrect = choice.romaji == t.romaji
+                    val isChosen = chosenId == choice.id
+                    val isCorrect = choice.id == t.id
                     val targetBg = when {
-                        chosenRomaji != null && isCorrect -> palette.masteryMastered.copy(alpha = 0.22f)
+                        chosenId != null && isCorrect -> palette.masteryMastered.copy(alpha = 0.22f)
                         isChosen && !isCorrect -> palette.masteryHard.copy(alpha = 0.22f)
                         else -> palette.surface
                     }
@@ -256,7 +260,7 @@ fun KanaTestScreen(
                     )
 
                     val targetBorder = when {
-                        chosenRomaji != null && isCorrect -> palette.masteryMastered
+                        chosenId != null && isCorrect -> palette.masteryMastered
                         isChosen && !isCorrect -> palette.masteryHard
                         else -> palette.outline
                     }
@@ -266,17 +270,25 @@ fun KanaTestScreen(
                         label = "choice_border"
                     )
 
-                    Card(
+                    Box(
                         modifier = Modifier
+                            .attention(
+                                trigger = when {
+                                    chosenId == null -> null
+                                    isCorrect -> "correct"
+                                    isChosen -> "wrong"
+                                    else -> null
+                                },
+                                animation = if (isChosen && !isCorrect) AttentionAnimation.SHAKE else AttentionAnimation.TADA
+                            )
                             .fillMaxWidth()
-                            .bounce()
-                            .clickable(enabled = chosenRomaji == null) {
-                                chosenRomaji = choice.romaji
+                            .bounceClick(enabled = chosenId == null) {
+                                chosenId = choice.id
                                 session.record(isCorrect)
                                 if (isCorrect) {
-                                    soundManager.playCorrectChime()
+                                    soundManager.playCorrectChime(session.score + 1)
                                     ObenkyouApp.instance.onCorrectAnswer()
-                                    scope.launch {
+                                    ObenkyouApp.instance.appScope.launch {
                                         val res = database.recordAnswer("KANA", t.character, true)
                                         session.recordItemResult(
                                             itemId = t.character,
@@ -290,7 +302,7 @@ fun KanaTestScreen(
                                 } else {
                                     soundManager.playWrongThud()
                                     ObenkyouApp.instance.onWrongAnswer()
-                                    scope.launch {
+                                    ObenkyouApp.instance.appScope.launch {
                                         val res = database.recordAnswer("KANA", t.character, false)
                                         session.recordItemResult(
                                             itemId = t.character,
@@ -302,10 +314,11 @@ fun KanaTestScreen(
                                         )
                                     }
                                 }
-                            },
-                        shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = cardBg),
-                        border = BorderStroke(1.5.dp, cardBorder)
+                            }
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(cardBg)
+                            .border(BorderStroke(1.5.dp, cardBorder), RoundedCornerShape(14.dp)),
+                        contentAlignment = Alignment.Center
                     ) {
                         Box(
                             modifier = Modifier
@@ -317,7 +330,7 @@ fun KanaTestScreen(
                                 text = choice.romaji,
                                 fontSize = 22.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (chosenRomaji != null && isCorrect) palette.masteryMastered else palette.textPrimary
+                                color = if (chosenId != null && isCorrect) palette.masteryMastered else palette.textPrimary
                             )
                         }
                     }
@@ -326,7 +339,7 @@ fun KanaTestScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            if (chosenRomaji != null) {
+            if (chosenId != null) {
                 Button(
                     onClick = {
                         soundManager.playCardTap()

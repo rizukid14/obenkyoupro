@@ -1,6 +1,7 @@
 package com.obenkyou.pro.ui.test
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,6 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -29,6 +33,8 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -55,12 +61,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -68,6 +76,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obenkyou.pro.ObenkyouApp
 import com.obenkyou.pro.data.AppDatabase
+import com.obenkyou.pro.data.HistoryEntry
+import com.obenkyou.pro.data.HistoryStore
 import com.obenkyou.pro.data.entity.KanjiEntity
 import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
 import com.obenkyou.pro.ui.components.AiSenseiModal
@@ -76,11 +86,19 @@ import com.obenkyou.pro.ui.components.BottomAnswerDrawer
 import com.obenkyou.pro.ui.components.ComboStreakBadge
 import com.obenkyou.pro.ui.components.ConfettiParticleBurst
 import com.obenkyou.pro.ui.components.FloatingScorePopup
+import com.obenkyou.pro.ui.components.FloatingStreakPopup
+import com.obenkyou.pro.ui.components.QuizTopBar
 import com.obenkyou.pro.ui.components.bounce
+import com.obenkyou.pro.ui.animations.AttentionAnimation
+import com.obenkyou.pro.ui.animations.attention
+import com.obenkyou.pro.ui.components.FullTextDetailData
+import com.obenkyou.pro.ui.components.FullTextDetailDialog
+import com.obenkyou.pro.ui.components.bounceClick
+import com.obenkyou.pro.ui.learn.KanjiDetailScreen
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun RecogniseKanjiTestScreen(
     database: AppDatabase,
@@ -128,39 +146,20 @@ fun RecogniseKanjiTestScreen(
     var floatingText by remember { mutableStateOf("") }
     var showAiSensei by remember { mutableStateOf(false) }
     var aiTargetItem by remember { mutableStateOf("") }
+    var overlayDetailChar by remember { mutableStateOf<String?>(null) }
+    var fullTextDetail by remember { mutableStateOf<FullTextDetailData?>(null) }
 
     val optionLabels = listOf("A", "B", "C", "D")
 
     val scrollState = rememberScrollState()
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
 
-    // Auto snap scroll ke bawah saat popup feedback muncul agar tidak menutupi pilihan jawaban
+    // Setelah menjawab, gulir minimal agar pilihan jawaban (termasuk kanji yang benar)
+    // terlihat di atas drawer jawaban (tanpa menggeser pertanyaan keluar layar).
     LaunchedEffect(activeFeedback) {
         if (activeFeedback != null) {
-            kotlinx.coroutines.delay(80)
-            scrollState.animateScrollTo(
-                value = scrollState.maxValue,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                )
-            )
-            if (scrollState.value < scrollState.maxValue) {
-                scrollState.animateScrollTo(
-                    value = scrollState.maxValue,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessMedium
-                    )
-                )
-            }
-        } else {
-            scrollState.animateScrollTo(
-                value = 0,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                )
-            )
+            kotlinx.coroutines.delay(160)
+            runCatching { bringIntoViewRequester.bringIntoView() }
         }
     }
 
@@ -190,43 +189,45 @@ fun RecogniseKanjiTestScreen(
         }
     }
 
+    // Popup lanjutkan/mulai ulang sesi + peringatan simpan/buang progres saat keluar tes.
+    val handleBack = rememberTestExitGuard(session = session, onExit = onBack)
+
+    Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "Benar: ${session.score}   Salah: ${session.errors}",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = palette.textPrimary
-                            )
-                            Text(
-                                text = "Recognise Kanji (Kenali Kanji)",
-                                fontSize = 11.sp,
-                                color = palette.textSecondary
-                            )
-                        }
+            if (!session.finished) {
+                val levelLabel = when {
+                    selectedLevelValue == 0 -> "Semua Level"
+                    levelType == "GRADE" -> "Grade $selectedLevelValue"
+                    else -> "JLPT N$selectedLevelValue"
+                }
+                QuizTopBar(
+                    title = "Kenali Kanji",
+                    subtitle = "$levelLabel • Recognise Kanji",
+                    score = session.score,
+                    errors = session.errors,
+                    currentIndex = session.index,
+                    totalQuestions = session.total,
+                    onBack = handleBack
+                )
+            } else {
+                TopAppBar(
+                    title = {
                         Text(
-                            text = "${session.index}/${session.total}",
+                            text = "Hasil Sesi Tes",
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            color = palette.primary
+                            color = palette.textPrimary
                         )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = palette.textPrimary)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.background)
-            )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = { session.restart(); onBack() }) {
+                            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali", tint = palette.textPrimary)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.background)
+                )
+            }
         },
         bottomBar = {
             if (!session.finished) {
@@ -234,27 +235,31 @@ fun RecogniseKanjiTestScreen(
                     BottomAnswerDrawer(
                         feedback = feedback,
                         allKanjiMap = kanjiMap,
-                        onOpenLearn = { onNavigateToLearnKanji(it) },
+                        onOpenLearn = { overlayDetailChar = it },
                         onNextQuestion = {
-                            if (session.isComplete) session.finish() else loadNewQuestion()
+                            if (session.isComplete) {
+                                session.finish()
+                                HistoryStore.appendAll(
+                                    context,
+                                    session.testedItems.map {
+                                        HistoryEntry(
+                                            itemId = it.itemId,
+                                            displayName = it.displayName,
+                                            category = "KANJI",
+                                            correct = it.wasCorrect,
+                                            correctAnswer = it.correctAnswer,
+                                            selectedAnswer = it.selectedAnswer,
+                                            timestamp = it.timestamp
+                                        )
+                                    }
+                                )
+                            } else {
+                                loadNewQuestion()
+                            }
                         },
                         onAskAi = {
                             aiTargetItem = it
                             showAiSensei = true
-                        },
-                        onExpandedChange = { expanded ->
-                            if (expanded) {
-                                scope.launch {
-                                    kotlinx.coroutines.delay(100)
-                                    scrollState.animateScrollTo(
-                                        value = scrollState.maxValue,
-                                        animationSpec = spring(
-                                            dampingRatio = Spring.DampingRatioLowBouncy,
-                                            stiffness = Spring.StiffnessMediumLow
-                                        )
-                                    )
-                                }
-                            }
                         }
                     )
                 }
@@ -264,6 +269,7 @@ fun RecogniseKanjiTestScreen(
     ) { paddingValues ->
         if (session.finished) {
             TestResultScreen(
+                modifier = Modifier.padding(paddingValues),
                 title = "Recognise Kanji (Kenali Kanji)",
                 score = session.score,
                 errors = session.errors,
@@ -289,93 +295,12 @@ fun RecogniseKanjiTestScreen(
                         .padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Level Selector Quick Chips (Scrollable horizontal agar tidak gepeng)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(bottom = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val levelOptions = if (levelType == "JLPT") listOf(0, 5, 4, 3, 2, 1) else listOf(0, 1, 2, 3, 4, 5, 6)
-                        levelOptions.forEach { lvl ->
-                            val isSelected = selectedLevelValue == lvl
-                            val label = when {
-                                lvl == 0 -> "Semua"
-                                levelType == "JLPT" -> "N$lvl"
-                                else -> "Grade $lvl"
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(if (isSelected) palette.primary else palette.surfaceVariant)
-                                    .border(1.dp, if (isSelected) palette.primary else palette.outline.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
-                                    .clickable {
-                                        if (selectedLevelValue != lvl) {
-                                            selectedLevelValue = lvl
-                                            ModuleFilterStore.setTestKanjiLevelValue(context, lvl)
-                                            loadNewQuestion()
-                                        }
-                                    }
-                                    .padding(horizontal = 14.dp, vertical = 7.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = label,
-                                    fontSize = 12.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) Color.White else palette.textPrimary
-                                )
-                            }
-                        }
-                    }
-
-                    // Card Ringkasan Statistical Weight & Penguasaan Level Aktif
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 12.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = palette.surface),
-                        border = BorderStroke(1.dp, palette.outline.copy(alpha = 0.35f))
-                    ) {
-                        Column(modifier = Modifier.padding(10.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Penguasaan: ${kanjiLevelCounts.masteredCount}/${kanjiLevelCounts.totalCount} Mahir",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = palette.textPrimary
-                                )
-                                Text(
-                                    text = "${kanjiLevelCounts.progressPercentage}%",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = palette.masteryMastered
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            MasteryBar(counts = kanjiLevelCounts, height = 8)
-                            Spacer(modifier = Modifier.height(6.dp))
-                            MasteryCountsRow(counts = kanjiLevelCounts, compact = true)
-                        }
-                    }
-
-                    // Combo Streak & Score Popups
+                    // Score Popup
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 6.dp)
+                            .padding(bottom = 4.dp)
                     ) {
-                        ComboStreakBadge(
-                            streakCount = streak,
-                            modifier = Modifier.align(Alignment.CenterStart)
-                        )
                         FloatingScorePopup(
                             text = floatingText,
                             trigger = showConfetti,
@@ -441,7 +366,9 @@ fun RecogniseKanjiTestScreen(
 
                     // 4 Pilihan Ganda Lega dengan Badge A, B, C, D
                     Column(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .bringIntoViewRequester(bringIntoViewRequester),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         choices.forEachIndexed { index, choice ->
@@ -471,137 +398,205 @@ fun RecogniseKanjiTestScreen(
                                 label = "choice_border"
                             )
 
-                            Card(
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .bounce()
-                                    .clickable(enabled = selectedChoice == null) {
-                                        selectedChoice = choice
-                                        val isCorrect = choice.kanji == target.kanji
+                                    .zIndex(if (isTarget && selectedChoice != null) 30f else 1f),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .attention(
+                                            trigger = when {
+                                                selectedChoice == null -> null
+                                                isTarget -> "correct"
+                                                isSelected -> "wrong"
+                                                else -> null
+                                            },
+                                            animation = if (isSelected && !isTarget) AttentionAnimation.SHAKE else AttentionAnimation.TADA
+                                        )
+                                        .fillMaxWidth()
+                                        .bounceClick(
+                                            enabled = selectedChoice == null,
+                                            onLongClick = {
+                                                fullTextDetail = FullTextDetailData(
+                                                    title = choice.kanji,
+                                                    subtitle = "JLPT N${choice.jlptLevel} • Grade ${choice.grade} • ${choice.strokeCount} Goresan",
+                                                    meaningId = choice.meaningId,
+                                                    meaningEn = choice.meaningEn,
+                                                    onyomi = choice.onyomi,
+                                                    kunyomi = choice.kunyomi
+                                                )
+                                            }
+                                        ) {
+                                            selectedChoice = choice
+                                            val isCorrect = choice.kanji == target.kanji
 
-                                        session.record(isCorrect)
-                                        if (isCorrect) {
-                                            streak++
-                                            soundManager.playCorrectChime()
-                                            if (streak % 5 == 0) soundManager.playStreakFanfare()
-                                            showConfetti = true
-                                            floatingText = if (streak >= 3) "x$streak COMBO!" else "+100 XP"
-                                            ObenkyouApp.instance.onCorrectAnswer()
-                                            scope.launch {
-                                                val res = database.recordAnswer("KANJI", target.kanji, true)
-                                                session.recordItemResult(
-                                                    itemId = target.kanji,
-                                                    displayName = target.kanji,
-                                                    subtext = target.meaningId,
-                                                    wasCorrect = true,
-                                                    oldWeight = res.oldWeight,
-                                                    newWeight = res.newWeight
-                                                )
+                                            session.record(isCorrect)
+                                            if (isCorrect) {
+                                                streak++
+                                                if (streak % 5 == 0) {
+                                                    soundManager.playStreakFanfare()
+                                                } else {
+                                                    soundManager.playCorrectChime(streak)
+                                                }
+                                                showConfetti = true
+                                                floatingText = if (streak >= 3) "x$streak COMBO!" else "+10 XP"
+                                                ObenkyouApp.instance.onCorrectAnswer()
+                                                    ObenkyouApp.instance.appScope.launch {
+                                                    val res = database.recordAnswer("KANJI", target.kanji, true)
+                                                    session.recordItemResult(
+                                                        itemId = target.kanji,
+                                                        displayName = target.kanji,
+                                                        subtext = target.meaningId,
+                                                        wasCorrect = true,
+                                                        oldWeight = res.oldWeight,
+                                                        newWeight = res.newWeight,
+                                                        correctAnswer = target.meaningId
+                                                    )
+                                                }
+                                            } else {
+                                                streak = 0
+                                                soundManager.playWrongThud()
+                                                ObenkyouApp.instance.onWrongAnswer()
+                                                    ObenkyouApp.instance.appScope.launch {
+                                                    val res = database.recordAnswer("KANJI", target.kanji, false)
+                                                    session.recordItemResult(
+                                                        itemId = target.kanji,
+                                                        displayName = target.kanji,
+                                                        subtext = target.meaningId,
+                                                        wasCorrect = false,
+                                                        oldWeight = res.oldWeight,
+                                                        newWeight = res.newWeight,
+                                                        correctAnswer = target.meaningId,
+                                                        selectedAnswer = choice.meaningId
+                                                    )
+                                                }
                                             }
-                                        } else {
-                                            streak = 0
-                                            soundManager.playWrongThud()
-                                            ObenkyouApp.instance.onWrongAnswer()
-                                            scope.launch {
-                                                val res = database.recordAnswer("KANJI", target.kanji, false)
-                                                session.recordItemResult(
-                                                    itemId = target.kanji,
-                                                    displayName = target.kanji,
-                                                    subtext = target.meaningId,
-                                                    wasCorrect = false,
-                                                    oldWeight = res.oldWeight,
-                                                    newWeight = res.newWeight
-                                                )
-                                            }
+
+                                            activeFeedback = AnswerFeedbackData(
+                                                isCorrect = isCorrect,
+                                                selectedItem = choice.kanji,
+                                                readingKana = "",
+                                                readingRomaji = "",
+                                                meaningId = choice.meaningId,
+                                                meaningEn = choice.meaningEn,
+                                                onyomi = choice.onyomi,
+                                                kunyomi = choice.kunyomi,
+                                                correctItem = if (!isCorrect) target.kanji else null,
+                                                correctMeaningId = if (!isCorrect) target.meaningId else null,
+                                                correctMeaningEn = if (!isCorrect) target.meaningEn else null,
+                                                correctOnyomi = if (!isCorrect) target.onyomi else null,
+                                                correctKunyomi = if (!isCorrect) target.kunyomi else null
+                                            )
+                                        }
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(cardBg)
+                                        .border(BorderStroke(1.5.dp, cardBorder), RoundedCornerShape(14.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(14.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        // Option Label Badge (A, B, C, D)
+                                        Box(
+                                            modifier = Modifier
+                                                .size(28.dp)
+                                                .clip(CircleShape)
+                                                .background(palette.surfaceVariant),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = palette.primary
+                                            )
                                         }
 
-                                        activeFeedback = AnswerFeedbackData(
-                                            isCorrect = isCorrect,
-                                            selectedItem = choice.kanji,
-                                            readingKana = "",
-                                            readingRomaji = "",
-                                            meaningId = choice.meaningId,
-                                            meaningEn = choice.meaningEn,
-                                            onyomi = choice.onyomi,
-                                            kunyomi = choice.kunyomi,
-                                            correctItem = if (!isCorrect) target.kanji else null,
-                                            correctMeaningId = if (!isCorrect) target.meaningId else null,
-                                            correctMeaningEn = if (!isCorrect) target.meaningEn else null,
-                                            correctOnyomi = if (!isCorrect) target.onyomi else null,
-                                            correctKunyomi = if (!isCorrect) target.kunyomi else null
-                                        )
-                                    },
-                                shape = RoundedCornerShape(14.dp),
-                                colors = CardDefaults.cardColors(containerColor = cardBg),
-                                border = BorderStroke(1.5.dp, cardBorder),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    // Option Label Badge (A, B, C, D)
-                                    Box(
+                                        Spacer(modifier = Modifier.width(12.dp))
+
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = choice.meaningId,
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = palette.textPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = choice.meaningEn,
+                                                fontSize = 12.sp,
+                                                color = palette.textSecondary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+
+                                        Spacer(modifier = Modifier.width(10.dp))
+
+                                        Column(
+                                            modifier = Modifier.widthIn(max = 135.dp),
+                                            horizontalAlignment = Alignment.End
+                                        ) {
+                                            Text(
+                                                text = choice.onyomi.ifBlank { "-" },
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = palette.onyomiColor,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = choice.kunyomi.ifBlank { "-" },
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = palette.kunyomiColor,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // Streak Popup tepat menempel di atas kartu jawaban yang benar
+                                if (isTarget && selectedChoice != null && streak >= 2) {
+                                    FloatingStreakPopup(
+                                        streakCount = streak,
+                                        trigger = showConfetti,
                                         modifier = Modifier
-                                            .size(28.dp)
-                                            .clip(CircleShape)
-                                            .background(palette.surfaceVariant),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = label,
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = palette.primary
-                                        )
-                                    }
-
-                                    Spacer(modifier = Modifier.width(12.dp))
-
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = choice.meaningId,
-                                            fontSize = 15.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = palette.textPrimary
-                                        )
-                                        Text(
-                                            text = choice.meaningEn,
-                                            fontSize = 12.sp,
-                                            color = palette.textSecondary
-                                        )
-                                    }
-
-                                    Spacer(modifier = Modifier.width(10.dp))
-
-                                    Column(horizontalAlignment = Alignment.End) {
-                                        Text(
-                                            text = choice.onyomi,
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = palette.onyomiColor
-                                        )
-                                        Text(
-                                            text = choice.kunyomi,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = palette.kunyomiColor
-                                        )
-                                    }
+                                            .align(Alignment.TopCenter)
+                                            .offset(y = (-18).dp)
+                                    )
                                 }
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(100.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
             }
-
-            ConfettiParticleBurst(trigger = showConfetti)
         }
     }
+
+        // Root overlays (Layering teratas: di atas Scaffold dan BottomAnswerDrawer)
+        ConfettiParticleBurst(trigger = showConfetti)
+
+        overlayDetailChar?.let { char ->
+            KanjiDetailScreen(
+                kanjiChar = char,
+                database = database,
+                onBack = { overlayDetailChar = null },
+                onNavigateKanji = { overlayDetailChar = it }
+            )
+        }
+    }
+
+    BackHandler(enabled = overlayDetailChar != null) { overlayDetailChar = null }
 
     if (showAiSensei) {
         AiSenseiModal(
@@ -610,4 +605,9 @@ fun RecogniseKanjiTestScreen(
             onDismiss = { showAiSensei = false }
         )
     }
+
+    FullTextDetailDialog(
+        data = fullTextDetail,
+        onDismiss = { fullTextDetail = null }
+    )
 }

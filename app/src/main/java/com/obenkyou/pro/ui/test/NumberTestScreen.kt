@@ -1,6 +1,8 @@
 package com.obenkyou.pro.ui.test
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +51,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -57,7 +60,11 @@ import com.obenkyou.pro.ObenkyouApp
 import com.obenkyou.pro.data.AppDatabase
 import com.obenkyou.pro.data.entity.NumberEntity
 import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
+import com.obenkyou.pro.ui.components.QuizTopBar
+import com.obenkyou.pro.ui.animations.AttentionAnimation
+import com.obenkyou.pro.ui.animations.attention
 import com.obenkyou.pro.ui.components.bounce
+import com.obenkyou.pro.ui.components.bounceClick
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 import kotlinx.coroutines.launch
 
@@ -123,48 +130,45 @@ fun NumberTestScreen(
         if (numberList.isNotEmpty() && target == null) loadNewQuestion()
     }
 
+    // Popup lanjutkan/mulai ulang sesi + peringatan simpan/buang progres saat keluar tes.
+    val handleBack = rememberTestExitGuard(session = session, onExit = onBack)
+
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "Benar: ${session.score}   Salah: ${session.errors}",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = palette.textPrimary
-                            )
-                            Text(
-                                text = "Tes Angka (数字)",
-                                fontSize = 11.sp,
-                                color = palette.textSecondary
-                            )
-                        }
+            if (!session.finished) {
+                QuizTopBar(
+                    title = "Tes Angka",
+                    subtitle = "Angka & Hitungan (数字)",
+                    score = session.score,
+                    errors = session.errors,
+                    currentIndex = session.index,
+                    totalQuestions = session.total,
+                    onBack = handleBack
+                )
+            } else {
+                TopAppBar(
+                    title = {
                         Text(
-                            text = "${session.index}/${session.total}",
+                            text = "Hasil Sesi Tes",
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            color = palette.primary
+                            color = palette.textPrimary
                         )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = palette.textPrimary)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.background)
-            )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = { session.restart(); onBack() }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali", tint = palette.textPrimary)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.background)
+                )
+            }
         },
         containerColor = palette.background
     ) { paddingValues ->
         if (session.finished) {
             TestResultScreen(
+                modifier = Modifier.padding(paddingValues),
                 title = "Tes Angka (数字)",
                 score = session.score,
                 errors = session.errors,
@@ -271,17 +275,25 @@ fun NumberTestScreen(
                         label = "choice_border"
                     )
 
-                    Card(
+                    Box(
                         modifier = Modifier
+                            .attention(
+                                trigger = when {
+                                    chosenId == null -> null
+                                    isCorrect -> "correct"
+                                    isChosen -> "wrong"
+                                    else -> null
+                                },
+                                animation = if (isChosen && !isCorrect) AttentionAnimation.SHAKE else AttentionAnimation.TADA
+                            )
                             .fillMaxWidth()
-                            .bounce()
-                            .clickable(enabled = chosenId == null) {
+                            .bounceClick(enabled = chosenId == null) {
                                 chosenId = choice.id
                                 session.record(isCorrect)
                                 if (isCorrect) {
-                                    soundManager.playCorrectChime()
+                                    soundManager.playCorrectChime(session.score + 1)
                                     ObenkyouApp.instance.onCorrectAnswer()
-                                    scope.launch {
+                                    ObenkyouApp.instance.appScope.launch {
                                         val res = database.recordAnswer("NUMBER", t.id, true)
                                         session.recordItemResult(
                                             itemId = t.id,
@@ -295,7 +307,7 @@ fun NumberTestScreen(
                                 } else {
                                     soundManager.playWrongThud()
                                     ObenkyouApp.instance.onWrongAnswer()
-                                    scope.launch {
+                                    ObenkyouApp.instance.appScope.launch {
                                         val res = database.recordAnswer("NUMBER", t.id, false)
                                         session.recordItemResult(
                                             itemId = t.id,
@@ -307,10 +319,11 @@ fun NumberTestScreen(
                                         )
                                     }
                                 }
-                            },
-                        shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = cardBg),
-                        border = BorderStroke(1.5.dp, cardBorder)
+                            }
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(cardBg)
+                            .border(BorderStroke(1.5.dp, cardBorder), RoundedCornerShape(14.dp)),
+                        contentAlignment = Alignment.Center
                     ) {
                         Row(
                             modifier = Modifier

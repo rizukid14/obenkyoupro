@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -65,6 +66,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -160,10 +162,14 @@ fun KanjiDetailScreen(
             return@Scaffold
         }
 
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+        ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
@@ -430,24 +436,26 @@ fun KanjiDetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Button(
-                            onClick = {
-                                soundManager.playCardTap()
-                                onStartQuiz?.invoke()
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(42.dp)
-                                .bounce(),
-                            shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        if (onStartQuiz != null) {
+                            Button(
+                                onClick = {
+                                    soundManager.playCardTap()
+                                    onStartQuiz()
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(42.dp)
+                                    .bounce(),
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
                             ) {
-                                Icon(Icons.Default.Quiz, contentDescription = null, tint = palette.onPrimary, modifier = Modifier.size(16.dp))
-                                Text("Latihan Kuis Kanji", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(Icons.Default.Quiz, contentDescription = null, tint = palette.onPrimary, modifier = Modifier.size(16.dp))
+                                    Text("Latihan Kuis Kanji", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                }
                             }
                         }
 
@@ -533,30 +541,13 @@ fun KanjiDetailScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Tombol Navigasi Panah Kiri < dan Kanan >
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = {
-                        val currentIndex = allKanjiList.indexOfFirst { it.kanji == kanji.kanji }
-                        if (currentIndex > 0) {
-                            soundManager.playCardTap()
-                            onNavigateKanji(allKanjiList[currentIndex - 1].kanji)
-                        }
-                    }
+            // Tombol Tanya AI Sensei (tetap satu-satunya aksi pada baris ini; navigasi
+            // kanji sebelumnya/berikutnya dipindah ke panah mengapung di lapisan depan).
+            if (aiEnabled) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Prev Kanji",
-                        tint = palette.textPrimary,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-
-                if (aiEnabled) {
                     Button(
                         onClick = {
                             soundManager.playCardTap()
@@ -573,23 +564,6 @@ fun KanjiDetailScreen(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Tanya Kyoben-sensei", fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
-                }
-
-                IconButton(
-                    onClick = {
-                        val currentIndex = allKanjiList.indexOfFirst { it.kanji == kanji.kanji }
-                        if (currentIndex >= 0 && currentIndex < allKanjiList.size - 1) {
-                            soundManager.playCardTap()
-                            onNavigateKanji(allKanjiList[currentIndex + 1].kanji)
-                        }
-                    }
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = "Next Kanji",
-                        tint = palette.textPrimary,
-                        modifier = Modifier.size(28.dp)
-                    )
                 }
             }
 
@@ -665,6 +639,41 @@ fun KanjiDetailScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
         }
+
+        // Panah kanji sebelumnya/berikutnya mengapung di lapisan depan, diposisikan
+        // memakai margin horisontal yang sama dengan konten (16.dp). Tombolnya sengaja
+        // dibuat semi-transparan supaya tulisan di belakangnya tidak tertutup penuh,
+        // sehingga pindah kanji bisa dilakukan tanpa menggulir ke bawah atau menekan Back.
+        val kanjiIndex = allKanjiList.indexOfFirst { it.kanji == kanji.kanji }
+
+        if (kanjiIndex > 0) {
+            FloatingKanjiNavArrow(
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Kanji sebelumnya",
+                onClick = {
+                    soundManager.playCardTap()
+                    onNavigateKanji(allKanjiList[kanjiIndex - 1].kanji)
+                },
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 16.dp)
+            )
+        }
+
+        if (kanjiIndex >= 0 && kanjiIndex < allKanjiList.size - 1) {
+            FloatingKanjiNavArrow(
+                icon = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = "Kanji berikutnya",
+                onClick = {
+                    soundManager.playCardTap()
+                    onNavigateKanji(allKanjiList[kanjiIndex + 1].kanji)
+                },
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 16.dp)
+            )
+        }
+        }
     }
 
     if (showStrokeOrder && kanji != null) {
@@ -676,6 +685,41 @@ fun KanjiDetailScreen(
             contextItem = kanji.kanji,
             contextType = "KANJI",
             onDismiss = { showAiSensei = false }
+        )
+    }
+}
+
+/**
+ * Tombol panah navigasi kanji yang mengapung di lapisan depan layar Detail Kanji.
+ * Warna latar dan ikonnya dibuat sedikit transparan agar tulisan di belakangnya
+ * masih terbaca, sekaligus tetap terlihat di atas konten yang sedang digulir.
+ */
+@Composable
+private fun FloatingKanjiNavArrow(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalObenkyouPalette.current
+
+    Box(
+        modifier = modifier
+            .size(42.dp)
+            .clip(CircleShape)
+            .background(palette.surface.copy(alpha = 0.62f))
+            .border(
+                BorderStroke(1.dp, palette.outline.copy(alpha = 0.5f)),
+                CircleShape
+            )
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = palette.textPrimary.copy(alpha = 0.8f),
+            modifier = Modifier.size(24.dp)
         )
     }
 }

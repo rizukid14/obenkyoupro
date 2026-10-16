@@ -1,6 +1,9 @@
 package com.obenkyou.pro.ui.test
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -23,6 +27,8 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -41,12 +47,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -54,6 +64,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obenkyou.pro.ObenkyouApp
 import com.obenkyou.pro.data.AppDatabase
+import com.obenkyou.pro.data.HistoryEntry
+import com.obenkyou.pro.data.HistoryStore
 import com.obenkyou.pro.data.entity.ParticleEntity
 import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
 import com.obenkyou.pro.ui.components.AiSenseiModal
@@ -62,17 +74,24 @@ import com.obenkyou.pro.ui.components.BottomAnswerDrawer
 import com.obenkyou.pro.ui.components.ComboStreakBadge
 import com.obenkyou.pro.ui.components.ConfettiParticleBurst
 import com.obenkyou.pro.ui.components.FloatingScorePopup
+import com.obenkyou.pro.ui.components.FloatingStreakPopup
+import com.obenkyou.pro.ui.components.QuizTopBar
 import com.obenkyou.pro.ui.components.bounce
+import com.obenkyou.pro.ui.animations.AttentionAnimation
+import com.obenkyou.pro.ui.animations.attention
+import com.obenkyou.pro.ui.components.bounceClick
+import com.obenkyou.pro.ui.learn.ParticleListScreen
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun ParticleTestScreen(
     database: AppDatabase,
     onBack: () -> Unit,
     onNavigateToLearnParticles: () -> Unit
 ) {
+    val context = LocalContext.current
     val palette = LocalObenkyouPalette.current
     val soundManager = remember { ObenkyouApp.instance.soundEffectManager }
     val scope = rememberCoroutineScope()
@@ -95,37 +114,17 @@ fun ParticleTestScreen(
     var floatingText by remember { mutableStateOf("") }
     var showAiSensei by remember { mutableStateOf(false) }
     var aiTargetItem by remember { mutableStateOf("") }
+    var overlayShowParticles by remember { mutableStateOf(false) }
 
     val scrollState = rememberScrollState()
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
 
-    // Auto snap scroll ke bawah saat popup feedback muncul agar tidak menutupi pilihan jawaban
+    // Setelah menjawab, gulir minimal agar pilihan jawaban (termasuk jawaban benar)
+    // terlihat di atas drawer jawaban (tanpa menggeser pertanyaan keluar layar).
     LaunchedEffect(activeFeedback) {
         if (activeFeedback != null) {
-            kotlinx.coroutines.delay(80)
-            scrollState.animateScrollTo(
-                value = scrollState.maxValue,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                )
-            )
-            if (scrollState.value < scrollState.maxValue) {
-                scrollState.animateScrollTo(
-                    value = scrollState.maxValue,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessMedium
-                    )
-                )
-            }
-        } else {
-            scrollState.animateScrollTo(
-                value = 0,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                )
-            )
+            kotlinx.coroutines.delay(160)
+            runCatching { bringIntoViewRequester.bringIntoView() }
         }
     }
 
@@ -149,43 +148,40 @@ fun ParticleTestScreen(
         }
     }
 
+    // Popup lanjutkan/mulai ulang sesi + peringatan simpan/buang progres saat keluar tes.
+    val handleBack = rememberTestExitGuard(session = session, onExit = onBack)
+
+    Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "Benar: ${session.score}   Salah: ${session.errors}",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = palette.textPrimary
-                            )
-                            Text(
-                                text = "Tes Partikel Isian Rumpang",
-                                fontSize = 11.sp,
-                                color = palette.textSecondary
-                            )
-                        }
+            if (!session.finished) {
+                QuizTopBar(
+                    title = "Tes Partikel",
+                    subtitle = "Isian Rumpang (Grammar)",
+                    score = session.score,
+                    errors = session.errors,
+                    currentIndex = session.index,
+                    totalQuestions = session.total,
+                    onBack = handleBack
+                )
+            } else {
+                TopAppBar(
+                    title = {
                         Text(
-                            text = "${session.index}/${session.total}",
+                            text = "Hasil Sesi Tes",
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            color = palette.primary
+                            color = palette.textPrimary
                         )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = palette.textPrimary)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.background)
-            )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = { session.restart(); onBack() }) {
+                            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali", tint = palette.textPrimary)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.background)
+                )
+            }
         },
         bottomBar = {
             if (!session.finished) {
@@ -193,27 +189,31 @@ fun ParticleTestScreen(
                     BottomAnswerDrawer(
                         feedback = feedback,
                         allKanjiMap = kanjiMap,
-                        onOpenLearn = { onNavigateToLearnParticles() },
+                        onOpenLearn = { overlayShowParticles = true },
                         onNextQuestion = {
-                            if (session.isComplete) session.finish() else loadNewQuestion()
+                            if (session.isComplete) {
+                                session.finish()
+                                HistoryStore.appendAll(
+                                    context,
+                                    session.testedItems.map {
+                                        HistoryEntry(
+                                            itemId = it.itemId,
+                                            displayName = it.displayName,
+                                            category = "PARTICLE",
+                                            correct = it.wasCorrect,
+                                            correctAnswer = it.correctAnswer,
+                                            selectedAnswer = it.selectedAnswer,
+                                            timestamp = it.timestamp
+                                        )
+                                    }
+                                )
+                            } else {
+                                loadNewQuestion()
+                            }
                         },
                         onAskAi = {
                             aiTargetItem = it
                             showAiSensei = true
-                        },
-                        onExpandedChange = { expanded ->
-                            if (expanded) {
-                                scope.launch {
-                                    kotlinx.coroutines.delay(100)
-                                    scrollState.animateScrollTo(
-                                        value = scrollState.maxValue,
-                                        animationSpec = spring(
-                                            dampingRatio = Spring.DampingRatioLowBouncy,
-                                            stiffness = Spring.StiffnessMediumLow
-                                        )
-                                    )
-                                }
-                            }
                         }
                     )
                 }
@@ -223,6 +223,7 @@ fun ParticleTestScreen(
     ) { paddingValues ->
         if (session.finished) {
             TestResultScreen(
+                modifier = Modifier.padding(paddingValues),
                 title = "Tes Partikel Isian Rumpang",
                 score = session.score,
                 errors = session.errors,
@@ -250,12 +251,8 @@ fun ParticleTestScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 6.dp)
+                            .padding(bottom = 4.dp)
                     ) {
-                        ComboStreakBadge(
-                            streakCount = streak,
-                            modifier = Modifier.align(Alignment.CenterStart)
-                        )
                         FloatingScorePopup(
                             text = floatingText,
                             trigger = showConfetti,
@@ -330,7 +327,9 @@ fun ParticleTestScreen(
 
                     // 4 Tombol Pilihan Partikel
                     Column(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .bringIntoViewRequester(bringIntoViewRequester),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         choices.forEach { choice ->
@@ -359,24 +358,41 @@ fun ParticleTestScreen(
                                 label = "choice_border"
                             )
 
-                            Card(
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .zIndex(if (isTarget && selectedChoice != null) 30f else 1f),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .attention(
+                                        trigger = when {
+                                            selectedChoice == null -> null
+                                            isTarget -> "correct"
+                                            isSelected -> "wrong"
+                                            else -> null
+                                        },
+                                        animation = if (isSelected && !isTarget) AttentionAnimation.SHAKE else AttentionAnimation.TADA
+                                    )
+                                    .fillMaxWidth()
                                     .height(65.dp)
-                                    .bounce()
-                                    .clickable(enabled = selectedChoice == null) {
+                                    .bounceClick(enabled = selectedChoice == null) {
                                         selectedChoice = choice
                                         val isCorrect = choice == target.particle
 
                                         session.record(isCorrect)
                                         if (isCorrect) {
                                             streak++
-                                            soundManager.playCorrectChime()
-                                            if (streak % 5 == 0) soundManager.playStreakFanfare()
+                                            if (streak % 5 == 0) {
+                                                soundManager.playStreakFanfare()
+                                            } else {
+                                                soundManager.playCorrectChime(streak)
+                                            }
                                             showConfetti = true
-                                            floatingText = if (streak >= 3) "x$streak COMBO!" else "+100 XP"
+                                            floatingText = if (streak >= 3) "x$streak COMBO!" else "+10 XP"
                                             ObenkyouApp.instance.onCorrectAnswer()
-                                            scope.launch {
+                                                ObenkyouApp.instance.appScope.launch {
                                                 val res = database.recordAnswer("PARTICLE", target.particle, true)
                                                 session.recordItemResult(
                                                     itemId = target.particle,
@@ -391,7 +407,7 @@ fun ParticleTestScreen(
                                             streak = 0
                                             soundManager.playWrongThud()
                                             ObenkyouApp.instance.onWrongAnswer()
-                                            scope.launch {
+                                                ObenkyouApp.instance.appScope.launch {
                                                 val res = database.recordAnswer("PARTICLE", target.particle, false)
                                                 session.recordItemResult(
                                                     itemId = target.particle,
@@ -415,38 +431,63 @@ fun ParticleTestScreen(
                                             correctMeaningId = if (!isCorrect) target.functionSummary else null,
                                             correctMeaningEn = if (!isCorrect) target.explanationId else null
                                         )
-                                    },
-                                shape = RoundedCornerShape(14.dp),
-                                colors = CardDefaults.cardColors(containerColor = cardBg),
-                                border = BorderStroke(1.5.dp, cardBorder),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                                    }
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(cardBg)
+                                    .border(BorderStroke(1.5.dp, cardBorder), RoundedCornerShape(14.dp)),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Box(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = choice,
-                                        fontSize = 28.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = when {
-                                            selectedChoice != null && isTarget -> palette.success
-                                            isSelected && !isTarget -> palette.danger
-                                            else -> palette.onyomiColor
+                                        Box(
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = choice,
+                                                fontSize = 28.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = when {
+                                                    selectedChoice != null && isTarget -> palette.success
+                                                    isSelected && !isTarget -> palette.danger
+                                                    else -> palette.onyomiColor
+                                                }
+                                            )
                                         }
+                                }
+
+                                // Streak Popup tepat menempel di atas kartu jawaban yang benar
+                                if (isTarget && selectedChoice != null && streak >= 2) {
+                                    FloatingStreakPopup(
+                                        streakCount = streak,
+                                        trigger = showConfetti,
+                                        modifier = Modifier
+                                            .align(Alignment.TopCenter)
+                                            .offset(y = (-18).dp)
                                     )
                                 }
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(100.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
             }
-
-            ConfettiParticleBurst(trigger = showConfetti)
         }
     }
+
+        // Root overlays (Layering teratas: di atas Scaffold dan BottomAnswerDrawer)
+        ConfettiParticleBurst(trigger = showConfetti)
+
+
+
+        if (overlayShowParticles) {
+            ParticleListScreen(
+                database = database,
+                onBack = { overlayShowParticles = false }
+            )
+        }
+    }
+
+    BackHandler(enabled = overlayShowParticles) { overlayShowParticles = false }
 
     if (showAiSensei) {
         AiSenseiModal(

@@ -1,6 +1,7 @@
 package com.obenkyou.pro.ui.learn
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,7 +34,10 @@ import androidx.compose.material.icons.filled.PriorityHigh
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -55,6 +59,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -66,6 +71,9 @@ import com.obenkyou.pro.data.entity.KanjiEntity
 import com.obenkyou.pro.ui.components.ColoredDot
 import com.obenkyou.pro.ui.components.LearnMasteryHeaderCard
 import com.obenkyou.pro.ui.components.bounce
+import com.obenkyou.pro.ui.animations.EntranceAnimation
+import com.obenkyou.pro.ui.animations.entrance
+import com.obenkyou.pro.ui.components.bounceClick
 import com.obenkyou.pro.ui.components.masteryColorForWeight
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 
@@ -90,6 +98,12 @@ fun KanjiListScreen(
     var searchQuery by remember { mutableStateOf(ModuleFilterStore.getKanjiSearch(context)) }
     var isGridView by remember { mutableStateOf(ModuleFilterStore.getKanjiIsGrid(context)) }
     var selectedMastery by remember { mutableStateOf(ModuleFilterStore.getKanjiMastery(context)) }
+    var showFilters by remember { mutableStateOf(false) }
+
+    // Animasi masuk kartu hanya diputar SEKALI per kanji, yaitu saat kartu itu benar-benar
+    // baru muncul. Tanpa ini, LazyColumn/LazyVerticalGrid membuang komposisi item yang keluar
+    // layar, sehingga scroll ke atas/bawah memicu ulang animasi dan membuat daftar tersendat.
+    val animatedKanji = remember { mutableSetOf<String>() }
 
     val hasActiveFilter = selectedJlpt != 0 || searchQuery.isNotBlank() || selectedMastery != "ALL"
 
@@ -240,6 +254,61 @@ fun KanjiListScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
+                // Baris toggle panel filter (tertutup default agar list tidak terdorong ke bawah).
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(palette.surfaceVariant)
+                        .clickable { showFilters = !showFilters }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.Tune,
+                            contentDescription = null,
+                            tint = palette.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Filter Level & Progres",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.textPrimary
+                        )
+                        val activeFilterCount = (if (selectedJlpt != 0) 1 else 0) +
+                            (if (selectedMastery != "ALL") 1 else 0)
+                        if (activeFilterCount > 0) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(palette.primary)
+                                    .padding(horizontal = 6.dp, vertical = 1.dp)
+                            ) {
+                                Text(
+                                    text = "$activeFilterCount aktif",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.onPrimary
+                                )
+                            }
+                        }
+                    }
+                    Icon(
+                        imageVector = if (showFilters) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = palette.textSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                if (showFilters) {
+                    Spacer(modifier = Modifier.height(8.dp))
+
                 // JLPT Filter Chips (Scrollable horizontal & tidak gepeng)
                 Row(
                     modifier = Modifier
@@ -301,6 +370,7 @@ fun KanjiListScreen(
                     title = "Progres Penguasaan Kanji${if (selectedJlpt == 0) " (Semua)" else " (JLPT N$selectedJlpt)"}",
                     counts = poolMasteryCounts
                 )
+                }
             }
 
             // Grid atau List View
@@ -335,7 +405,8 @@ fun KanjiListScreen(
                         val stat = statsEntityMap[statKey]
                         val weight = stat?.statisticalWeight ?: 100
                         val hasTested = stat != null && (stat.correctCount > 0 || stat.wrongCount > 0)
-                        KanjiGridItem(item = item, weight = weight, hasTested = hasTested, onClick = {
+                        val playEntrance = remember(item.kanji) { animatedKanji.add(item.kanji) }
+                        KanjiGridItem(item = item, weight = weight, hasTested = hasTested, playEntrance = playEntrance, onClick = {
                             soundManager.playCardTap()
                             onKanjiSelected(item.kanji)
                         })
@@ -352,7 +423,8 @@ fun KanjiListScreen(
                         val stat = statsEntityMap[statKey]
                         val weight = stat?.statisticalWeight ?: 100
                         val hasTested = stat != null && (stat.correctCount > 0 || stat.wrongCount > 0)
-                        KanjiListItem(item = item, weight = weight, hasTested = hasTested, onClick = {
+                        val playEntrance = remember(item.kanji) { animatedKanji.add(item.kanji) }
+                        KanjiListItem(item = item, weight = weight, hasTested = hasTested, playEntrance = playEntrance, onClick = {
                             soundManager.playCardTap()
                             onKanjiSelected(item.kanji)
                         })
@@ -368,15 +440,16 @@ fun KanjiGridItem(
     item: KanjiEntity,
     weight: Int,
     hasTested: Boolean = false,
+    playEntrance: Boolean = true,
     onClick: () -> Unit
 ) {
     val palette = LocalObenkyouPalette.current
 
     Card(
         modifier = Modifier
+            .entrance(EntranceAnimation.ZOOM_IN, durationMillis = 180, enabled = playEntrance)
             .size(76.dp)
-            .bounce()
-            .clickable { onClick() },
+            .bounceClick { onClick() },
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = palette.surface),
         border = BorderStroke(1.dp, palette.outline)
@@ -418,15 +491,16 @@ fun KanjiListItem(
     item: KanjiEntity,
     weight: Int,
     hasTested: Boolean = false,
+    playEntrance: Boolean = true,
     onClick: () -> Unit
 ) {
     val palette = LocalObenkyouPalette.current
 
     Card(
         modifier = Modifier
+            .entrance(EntranceAnimation.FADE_IN_UP, durationMillis = 200, enabled = playEntrance)
             .fillMaxWidth()
-            .bounce()
-            .clickable { onClick() },
+            .bounceClick { onClick() },
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = palette.surface),
         border = BorderStroke(1.dp, palette.outline)

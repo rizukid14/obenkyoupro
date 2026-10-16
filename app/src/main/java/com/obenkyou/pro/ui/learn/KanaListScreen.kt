@@ -63,7 +63,10 @@ import com.obenkyou.pro.data.entity.KanaEntity
 import com.obenkyou.pro.domain.engine.MasteryColorMapper
 import com.obenkyou.pro.ui.components.ColoredDot
 import com.obenkyou.pro.ui.components.LearnMasteryHeaderCard
+import com.obenkyou.pro.ui.animations.EntranceAnimation
+import com.obenkyou.pro.ui.animations.entrance
 import com.obenkyou.pro.ui.components.bounce
+import com.obenkyou.pro.ui.components.bounceClick
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 import kotlinx.coroutines.launch
 
@@ -182,6 +185,11 @@ fun KanaListScreen(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
             )
 
+            // Animasi masuk hanya diputar sekali per kana. LazyVerticalGrid membuang komposisi
+            // item yang keluar layar, jadi tanpa flag ini scroll naik/turun memicu ulang animasi
+            // dan membuat tabel kana tersendat.
+            val animatedKana = remember { mutableSetOf<String>() }
+
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 65.dp),
                 contentPadding = PaddingValues(12.dp),
@@ -195,9 +203,13 @@ fun KanaListScreen(
                     val hasTested = stat != null && (stat.correctCount > 0 || stat.wrongCount > 0)
                     Card(
                         modifier = Modifier
+                            .entrance(
+                                EntranceAnimation.ZOOM_IN,
+                                durationMillis = 180,
+                                enabled = remember(item.id) { animatedKana.add(item.id) }
+                            )
                             .size(70.dp)
-                            .bounce()
-                            .clickable {
+                            .bounceClick {
                                 soundManager.playCardTap()
                                 selectedKanaItem = item
                             },
