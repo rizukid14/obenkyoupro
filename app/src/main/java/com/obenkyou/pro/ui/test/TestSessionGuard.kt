@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -51,11 +52,14 @@ import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
  *    munculkan peringatan **Simpan Progres** atau **Buang Progres**.
  *
  * Nilai balik fungsi ini harus dipakai sebagai aksi tombol back pada TopBar layar tes,
- * agar setiap jalur keluar melewati konfirmasi.
+ * agar setiap jalur keluar melewati konfirmasi. [moduleLabel] adalah nama modul + mode
+ * (misal "Find Kanji — Tebak Karakter") sehingga popup terlihat jelas milik modul yang mana:
+ * progres Find Kanji dan Recognise Kanji memang tersimpan terpisah.
  */
 @Composable
 fun rememberTestExitGuard(
     session: TestSessionState,
+    moduleLabel: String,
     onExit: () -> Unit
 ): () -> Unit {
     val hasUnfinishedSession = !session.finished && session.index > 0
@@ -72,18 +76,26 @@ fun rememberTestExitGuard(
         if (hasUnfinishedSession) showResumeDialog = true
     }
 
+    // Satu-satunya jalur keluar layar tes. Sesi yang sudah tuntas langsung dibersihkan,
+    // supaya membuka modul tes berikutnya memulai sesi baru, bukan layar hasil tes lama.
     val onBack: () -> Unit = {
-        if (hasUnfinishedSession) showLeaveDialog = true else onExit()
+        when {
+            session.finished -> {
+                session.restart()
+                onExit()
+            }
+            hasUnfinishedSession -> showLeaveDialog = true
+            else -> onExit()
+        }
     }
 
-    BackHandler(
-        enabled = hasUnfinishedSession && !showResumeDialog && !showLeaveDialog
-    ) {
+    BackHandler(enabled = !showResumeDialog && !showLeaveDialog) {
         onBack()
     }
 
     if (showResumeDialog) {
         ResumeTestSessionDialog(
+            moduleLabel = moduleLabel,
             answeredCount = session.index,
             total = session.total,
             score = session.score,
@@ -98,6 +110,7 @@ fun rememberTestExitGuard(
 
     if (showLeaveDialog) {
         LeaveTestSessionDialog(
+            moduleLabel = moduleLabel,
             answeredCount = session.index,
             total = session.total,
             onSaveProgress = {
@@ -123,6 +136,7 @@ fun rememberTestExitGuard(
  */
 @Composable
 fun ResumeTestSessionDialog(
+    moduleLabel: String,
     answeredCount: Int,
     total: Int,
     score: Int,
@@ -133,7 +147,8 @@ fun ResumeTestSessionDialog(
     val palette = LocalObenkyouPalette.current
 
     AlertDialog(
-        onDismissRequest = {},
+        // Back / ketuk di luar = pilihan aman: lanjutkan sesi lama tanpa menghapus progres.
+        onDismissRequest = onContinue,
         containerColor = palette.surface,
         shape = RoundedCornerShape(20.dp),
         title = {
@@ -146,6 +161,8 @@ fun ResumeTestSessionDialog(
         },
         text = {
             Column {
+                ModuleLabelChip(moduleLabel)
+                Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = "Kamu masih punya sesi tes yang belum selesai di modul ini.",
                     fontSize = 13.sp,
@@ -223,6 +240,7 @@ fun ResumeTestSessionDialog(
  */
 @Composable
 fun LeaveTestSessionDialog(
+    moduleLabel: String,
     answeredCount: Int,
     total: Int,
     onSaveProgress: () -> Unit,
@@ -252,6 +270,8 @@ fun LeaveTestSessionDialog(
         },
         text = {
             Column {
+                ModuleLabelChip(moduleLabel)
+                Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = "Sesi ini baru diselesaikan $answeredCount dari $total soal. " +
                         "Simpan progresnya supaya bisa dilanjutkan nanti, atau buang sesi ini.",
@@ -317,6 +337,29 @@ fun LeaveTestSessionDialog(
             }
         }
     )
+}
+
+/**
+ * Label modul + mode tes, supaya popup sesi terlihat jelas milik modul yang mana
+ * (progres setiap modul & mode disimpan terpisah).
+ */
+@Composable
+private fun ModuleLabelChip(label: String) {
+    val palette = LocalObenkyouPalette.current
+
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(palette.primary.copy(alpha = 0.14f))
+            .padding(horizontal = 10.dp, vertical = 5.dp)
+    ) {
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = palette.primary
+        )
+    }
 }
 
 @Composable

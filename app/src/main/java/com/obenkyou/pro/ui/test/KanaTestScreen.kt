@@ -132,7 +132,11 @@ fun KanaTestScreen(
     }
 
     // Popup lanjutkan/mulai ulang sesi + peringatan simpan/buang progres saat keluar tes.
-    val handleBack = rememberTestExitGuard(session = session, onExit = onBack)
+    val handleBack = rememberTestExitGuard(
+        session = session,
+        moduleLabel = if (kanaType == "KATAKANA") "Tes Katakana" else "Tes Hiragana",
+        onExit = onBack
+    )
 
     Scaffold(
         topBar = {

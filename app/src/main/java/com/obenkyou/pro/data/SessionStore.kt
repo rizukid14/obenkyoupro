@@ -45,4 +45,25 @@ object SessionStore {
     fun clear(context: Context, category: String, mode: String) {
         prefs(context).edit().remove(key(category, mode)).apply()
     }
+
+    /**
+     * Kunci sesi yang sudah tuntas pada proses yang sedang berjalan.
+     *
+     * Sesi tuntas masih boleh dipulihkan selama prosesnya hidup (misal rotasi layar) supaya
+     * layar hasil tes tidak hilang, tetapi TIDAK boleh dipulihkan lagi setelah pengguna keluar
+     * dari layar hasil atau saat aplikasi dibuka ulang. Kalau tidak, membuka modul tes
+     * berikutnya akan langsung menampilkan layar hasil tes lama, bukan sesi baru.
+     */
+    private val finishedInProcess = mutableSetOf<String>()
+
+    fun markFinishedInProcess(category: String, mode: String) {
+        finishedInProcess.add(key(category, mode))
+    }
+
+    fun isFinishedInProcess(category: String, mode: String): Boolean =
+        key(category, mode) in finishedInProcess
+
+    fun clearFinishedInProcess(category: String, mode: String) {
+        finishedInProcess.remove(key(category, mode))
+    }
 }

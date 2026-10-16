@@ -191,7 +191,11 @@ fun VocabTestScreen(
     }
 
     // Popup lanjutkan/mulai ulang sesi + peringatan simpan/buang progres saat keluar tes.
-    val handleBack = rememberTestExitGuard(session = session, onExit = onBack)
+    val handleBack = rememberTestExitGuard(
+        session = session,
+        moduleLabel = if (submode == "VOCAB_FIND") "Kosakata — Find Word" else "Kosakata — Recognise Word",
+        onExit = onBack
+    )
 
     Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(

@@ -190,7 +190,11 @@ fun RecogniseKanjiTestScreen(
     }
 
     // Popup lanjutkan/mulai ulang sesi + peringatan simpan/buang progres saat keluar tes.
-    val handleBack = rememberTestExitGuard(session = session, onExit = onBack)
+    val handleBack = rememberTestExitGuard(
+        session = session,
+        moduleLabel = "Recognise Kanji — Arti & Bacaan",
+        onExit = onBack
+    )
 
     Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(

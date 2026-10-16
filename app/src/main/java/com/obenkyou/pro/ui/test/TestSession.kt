@@ -28,6 +28,8 @@ data class TestedItemResult(
     val wasCorrect: Boolean,
     val oldWeight: Int,
     val newWeight: Int,
+    val correctAnswer: String = "",
+    val selectedAnswer: String? = null,
     val timestamp: Long = System.currentTimeMillis()
 )
 
@@ -55,11 +57,18 @@ class TestSessionState(
     val isComplete: Boolean get() = indexState >= total
 
     init {
-        SessionStore.load(context, category, mode)?.let { s ->
-            indexState = s.index
-            scoreState = s.score
-            errorsState = s.errors
-            finishedState = s.finished
+        val saved = SessionStore.load(context, category, mode)
+        if (saved != null) {
+            // Sesi tuntas yang berasal dari proses lain adalah sisa sesi lama (aplikasi ditutup
+            // saat layar hasil terbuka). Dibuang supaya modul tes berikutnya mulai dari sesi baru.
+            if (saved.finished && !SessionStore.isFinishedInProcess(category, mode)) {
+                SessionStore.clear(context, category, mode)
+            } else {
+                indexState = saved.index
+                scoreState = saved.score
+                errorsState = saved.errors
+                finishedState = saved.finished
+            }
         }
     }
 
@@ -75,7 +84,9 @@ class TestSessionState(
         subtext: String = "",
         wasCorrect: Boolean,
         oldWeight: Int,
-        newWeight: Int
+        newWeight: Int,
+        correctAnswer: String = "",
+        selectedAnswer: String? = null
     ) {
         val existingIndex = testedItems.indexOfFirst { it.itemId == itemId }
         val item = TestedItemResult(
@@ -84,7 +95,9 @@ class TestSessionState(
             subtext = subtext,
             wasCorrect = wasCorrect,
             oldWeight = oldWeight,
-            newWeight = newWeight
+            newWeight = newWeight,
+            correctAnswer = correctAnswer,
+            selectedAnswer = selectedAnswer
         )
         if (existingIndex >= 0) {
             testedItems[existingIndex] = item
@@ -95,6 +108,7 @@ class TestSessionState(
 
     fun finish() {
         finishedState = true
+        SessionStore.markFinishedInProcess(category, mode)
         persist()
     }
 
@@ -104,6 +118,7 @@ class TestSessionState(
         errorsState = 0
         finishedState = false
         testedItems.clear()
+        SessionStore.clearFinishedInProcess(category, mode)
         persist()
     }
 
