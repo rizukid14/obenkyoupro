@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +39,7 @@ import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
  * menggabungkan estetika tipografi kaligrafi Jepang ala KanaDojo & Monkeytype
  * dengan kontrol fungsional klasik [ ◀ Belajar ] dan [ Tes ▶ ].
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BentoMenuCard(
     titleJa: String,
@@ -86,7 +89,11 @@ fun BentoMenuCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    // weight(1f): badge total item diukur lebih dulu dengan ukuran naturalnya,
+                    // lalu kolom judul mengambil sisa lebar dan teksnya membungkus ke bawah bila
+                    // perlu. Sebelumnya kolom judul tanpa weight bisa mendorong badge sampai
+                    // terjepit/terpotong pada layar sempit.
+                    Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = titleJa,
@@ -108,6 +115,8 @@ fun BentoMenuCard(
                             color = palette.textSecondary
                         )
                     }
+
+                    Spacer(modifier = Modifier.width(10.dp))
 
                     // Badge Kapsul Total Item
                     Box(
@@ -143,12 +152,19 @@ fun BentoMenuCard(
                     else -> palette.masteryUnseen
                 }
 
-                Row(
+                // Label penguasaan + legenda jumlah per warna.
+                // FlowRow dipakai supaya bila nomor legend-nya panjang (modul dengan ribuan
+                // item) atau layar sempit, legend turun ke baris berikutnya — bukan terjepit
+                // atau terpotong. Setiap item di-center terhadap barisnya agar dot sejajar.
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Box(
                             modifier = Modifier
                                 .size(8.dp)
@@ -164,37 +180,31 @@ fun BentoMenuCard(
                         )
                     }
 
-                    Spacer(modifier = Modifier.width(14.dp))
-
                     // Ringkasan Pembagian Warna: Hijau, Kuning, Oranye, Merah, Abu
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        listOf(
-                            masteryCounts.masteredCount to palette.masteryMastered,
-                            masteryCounts.goodCount to palette.masteryGood,
-                            masteryCounts.reviewCount to palette.masteryReview,
-                            masteryCounts.hardCount to palette.masteryHard,
-                            masteryCounts.unseenCount to palette.masteryUnseen
-                        ).forEach { (count, dotColor) ->
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(dotColor)
-                                )
-                                Text(
-                                    text = "$count",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = palette.textSecondary
-                                )
-                            }
+                    listOf(
+                        masteryCounts.masteredCount to palette.masteryMastered,
+                        masteryCounts.goodCount to palette.masteryGood,
+                        masteryCounts.reviewCount to palette.masteryReview,
+                        masteryCounts.hardCount to palette.masteryHard,
+                        masteryCounts.unseenCount to palette.masteryUnseen
+                    ).forEach { (count, dotColor) ->
+                        Row(
+                            modifier = Modifier.align(Alignment.CenterVertically),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(dotColor)
+                            )
+                            Text(
+                                text = "$count",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.textSecondary
+                            )
                         }
                     }
                 }
