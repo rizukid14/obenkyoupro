@@ -62,6 +62,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -147,7 +148,10 @@ fun RecogniseKanjiTestScreen(
     var floatingText by remember { mutableStateOf("") }
     var showAiSensei by remember { mutableStateOf(false) }
     var aiTargetItem by remember { mutableStateOf("") }
-    var overlayDetailChar by remember { mutableStateOf<String?>(null) }
+    // Rantai kanji di overlay: item terakhir = kanji yang sedang dilihat. Tombol back
+    // menelusuri rantai satu per satu dan hanya menutup overlay saat kembali ke awal.
+    val overlayChain = remember { mutableStateListOf<String>() }
+    val overlayDetailChar = overlayChain.lastOrNull()
     var fullTextDetail by remember { mutableStateOf<FullTextDetailData?>(null) }
 
     val optionLabels = listOf("A", "B", "C", "D")
@@ -240,7 +244,7 @@ fun RecogniseKanjiTestScreen(
                     BottomAnswerDrawer(
                         feedback = feedback,
                         allKanjiMap = kanjiMap,
-                        onOpenLearn = { overlayDetailChar = it },
+                        onOpenLearn = { overlayChain.clear(); overlayChain.add(it) },
                         onNextQuestion = {
                             if (session.isComplete) {
                                 session.finish()
@@ -607,13 +611,19 @@ fun RecogniseKanjiTestScreen(
             KanjiDetailScreen(
                 kanjiChar = char,
                 database = database,
-                onBack = { overlayDetailChar = null },
-                onNavigateKanji = { overlayDetailChar = it }
+                onBack = { overlayChain.clear() },
+                onNavigateKanji = { if (overlayChain.lastOrNull() != it) overlayChain.add(it) }
             )
         }
     }
 
-    BackHandler(enabled = overlayDetailChar != null) { overlayDetailChar = null }
+    BackHandler(enabled = overlayChain.isNotEmpty()) {
+        if (overlayChain.size > 1) {
+            overlayChain.removeAt(overlayChain.lastIndex)
+        } else {
+            overlayChain.clear()
+        }
+    }
 
     if (showAiSensei) {
         AiSenseiModal(

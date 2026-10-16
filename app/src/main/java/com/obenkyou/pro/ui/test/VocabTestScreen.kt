@@ -50,6 +50,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -150,7 +151,10 @@ fun VocabTestScreen(
     var showAiSensei by remember { mutableStateOf(false) }
     var aiTargetItem by remember { mutableStateOf("") }
     var overlayVocabId by remember { mutableStateOf<Int?>(null) }
-    var overlayKanjiChar by remember { mutableStateOf<String?>(null) }
+    // Rantai kanji di overlay: item terakhir = kanji yang sedang dilihat. Tombol back
+    // menelusuri rantai satu per satu dan hanya menutup overlay saat kembali ke awal.
+    val overlayKanjiChain = remember { mutableStateListOf<String>() }
+    val overlayKanjiChar = overlayKanjiChain.lastOrNull()
     var fullTextDetail by remember { mutableStateOf<FullTextDetailData?>(null) }
 
     val scrollState = rememberScrollState()
@@ -243,7 +247,7 @@ fun VocabTestScreen(
                                 if (v != null) overlayVocabId = v.id
                             }
                         },
-                        onOpenKanji = { overlayKanjiChar = it },
+                        onOpenKanji = { overlayKanjiChain.clear(); overlayKanjiChain.add(it) },
                         onNextQuestion = {
                             if (session.isComplete) {
                                 session.finish()
@@ -640,7 +644,7 @@ fun VocabTestScreen(
                 onBack = { overlayVocabId = null },
                 onNavigateKanji = {
                     overlayVocabId = null
-                    overlayKanjiChar = it
+                    overlayKanjiChain.clear(); overlayKanjiChain.add(it)
                 }
             )
         }
@@ -648,14 +652,20 @@ fun VocabTestScreen(
             KanjiDetailScreen(
                 kanjiChar = char,
                 database = database,
-                onBack = { overlayKanjiChar = null },
-                onNavigateKanji = { overlayKanjiChar = it }
+                onBack = { overlayKanjiChain.clear() },
+                onNavigateKanji = { if (overlayKanjiChain.lastOrNull() != it) overlayKanjiChain.add(it) }
             )
         }
     }
 
-    BackHandler(enabled = overlayVocabId != null || overlayKanjiChar != null) {
-        if (overlayKanjiChar != null) overlayKanjiChar = null else overlayVocabId = null
+    BackHandler(enabled = overlayVocabId != null || overlayKanjiChain.isNotEmpty()) {
+        if (overlayKanjiChain.size > 1) {
+            overlayKanjiChain.removeAt(overlayKanjiChain.lastIndex)
+        } else if (overlayKanjiChain.isNotEmpty()) {
+            overlayKanjiChain.clear()
+        } else {
+            overlayVocabId = null
+        }
     }
 
     if (showAiSensei) {
