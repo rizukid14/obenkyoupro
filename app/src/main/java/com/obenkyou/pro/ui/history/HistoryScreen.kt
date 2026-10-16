@@ -22,13 +22,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.WarningAmber
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,25 +31,26 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.obenkyou.pro.ObenkyouApp
 import com.obenkyou.pro.data.HistoryEntry
 import com.obenkyou.pro.data.HistoryStore
+import com.obenkyou.pro.ui.components.ConfirmActionDialog
 import com.obenkyou.pro.ui.components.bounceClick
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 import java.time.Instant
@@ -62,6 +58,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 /** Satu kelompok hari pada riwayat soal. */
 private data class DayGroup(val label: String, val entries: List<HistoryEntry>)
@@ -99,8 +96,9 @@ private fun formatTime(timestamp: Long): String =
  * Riwayat soal lintas sesi: kanji/kata yang pernah dijadikan soal, hasilnya, jam jawabnya,
  * serta jawaban benar (dan pilihan user bila salah). Dikelompokkan per hari.
  *
- * Menghapus riwayat di sini hanya membuang catatannya; bobot statistik & warna penguasaan
- * (Room `user_stats`) tidak tersentuh.
+ * Baris riwayat tidak dihapus begitu saja: ada aksi "Reset item ini" yang sekaligus
+ * menghapus progres penguasaan item tersebut, supaya riwayat dan progres tidak saling
+ * bertentangan. Reset massal (per modul / semua) ada di layar Pengaturan.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -110,8 +108,9 @@ fun HistoryScreen(
 ) {
     val context = LocalContext.current
     val palette = LocalObenkyouPalette.current
+    val scope = rememberCoroutineScope()
     var entries by remember { mutableStateOf(HistoryStore.getAll(context)) }
-    var showClearDialog by remember { mutableStateOf(false) }
+    var pendingReset by remember { mutableStateOf<HistoryEntry?>(null) }
 
     val dayGroups = remember(entries) { groupByDay(entries) }
 
@@ -133,17 +132,6 @@ fun HistoryScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = palette.textPrimary)
-                    }
-                },
-                actions = {
-                    if (entries.isNotEmpty()) {
-                        IconButton(onClick = { showClearDialog = true }) {
-                            Icon(
-                                imageVector = Icons.Filled.DeleteSweep,
-                                contentDescription = "Hapus semua riwayat",
-                                tint = palette.primary
-                            )
-                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.background)
@@ -188,7 +176,7 @@ fun HistoryScreen(
                         HistoryRow(
                             entry = entry,
                             onClick = { onOpenItem(entry) },
-                            onDelete = { entries = HistoryStore.remove(context, entry) }
+                            onReset = { pendingReset = entry }
                         )
                     }
                 }
@@ -196,15 +184,20 @@ fun HistoryScreen(
         }
     }
 
-    if (showClearDialog) {
-        ClearHistoryDialog(
-            count = entries.size,
+    pendingReset?.let { entry ->
+        ConfirmActionDialog(
+            title = "Reset item ini?",
+            message = "Progres penguasaan dan seluruh entri riwayat untuk '${entry.displayName}' akan dihapus, " +
+                "sehingga item kembali ke status Belum Diuji. Reset massal (per modul atau semua modul) ada di Pengaturan.",
+            confirmLabel = "Reset",
             onConfirm = {
-                HistoryStore.clear(context)
-                entries = emptyList()
-                showClearDialog = false
+                pendingReset = null
+                scope.launch {
+                    ObenkyouApp.instance.database.resetItemMastery(entry.category, entry.itemId)
+                    entries = HistoryStore.removeItems(context, entry.category, entry.itemId)
+                }
             },
-            onCancel = { showClearDialog = false }
+            onDismiss = { pendingReset = null }
         )
     }
 }
@@ -231,8 +224,8 @@ private fun HistoryCaption() {
         )
         Spacer(modifier = Modifier.width(6.dp))
         Text(
-            text = "Catatan soal yang sudah kamu jawab, dikelompokkan per hari. Ketuk untuk membuka materinya. " +
-                "Menghapus riwayat tidak menghapus progres penguasaan (bobot & warna dot).",
+            text = "Catatan soal yang sudah kamu jawab, dikelompokkan per hari. Ketuk barisnya untuk membuka " +
+                "materinya, atau ikon reset untuk mengulang item itu dari nol. Reset massal ada di Pengaturan.",
             fontSize = 11.sp,
             lineHeight = 15.sp,
             color = palette.textSecondary
@@ -271,7 +264,7 @@ private fun DayHeader(group: DayGroup) {
 private fun HistoryRow(
     entry: HistoryEntry,
     onClick: () -> Unit,
-    onDelete: () -> Unit
+    onReset: () -> Unit
 ) {
     val palette = LocalObenkyouPalette.current
     val accent = if (entry.correct) palette.masteryMastered else palette.masteryHard
@@ -354,92 +347,16 @@ private fun HistoryRow(
             }
 
             IconButton(
-                onClick = onDelete,
+                onClick = onReset,
                 modifier = Modifier.size(34.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Filled.Delete,
-                    contentDescription = "Hapus entri ini",
+                    imageVector = Icons.Filled.RestartAlt,
+                    contentDescription = "Reset item ini",
                     tint = palette.textSecondary,
                     modifier = Modifier.size(16.dp)
                 )
             }
         }
     }
-}
-
-/** Konfirmasi sebelum menghapus seluruh riwayat — sebelumnya satu ketuk langsung menghapus semua. */
-@Composable
-private fun ClearHistoryDialog(
-    count: Int,
-    onConfirm: () -> Unit,
-    onCancel: () -> Unit
-) {
-    val palette = LocalObenkyouPalette.current
-
-    AlertDialog(
-        onDismissRequest = onCancel,
-        containerColor = palette.surface,
-        shape = RoundedCornerShape(20.dp),
-        icon = {
-            Icon(
-                imageVector = Icons.Filled.WarningAmber,
-                contentDescription = null,
-                tint = palette.masteryReview
-            )
-        },
-        title = {
-            Text(
-                text = "Hapus Semua Riwayat?",
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
-                color = palette.textPrimary
-            )
-        },
-        text = {
-            Column {
-                Text(
-                    text = "$count entri riwayat soal akan dihapus dan tidak bisa dikembalikan.",
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                    color = palette.textSecondary
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Progres penguasaan, XP, dan streak harian tetap aman — hanya catatan riwayatnya yang hilang.",
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    color = palette.textSecondary
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = palette.danger,
-                    contentColor = Color.White
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.DeleteSweep,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Hapus Semua", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onCancel) {
-                Text(
-                    text = "Batal",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    color = palette.textSecondary
-                )
-            }
-        }
-    )
 }

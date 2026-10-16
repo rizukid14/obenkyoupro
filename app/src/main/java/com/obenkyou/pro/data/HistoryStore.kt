@@ -50,27 +50,6 @@ object HistoryStore {
     }
 
     /**
-     * Hapus satu entri riwayat. Entri dicocokkan lewat (itemId, category, timestamp) karena
-     * kombinasi itulah yang unik: satu item hanya tercatat sekali per sesi, dan waktu jawabnya
-     * berbeda tiap soal.
-     *
-     * @return daftar riwayat terbaru setelah penghapusan, supaya pemanggil tidak perlu membacanya ulang.
-     */
-    fun remove(context: Context, entry: HistoryEntry): List<HistoryEntry> {
-        val remaining = getAll(context).toMutableList()
-        val index = remaining.indexOfFirst {
-            it.itemId == entry.itemId &&
-                it.category == entry.category &&
-                it.timestamp == entry.timestamp
-        }
-        if (index < 0) return remaining
-
-        remaining.removeAt(index)
-        prefs(context).edit().putString(KEY, gson.toJson(remaining)).apply()
-        return remaining
-    }
-
-    /**
      * Buang SEMUA entri riwayat satu item. Dipakai ketika progres item tersebut direset:
      * kalau entri lama dibiarkan, `ObenkyouApp` akan memulihkan kembali progres itu dari
      * riwayat setiap kali `user_stats` kosong.
