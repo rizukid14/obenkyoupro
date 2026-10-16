@@ -24,7 +24,10 @@ import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.PriorityHigh
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -52,10 +55,104 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import com.obenkyou.pro.domain.engine.GeminiSenseiService
 import com.obenkyou.pro.ui.theme.AiPurple
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 import kotlinx.coroutines.launch
+
+private data class QuickQuestionItem(
+    val label: String,
+    val prompt: String,
+    val icon: ImageVector,
+    val iconTint: Color
+)
+
+private val NUANCE_QUESTION = QuickQuestionItem(
+    "Nuansa Penggunaan", "Dipakai di nuansa apa?", Icons.Filled.AutoAwesome, Color(0xFFAB47BC)
+)
+private val MNEMONIC_QUESTION = QuickQuestionItem(
+    "Trik Mnemonic", "Cara gampang menghafal (Mnemonic)?", Icons.Filled.Lightbulb, Color(0xFFFFB300)
+)
+private val SIMILAR_QUESTION = QuickQuestionItem(
+    "Beda yang Mirip", "Apa perbedaan dengan kata/kanji yang mirip?", Icons.AutoMirrored.Filled.CompareArrows, Color(0xFF00ACC1)
+)
+private val CONVERSATION_QUESTION = QuickQuestionItem(
+    "Contoh Percakapan", "Contoh percakapan alami sehari-hari", Icons.AutoMirrored.Filled.Chat, Color(0xFF4CAF50)
+)
+
+/**
+ * Pertanyaan cepat sesuai konteks yang sedang dibuka user.
+ *
+ * Setiap prompt sengaja dipilih agar tetap memicu cabang yang tepat pada template jawaban
+ * offline di [GeminiSenseiService] (nuansa, mnemonic, mirip, contoh, bacaan, salah), sehingga
+ * kualitas jawaban tetap terjaga walau AI sedang offline.
+ */
+private fun quickQuestionsFor(contextType: String): List<QuickQuestionItem> = when (contextType) {
+    // Konteks pembahasan jawaban salah: pertanyaan yang paling sering muncul adalah alasannya.
+    "TEST_ERROR" -> listOf(
+        QuickQuestionItem(
+            "Kenapa Jawabanku Salah?", "Kenapa jawabanku salah?", Icons.Filled.PriorityHigh, Color(0xFFE53935)
+        ),
+        SIMILAR_QUESTION,
+        MNEMONIC_QUESTION,
+        CONVERSATION_QUESTION
+    )
+
+    // Konteks kanji: kanji tunggal jarang dipakai berdiri sendiri, jadi pertanyaan nuansa
+    // percakapan kurang relevan. Yang paling sering ditanya adalah bacaan On vs Kun.
+    "KANJI" -> listOf(
+        QuickQuestionItem(
+            "Kapan Baca On/Kun?", "Kapan kanji ini dibaca On dan kapan dibaca Kun?", Icons.Filled.Translate, Color(0xFF00ACC1)
+        ),
+        MNEMONIC_QUESTION,
+        SIMILAR_QUESTION,
+        QuickQuestionItem(
+            "Arti & Makna", "Apa makna dan penggunaan kanji ini?", Icons.Filled.AutoAwesome, Color(0xFFAB47BC)
+        )
+    )
+
+    // Konteks kosakata: kata memang dipakai di kalimat, jadi nuansa & contoh percakapan relevan.
+    "VOCAB" -> listOf(
+        NUANCE_QUESTION,
+        CONVERSATION_QUESTION,
+        SIMILAR_QUESTION,
+        MNEMONIC_QUESTION
+    )
+
+    "PARTICLE" -> listOf(
+        QuickQuestionItem(
+            "Fungsi Partikel", "Apa fungsi dan nuansa partikel ini?", Icons.Filled.AutoAwesome, Color(0xFFAB47BC)
+        ),
+        QuickQuestionItem(
+            "Beda Partikel Mirip", "Apa bedanya dengan partikel lain yang mirip?", Icons.AutoMirrored.Filled.CompareArrows, Color(0xFF00ACC1)
+        ),
+        QuickQuestionItem(
+            "Contoh Kalimat", "Contoh kalimat yang memakai partikel ini", Icons.AutoMirrored.Filled.Chat, Color(0xFF4CAF50)
+        ),
+        QuickQuestionItem(
+            "Cara Menghafal", "Cara gampang menghafal fungsi partikel ini?", Icons.Filled.Lightbulb, Color(0xFFFFB300)
+        )
+    )
+
+    else -> listOf(NUANCE_QUESTION, MNEMONIC_QUESTION, SIMILAR_QUESTION, CONVERSATION_QUESTION)
+}
+
+/**
+ * Placeholder kolom pertanyaan bebas.
+ *
+ * Kolomnya single line dan sempit (dibagi dengan tombol kirim), jadi placeholder harus pendek
+ * namun memberi tahu hal apa yang bisa ditanyakan — bukan sekadar mengulang fungsi kolom.
+ */
+private fun inputPlaceholderFor(contextType: String): String = when (contextType) {
+    "TEST_ERROR" -> "Tanya kenapa jawabanmu salah..."
+    "KANJI" -> "Tanya bacaan On/Kun atau artinya..."
+    "VOCAB" -> "Tanya nuansa & contoh kalimatnya..."
+    "PARTICLE" -> "Tanya fungsi & bedanya partikelnya..."
+    else -> "Tanya apa saja soal ini..."
+}
 
 /**
  * Parsing teks dari Kyoben-sensei menjadi [AnnotatedString] yang rapi di layar HP.
@@ -123,45 +220,40 @@ fun AiSenseiModal(
     val palette = LocalObenkyouPalette.current
     var promptInput by remember { mutableStateOf("") }
     var answerText by remember { mutableStateOf("") }
+    var answerIsOffline by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    data class QuickQuestionItem(
-        val label: String,
-        val prompt: String,
-        val icon: ImageVector,
-        val iconTint: Color
-    )
-
-    val quickQuestions = listOf(
-        QuickQuestionItem("Nuansa Penggunaan", "Dipakai di nuansa apa?", Icons.Filled.AutoAwesome, Color(0xFFAB47BC)),
-        QuickQuestionItem("Trik Mnemonic", "Cara gampang menghafal (Mnemonic)?", Icons.Filled.Lightbulb, Color(0xFFFFB300)),
-        QuickQuestionItem("Beda yang Mirip", "Apa perbedaan dengan kata/kanji yang mirip?", Icons.AutoMirrored.Filled.CompareArrows, Color(0xFF00ACC1)),
-        QuickQuestionItem("Contoh Percakapan", "Contoh percakapan alami sehari-hari", Icons.AutoMirrored.Filled.Chat, Color(0xFF4CAF50))
-    )
+    val quickQuestions = remember(contextType) { quickQuestionsFor(contextType) }
+    val inputPlaceholder = remember(contextType) { inputPlaceholderFor(contextType) }
 
     fun sendQuestion(query: String) {
         if (query.isBlank() || isLoading) return
         isLoading = true
         answerText = ""
+        answerIsOffline = false
         scope.launch {
-            val result = GeminiSenseiService.askSensei(contextItem, query, contextType)
-            answerText = result
+            val reply = GeminiSenseiService.askSensei(contextItem, query, contextType)
+            answerText = reply.text
+            answerIsOffline = reply.fromOfflineTemplate
             isLoading = false
         }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = palette.surface,
-        confirmButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.heightIn(min = 44.dp)
-            ) {
-                Text("Tutup", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = palette.primary)
-            }
-        },
+    CompositionLocalProvider(
+        LocalTextStyle provides MaterialTheme.typography.bodyMedium
+    ) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            containerColor = palette.surface,
+            confirmButton = {
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.heightIn(min = 44.dp)
+                ) {
+                    Text("Tutup", style = MaterialTheme.typography.labelLarge, color = palette.primary)
+                }
+            },
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -183,14 +275,13 @@ fun AiSenseiModal(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = "Tanya Kyoben-sensei",
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMedium,
                             color = palette.textPrimary
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "AI",
-                            fontSize = 10.sp,
+                            style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Black,
                             color = Color.White,
                             modifier = Modifier
@@ -209,7 +300,7 @@ fun AiSenseiModal(
                     }
                     Text(
                         text = "Tentang: $contextItem • $subtitleText",
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         color = palette.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -265,9 +356,8 @@ fun AiSenseiModal(
                                     )
                                     Text(
                                         text = item.label,
-                                        fontSize = 11.5.sp,
+                                        style = MaterialTheme.typography.labelMedium,
                                         color = palette.textPrimary,
-                                        fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -306,9 +396,8 @@ fun AiSenseiModal(
                                     )
                                     Text(
                                         text = item.label,
-                                        fontSize = 11.5.sp,
+                                        style = MaterialTheme.typography.labelMedium,
                                         color = palette.textPrimary,
-                                        fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -328,7 +417,7 @@ fun AiSenseiModal(
                     OutlinedTextField(
                         value = promptInput,
                         onValueChange = { promptInput = it },
-                        placeholder = { Text("Ketik pertanyaanmu...", fontSize = 12.sp, color = palette.textSecondary) },
+                        placeholder = { Text(inputPlaceholder, fontSize = 12.sp, color = palette.textSecondary) },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp),
                         singleLine = true,
@@ -376,16 +465,39 @@ fun AiSenseiModal(
                             .border(1.dp, AiPurple.copy(alpha = 0.30f), RoundedCornerShape(12.dp))
                             .padding(14.dp)
                     ) {
-                        val parsed = parseKyobenAnswer(answerText, palette.textPrimary)
-                        Text(
-                            text = parsed,
-                            fontSize = 13.sp,
-                            color = palette.textPrimary,
-                            lineHeight = 20.sp
-                        )
+                        Column {
+                            // Tandai jawaban template offline supaya user tidak mengira ini jawaban AI.
+                            if (answerIsOffline) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Default.CloudOff,
+                                        contentDescription = null,
+                                        tint = palette.masteryReview,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "Mode offline • jawaban template, bukan AI",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = palette.masteryReview
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(8.dp))
+                            }
+
+                            val parsed = parseKyobenAnswer(answerText, palette.textPrimary)
+                            Text(
+                                text = parsed,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = palette.textPrimary,
+                                lineHeight = 22.sp
+                            )
+                        }
                     }
                 }
             }
         }
     )
+    }
 }

@@ -11,6 +11,18 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.TimeUnit
 
+/**
+ * Jawaban Kyoben-sensei beserta sumbernya.
+ *
+ * [fromOfflineTemplate] menandai jawaban yang dihasilkan template bawaan (AI nonaktif,
+ * offline, atau kedua jalur AI gagal). UI memakai bendera ini untuk memberi tahu pengguna
+ * bahwa yang mereka baca bukan jawaban AI, tapi ringkasan template.
+ */
+data class SenseiReply(
+    val text: String,
+    val fromOfflineTemplate: Boolean
+)
+
 object GeminiSenseiService {
 
     private val client = OkHttpClient.Builder()
@@ -57,7 +69,7 @@ object GeminiSenseiService {
         contextItem: String,
         questionPrompt: String,
         contextType: String = "KANJI"
-    ): String = withContext(Dispatchers.IO) {
+    ): SenseiReply = withContext(Dispatchers.IO) {
         val promptPayload = """
             Kamu adalah Kyoben-sensei (nama dari kata 'benkyo' yang dibalik), guru Bahasa Jepang resmi yang cerdas, ramah, dan to the point di aplikasi Obenkyou Pro.
             
@@ -96,7 +108,10 @@ object GeminiSenseiService {
                 val response = generativeModel.generateContent(promptPayload)
                 val text = response.text
                 if (!text.isNullOrBlank()) {
-                    return@withContext sanitizeKyobenReply(text)
+                    return@withContext SenseiReply(
+                        text = sanitizeKyobenReply(text),
+                        fromOfflineTemplate = false
+                    )
                 }
             } catch (_: Exception) {
                 // Jika SDK terkendala, lanjut ke fallback HTTP REST
@@ -143,7 +158,10 @@ object GeminiSenseiService {
                         if (parts != null && parts.size() > 0) {
                             val reply = parts.get(0).asJsonObject.get("text")?.asString
                             if (!reply.isNullOrBlank()) {
-                                return@withContext sanitizeKyobenReply(reply)
+                                return@withContext SenseiReply(
+                                    text = sanitizeKyobenReply(reply),
+                                    fromOfflineTemplate = false
+                                )
                             }
                         }
                     }
@@ -153,7 +171,11 @@ object GeminiSenseiService {
             }
         }
 
-        return@withContext generateOfflineSenseiInsight(contextItem, questionPrompt, contextType)
+        // AI nonaktif, offline, atau kedua jalur AI gagal: pakai template bawaan.
+        return@withContext SenseiReply(
+            text = generateOfflineSenseiInsight(contextItem, questionPrompt, contextType),
+            fromOfflineTemplate = true
+        )
     }
 
     /**
@@ -295,7 +317,31 @@ object GeminiSenseiService {
                 """.trimIndent()
             }
 
-            // Kasus 5: Pembahasan Kesalahan Tes / Kuis
+            // Kasus 5: Bacaan Onyomi vs Kunyomi (pertanyaan paling sering di halaman kanji)
+            lowerPrompt.contains("onyomi") || lowerPrompt.contains("kunyomi") ||
+                lowerPrompt.contains("dibaca") || lowerPrompt.contains("bacaan") -> {
+                """
+                Terima kasih telah bertanya ke Kyoben-sensei!
+
+                Aturan bacaan untuk '$item':
+
+                • Onyomi (Bacaan Tionghoa):
+                  Dipakai ketika '$item' menjadi bagian dari kata majemuk (Jukugo), yaitu kata yang tersusun dari dua kanji atau lebih.
+
+                • Kunyomi (Bacaan Jepang Asli):
+                  Dipakai ketika '$item' berdiri sendiri, atau diikuti okurigana (kana berekor seperti pada kata kerja dan kata sifat).
+
+                • Cara Cepat Memastikan:
+                  Lihat daftar Kombinasi Kata di halaman Detail Kanji. Bila '$item' muncul sebagai bagian dari sebuah kata majemuk, bacaan yang dipakai hampir selalu Onyomi.
+
+                • Tips Praktis:
+                  Hafalkan pasangan kata majemuknya, bukan karakter tunggalnya, agar kebiasaan membaca langsung terbentuk.
+
+                Tetap semangat belajarnya, がんばってください！
+                """.trimIndent()
+            }
+
+            // Kasus 6: Pembahasan Kesalahan Tes / Kuis
             type == "TEST_ERROR" || lowerPrompt.contains("salah") || lowerPrompt.contains("kuis") -> {
                 """
                 Terima kasih telah bertanya ke Kyoben-sensei!
