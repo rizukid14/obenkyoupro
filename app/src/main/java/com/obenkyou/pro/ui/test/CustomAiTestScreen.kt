@@ -162,7 +162,7 @@ fun CustomAiTestScreen(
             questionType == AiQuestionType.STORY.code ->
                 "Kyoben AI sedang merancang cerita tema '$safeTopic'..."
             else ->
-                "Kyoben AI sedang meracik $targetCount soal $questionType ($jlptLevel) dari item terlemahmu..."
+                "Kyoben AI sedang meracik $targetCount soal $questionType ($jlptLevel) segar & bervariasi..."
         }
 
         scope.launch {

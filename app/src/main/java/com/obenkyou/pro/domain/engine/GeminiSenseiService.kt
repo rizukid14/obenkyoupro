@@ -549,10 +549,9 @@ ATURAN KONTEN:
         val levelStr = jlptLevel.ifBlank { "N5" }
         return """
 
-            ITEM PRIORITAS (materi yang perlu dilatih):
+            SAMPEL MATERI SEBAGAI CONTOH INSPIRASI:
             ${focusItems.joinToString(", ")}
-            Gunakan beberapa item di atas sebagai inspirasi materi soal bila relevan. Tingkat
-            kesulitan kalimat dan kosakatanya WAJIB setara JLPT $levelStr.
+            Gunakan materi di atas atau materi setara JLPT $levelStr lainnya secara bebas, acak, dan bervariasi.
         """.trimEnd()
     }
 
@@ -568,7 +567,8 @@ ATURAN KONTEN:
 
         val basePrompt = when (questionType) {
             "KANJI" -> """
-                Buatkan $count soal kuis Kanji tingkat JLPT $levelStr.
+                Buatkan $count soal kuis Kanji tingkat JLPT $levelStr yang beragam dan acak.
+                PENTING: Pilih kanji secara bervariasi dari berbagai kelompok tema (alam, waktu, orang, aktivitas, dll). Jangan berurutan alfabetis atau monoton.
                 Variasikan antara:
                 - Menanyakan arti kanji dalam bahasa Indonesia (prompt: karakter kanji contoh '食べる' atau '学校', subPrompt: 'Pilih arti bahasa Indonesia yang tepat:', options: 4 arti dalam bahasa Indonesia).
                 - Menanyakan cara baca kana/hiragana yang tepat (prompt: karakter kanji contoh '山' atau '先生', subPrompt: 'Pilih cara baca (hiragana) yang tepat:', options: 4 bacaan hiragana).
@@ -576,7 +576,8 @@ ATURAN KONTEN:
             """.trimIndent()
 
             "VOCAB" -> """
-                Buatkan $count soal kuis Kosakata (Vocab) tingkat JLPT $levelStr.
+                Buatkan $count soal kuis Kosakata (Vocab) tingkat JLPT $levelStr yang variatif, segar, dan acak.
+                PENTING: Jangan membuat soal yang berurutan secara alfabetis (seperti au, ao, aoi, aka). Pilih kosakata dari berbagai huruf awalan dan kelompok kata yang berbeda (kata kerja, kata benda, kata sifat).
                 - prompt: Kosakata bahasa Jepang (dalam Kanji/Kana).
                 - subPrompt: Cara baca dalam hiragana/romaji dan instruksi 'Pilih arti kosakata yang tepat:'
                 - options: 4 pilihan arti bahasa Indonesia yang berbeda dan mendidik.

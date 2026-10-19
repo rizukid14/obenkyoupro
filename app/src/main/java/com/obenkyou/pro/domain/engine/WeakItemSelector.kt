@@ -31,13 +31,12 @@ object WeakItemSelector {
             }
             val stats = database.userStatDao().getStatsByCategory("VOCAB").first()
                 .associateBy({ it.itemId }, { it.statisticalWeight })
-            val poolSize = (limit * 3).coerceAtLeast(35)
-            vocab
-                .filter { it.getKanjiList().isNotEmpty() }
-                .sortedByDescending { stats[AppDatabase.statKey("VOCAB", it.word)] ?: StatisticalWeightEngine.INITIAL_WEIGHT }
-                .take(poolSize)
-                .shuffled()
+            val kanjiVocab = vocab.filter { it.getKanjiList().isNotEmpty() }.ifEmpty { vocab }
+            val weak = kanjiVocab.filter { (stats[AppDatabase.statKey("VOCAB", it.word)] ?: StatisticalWeightEngine.INITIAL_WEIGHT) > StatisticalWeightEngine.INITIAL_WEIGHT }.shuffled()
+            val remaining = (kanjiVocab - weak.toSet()).shuffled()
+            (weak + remaining)
                 .take(limit)
+                .shuffled()
                 .map { "${it.word} (${it.readingKana})" }
         }
 
@@ -49,12 +48,11 @@ object WeakItemSelector {
             }
             val stats = database.userStatDao().getStatsByCategory("KANJI").first()
                 .associateBy({ it.itemId }, { it.statisticalWeight })
-            val poolSize = (limit * 3).coerceAtLeast(35)
-            kanji
-                .sortedByDescending { stats[AppDatabase.statKey("KANJI", it.kanji)] ?: StatisticalWeightEngine.INITIAL_WEIGHT }
-                .take(poolSize)
-                .shuffled()
+            val weak = kanji.filter { (stats[AppDatabase.statKey("KANJI", it.kanji)] ?: StatisticalWeightEngine.INITIAL_WEIGHT) > StatisticalWeightEngine.INITIAL_WEIGHT }.shuffled()
+            val remaining = (kanji - weak.toSet()).shuffled()
+            (weak + remaining)
                 .take(limit)
+                .shuffled()
                 .map { "${it.kanji} (${it.meaningId.ifBlank { it.meaningEn }})" }
         }
 
@@ -66,12 +64,11 @@ object WeakItemSelector {
             }
             val stats = database.userStatDao().getStatsByCategory("GRAMMAR").first()
                 .associateBy({ it.itemId }, { it.statisticalWeight })
-            val poolSize = (limit * 3).coerceAtLeast(30)
-            grammar
-                .sortedByDescending { stats[AppDatabase.statKey("GRAMMAR", it.id)] ?: StatisticalWeightEngine.INITIAL_WEIGHT }
-                .take(poolSize)
-                .shuffled()
+            val weak = grammar.filter { (stats[AppDatabase.statKey("GRAMMAR", it.id)] ?: StatisticalWeightEngine.INITIAL_WEIGHT) > StatisticalWeightEngine.INITIAL_WEIGHT }.shuffled()
+            val remaining = (grammar - weak.toSet()).shuffled()
+            (weak + remaining)
                 .take(limit)
+                .shuffled()
                 .map { it.title }
         }
 
@@ -84,12 +81,11 @@ object WeakItemSelector {
             }
             val stats = database.userStatDao().getStatsByCategory("PARTICLE").first()
                 .associateBy({ it.itemId }, { it.statisticalWeight })
-            val poolSize = (limit * 2).coerceAtLeast(20)
-            particles
-                .sortedByDescending { stats[AppDatabase.statKey("PARTICLE", it.particle)] ?: StatisticalWeightEngine.INITIAL_WEIGHT }
-                .take(poolSize)
-                .shuffled()
+            val weak = particles.filter { (stats[AppDatabase.statKey("PARTICLE", it.particle)] ?: StatisticalWeightEngine.INITIAL_WEIGHT) > StatisticalWeightEngine.INITIAL_WEIGHT }.shuffled()
+            val remaining = (particles - weak.toSet()).shuffled()
+            (weak + remaining)
                 .take(limit)
+                .shuffled()
                 .map { it.particle }
         }
 
