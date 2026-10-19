@@ -77,6 +77,8 @@ import com.obenkyou.pro.data.AppPreferences
 import com.obenkyou.pro.data.HistoryStore
 import com.obenkyou.pro.data.entity.KanjiEntity
 import com.obenkyou.pro.data.entity.VocabEntity
+import com.obenkyou.pro.domain.engine.classification
+import androidx.compose.material3.Surface
 import com.obenkyou.pro.ui.components.AiSenseiModal
 import com.obenkyou.pro.ui.components.ConfirmActionDialog
 import com.obenkyou.pro.ui.components.FloatingNavArrow
@@ -195,12 +197,38 @@ fun VocabDetailScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = item.word,
-                            fontSize = 36.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = palette.primary
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = palette.surfaceVariant,
+                                border = BorderStroke(1.dp, palette.outline)
+                            ) {
+                                Text(
+                                    text = "JLPT N${item.jlptLevel}",
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.textSecondary
+                                )
+                            }
+                            val pos = item.classification
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = pos.getBackgroundColor(palette.isDark),
+                                border = BorderStroke(1.dp, pos.getColor(palette.isDark).copy(alpha = 0.35f))
+                            ) {
+                                Text(
+                                    text = "${pos.code} • ${pos.indonesianName}",
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = pos.getColor(palette.isDark)
+                                )
+                            }
+                        }
                         IconButton(onClick = {
                             soundManager.playCardTap()
                             tts?.speak(item.word, TextToSpeech.QUEUE_FLUSH, null, "vocab_tts")
@@ -209,10 +237,18 @@ fun VocabDetailScreen(
                                 imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                                 contentDescription = "Suara",
                                 tint = palette.primary,
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(28.dp)
                             )
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = item.word,
+                        fontSize = 36.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = palette.primary
+                    )
 
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(

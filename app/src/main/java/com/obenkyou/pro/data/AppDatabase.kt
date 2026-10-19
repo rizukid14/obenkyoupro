@@ -291,7 +291,41 @@ data class StatUpdateResult(
                     grammarDao().insertGrammar(grammarList)
                 }
 
-                Log.d("ObenkyouPro", "Catalog sync success: ${particleList.size} particles, ${grammarList.size} grammar loaded into Room")
+                // 3. Sync Vocabulary fixes (69 entries yang diperbaiki arti & strukturnya)
+                val vocabFixList = mutableListOf<VocabEntity>()
+                val vocabFixIds = listOf(
+                    1016, 1281, 1647, 3092, 3465, 3486, 3535, 3542, 3543, 3544, 3546, 3629, 3630, 3631, 3634,
+                    3640, 3644, 3661, 3674, 3676, 3681, 3748, 4018, 4191, 4218, 4295, 4331, 4336, 4364, 4402,
+                    4419, 4423, 4429, 4432, 4513, 4552, 4700, 4724, 4770, 4852, 4976, 5154, 5158, 5231, 5420,
+                    5482, 5982, 5983, 6142, 6150, 6231, 6234, 6276, 6412, 6413, 6414, 6415, 6437, 6495, 6549,
+                    6567, 6582, 6584, 6711, 6934, 6937, 6983, 7774, 8106
+                )
+                val idInClause = vocabFixIds.joinToString(",")
+                val vocabCursor = seedDb.rawQuery(
+                    "SELECT id, word, readingKana, readingRomaji, meaningId, meaningEn, jlptLevel, kanjiComponents FROM vocabulary WHERE id IN ($idInClause)",
+                    null
+                )
+                vocabCursor.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        vocabFixList.add(
+                            VocabEntity(
+                                id = cursor.getInt(0),
+                                word = cursor.getString(1) ?: "",
+                                readingKana = cursor.getString(2) ?: "",
+                                readingRomaji = cursor.getString(3) ?: "",
+                                meaningId = cursor.getString(4) ?: "",
+                                meaningEn = cursor.getString(5) ?: "",
+                                jlptLevel = cursor.getInt(6),
+                                kanjiComponents = cursor.getString(7) ?: ""
+                            )
+                        )
+                    }
+                }
+                if (vocabFixList.isNotEmpty()) {
+                    vocabDao().insertVocabList(vocabFixList)
+                }
+
+                Log.d("ObenkyouPro", "Catalog sync success: ${particleList.size} particles, ${grammarList.size} grammar, ${vocabFixList.size} vocab fixes loaded into Room")
             } finally {
                 seedDb.close()
             }

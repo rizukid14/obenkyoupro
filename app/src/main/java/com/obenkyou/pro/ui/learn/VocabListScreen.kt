@@ -45,6 +45,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import com.obenkyou.pro.domain.engine.MasteryColorMapper
+import com.obenkyou.pro.domain.engine.VocabPosType
+import com.obenkyou.pro.domain.engine.classification
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -90,9 +92,10 @@ fun VocabListScreen(
     var selectedJlpt by remember { mutableIntStateOf(ModuleFilterStore.getVocabJlpt(context)) }
     var searchQuery by remember { mutableStateOf(ModuleFilterStore.getVocabSearch(context)) }
     var selectedMastery by remember { mutableStateOf(ModuleFilterStore.getVocabMastery(context)) }
+    var selectedPos by remember { mutableStateOf<VocabPosType?>(null) }
     var showFilters by remember { mutableStateOf(false) }
 
-    val hasActiveFilter = selectedJlpt != 0 || searchQuery.isNotBlank() || selectedMastery != "ALL"
+    val hasActiveFilter = selectedJlpt != 0 || searchQuery.isNotBlank() || selectedMastery != "ALL" || selectedPos != null
 
     fun updateJlpt(level: Int) {
         selectedJlpt = level
@@ -114,6 +117,7 @@ fun VocabListScreen(
         updateJlpt(0)
         updateSearch("")
         updateMastery("ALL")
+        selectedPos = null
         ModuleFilterStore.resetVocabFilters(context)
     }
 
@@ -125,15 +129,19 @@ fun VocabListScreen(
         MasteryColorMapper.calculateItemDistribution(currentPoolKeys, statsMap)
     }
 
-    val filteredVocab = remember(vocabList, selectedJlpt, searchQuery, selectedMastery, statsEntityMap) {
+    val filteredVocab = remember(vocabList, selectedJlpt, searchQuery, selectedMastery, selectedPos, statsEntityMap) {
+        val q = searchQuery.trim()
         val filtered = vocabList.filter { item ->
             val matchJlpt = selectedJlpt == 0 || item.jlptLevel == selectedJlpt
-            val matchSearch = searchQuery.isBlank() ||
-                    item.word.contains(searchQuery) ||
-                    item.readingKana.contains(searchQuery) ||
-                    item.readingRomaji.contains(searchQuery, ignoreCase = true) ||
-                    item.meaningId.contains(searchQuery, ignoreCase = true) ||
-                    item.meaningEn.contains(searchQuery, ignoreCase = true)
+            val matchPos = selectedPos == null || item.classification == selectedPos
+            val matchSearch = q.isBlank() ||
+                    item.word.contains(q) ||
+                    item.readingKana.contains(q) ||
+                    item.readingRomaji.contains(q, ignoreCase = true) ||
+                    item.meaningId.contains(q, ignoreCase = true) ||
+                    item.meaningEn.contains(q, ignoreCase = true) ||
+                    item.classification.code.equals(q, ignoreCase = true) ||
+                    item.classification.indonesianName.contains(q, ignoreCase = true)
 
             val stat = statsEntityMap[AppDatabase.statKey("VOCAB", item.word)]
             val weight = stat?.statisticalWeight ?: 100
@@ -148,7 +156,7 @@ fun VocabListScreen(
                 else -> true
             }
 
-            matchJlpt && matchSearch && matchMastery
+            matchJlpt && matchSearch && matchMastery && matchPos
         }
 
         if (selectedMastery == "RECENT") {
@@ -251,7 +259,8 @@ fun VocabListScreen(
                             color = palette.textPrimary
                         )
                         val activeFilterCount = (if (selectedJlpt != 0) 1 else 0) +
-                            (if (selectedMastery != "ALL") 1 else 0)
+                            (if (selectedMastery != "ALL") 1 else 0) +
+                            (if (selectedPos != null) 1 else 0)
                         if (activeFilterCount > 0) {
                             Spacer(modifier = Modifier.width(6.dp))
                             Box(
@@ -300,6 +309,38 @@ fun VocabListScreen(
 
                 Spacer(modifier = Modifier.height(6.dp))
 
+                // POS Classification Filter Chips (Kata Kerja, Benda, Sifat, dll.)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FilterChip(
+                        selected = selectedPos == null,
+                        onClick = { selectedPos = null },
+                        label = { Text("Semua Kelas", fontSize = 12.sp, fontWeight = if (selectedPos == null) FontWeight.Bold else FontWeight.Medium) },
+                        shape = RoundedCornerShape(10.dp)
+                    )
+                    VocabPosType.entries.forEach { pos ->
+                        FilterChip(
+                            selected = selectedPos == pos,
+                            onClick = { selectedPos = if (selectedPos == pos) null else pos },
+                            label = {
+                                Text(
+                                    text = "${pos.code} (${pos.indonesianName})",
+                                    fontSize = 12.sp,
+                                    fontWeight = if (selectedPos == pos) FontWeight.Bold else FontWeight.Medium
+                                )
+                            },
+                            shape = RoundedCornerShape(10.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
                 // Mastery Status Filter Chips (Scrollable horizontal & label ringkas)
                 Row(
                     modifier = Modifier
@@ -309,7 +350,7 @@ fun VocabListScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     listOf(
-                        Triple("ALL", "Semua", null),
+                        Triple("ALL", "Semua Status", null),
                         Triple("RECENT", "Baru Diuji", Icons.Filled.History to palette.primary),
                         Triple("MASTERED", "Mahir", Icons.Filled.CheckCircle to palette.masteryMastered),
                         Triple("LEARNING", "Belajar", Icons.Filled.School to palette.masteryReview),
@@ -426,6 +467,21 @@ fun VocabListScreen(
                                     )
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
+                                    val pos = item.classification
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .background(pos.getBackgroundColor(palette.isDark))
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = pos.code,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = pos.getColor(palette.isDark)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(3.dp))
                                     Text(
                                         text = "N${item.jlptLevel}",
                                         fontSize = 12.sp,
@@ -433,6 +489,7 @@ fun VocabListScreen(
                                         color = palette.textSecondary
                                     )
                                     if (hasTested) {
+                                        Spacer(modifier = Modifier.height(2.dp))
                                         Text(
                                             text = "Bobot $weight",
                                             fontSize = 10.sp,
