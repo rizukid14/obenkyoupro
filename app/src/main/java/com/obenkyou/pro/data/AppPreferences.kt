@@ -19,6 +19,7 @@ object AppPreferences {
     private const val KEY_ACTIVE_THEME = "active_theme_id"
     private const val KEY_SFX_ENABLED = "sfx_enabled"
     private const val KEY_HAPTICS_ENABLED = "haptics_enabled"
+    private const val KEY_TEST_QUESTION_COUNT = "test_question_count"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -194,5 +195,16 @@ object AppPreferences {
             .putInt(KEY_OVER_TARGET_BONUS_TIER, overTargetTier)
             .apply()
         return streak
+    }
+
+    /**
+     * Jumlah soal per sesi tes untuk semua modul (Kanji, Kosakata, Kana, Partikel, Angka).
+     * Minimal 20, maksimal 50 soal. Default 20.
+     */
+    fun getTestQuestionCount(context: Context): Int =
+        prefs(context).getInt(KEY_TEST_QUESTION_COUNT, 20).coerceIn(20, 50)
+
+    fun setTestQuestionCount(context: Context, count: Int) {
+        prefs(context).edit().putInt(KEY_TEST_QUESTION_COUNT, count.coerceIn(20, 50)).apply()
     }
 }

@@ -380,6 +380,26 @@ object GeminiSenseiService {
                 """.trimIndent()
             }
 
+            // Kasus 7: Tata Bahasa (Grammar)
+            type == "GRAMMAR" -> {
+                """
+                Terima kasih telah bertanya ke Kyoben-sensei!
+
+                Bedah Tata Bahasa untuk '$item':
+
+                • Nuansa & Rasa Bahasa:
+                  Pola '$item' digunakan untuk mengekspresikan maksud pembicara secara natural sesuai tingkat kesopanan (apakah kasual santai atau sopan). Pahami siapa lawan bicara sebelum menggunakannya.
+
+                • Kunci Konjugasi & Rumus:
+                  Perhatikan bentuk kata sebelum pola ini (apakah kata kerja bentuk-Te, bentuk-Nai, bentuk kamus, atau kata sifat/benda). Kesalahan umum sering terjadi pada perubahan vokal akhir kata kerja.
+
+                • Tips Percakapan Alami:
+                  Ucapkan kalimat contoh dialog secara lantang sambil membayangkan situasinya agar intonasi dan rasa bahasanya menempel kuat di ingatan.
+
+                Tetap konsisten berlatih, がんばってください！
+                """.trimIndent()
+            }
+
             // Default: Penjelasan Komprehensif
             else -> {
                 """

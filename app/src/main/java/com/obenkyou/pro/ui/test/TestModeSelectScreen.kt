@@ -24,7 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -65,10 +64,25 @@ import com.obenkyou.pro.ui.components.MasteryBar
 import com.obenkyou.pro.ui.components.MasteryCountsRow
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 
+private val GRAMMAR_CATEGORIES_TEST = listOf(
+    "ALL" to "Semua Kelompok (Acak)",
+    "Lagi Pengen & Mau Minta Tolong" to "Lagi Pengen & Minta Tolong",
+    "Bisa Apa Aja Nih? (Kemampuan)" to "Bisa Apa Aja Nih? (Kemampuan)",
+    "Boleh Nggak Ya? (Izin & Larangan)" to "Boleh Nggak Ya? (Izin & Larangan)",
+    "Mau Nggak Mau Harus Dikerjain" to "Mau Nggak Mau Harus Dikerjain",
+    "Udah Ada Rencana Apa?" to "Udah Ada Rencana Apa?",
+    "Gara-gara Apa & Kenapa Sih?" to "Gara-gara Apa & Kenapa Sih?",
+    "Kalau Seandainya..." to "Kalau Seandainya...",
+    "Pernah Gak Sih? & Banding-Bandingan" to "Pernah Gak Sih? & Banding-Bandingan",
+    "Saling Bantu & Budi Baik" to "Saling Bantu & Budi Baik",
+    "Kelihatannya vs Katanya Sih" to "Kelihatannya vs Katanya Sih",
+    "Waduh Kelepasan!" to "Waduh Kelepasan!"
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TestModeSelectScreen(
-    category: String, // "KANJI", "VOCAB", "PARTICLES"
+    category: String, // "KANJI", "VOCAB", "PARTICLES", "GRAMMAR"
     database: AppDatabase,
     onNavigateToTest: (String) -> Unit,
     onBack: () -> Unit
@@ -80,6 +94,7 @@ fun TestModeSelectScreen(
     // State pemilihan level (persisten)
     var levelType by remember { mutableStateOf(ModuleFilterStore.getTestKanjiLevelType(context)) } // "JLPT" or "GRADE"
     var selectedLevelValue by remember { mutableIntStateOf(ModuleFilterStore.getTestKanjiLevelValue(context)) }
+    var selectedGrammarCategory by remember { mutableStateOf("ALL") }
 
     // Ambil data kanji & user stats
     val allKanji by database.kanjiDao().getAllKanji().collectAsState(initial = emptyList())
@@ -90,6 +105,11 @@ fun TestModeSelectScreen(
     val allVocab by database.vocabDao().getAllVocab().collectAsState(initial = emptyList())
     val vocabStats by database.userStatDao().getStatsByCategory("VOCAB").collectAsState(initial = emptyList())
     val vocabStatsMap = remember(vocabStats) { vocabStats.associateBy({ it.itemId }, { it.statisticalWeight }) }
+
+    // Ambil data grammar & user stats
+    val allGrammar by database.grammarDao().getAllGrammar().collectAsState(initial = emptyList())
+    val grammarStats by database.userStatDao().getStatsByCategory("GRAMMAR").collectAsState(initial = emptyList())
+    val grammarStatsMap = remember(grammarStats) { grammarStats.associateBy({ it.itemId }, { it.statisticalWeight }) }
 
     // Hitung distribusi penguasaan untuk level aktif
     val activeKanjiList = remember(allKanji, levelType, selectedLevelValue) {
@@ -118,13 +138,45 @@ fun TestModeSelectScreen(
         )
     }
 
-    val activeCounts = if (category == "KANJI") kanjiLevelCounts else vocabLevelCounts
-    val activeTotal = if (category == "KANJI") activeKanjiList.size else activeVocabList.size
+    // Untuk Grammar
+    val activeGrammarList = remember(allGrammar, selectedLevelValue, selectedGrammarCategory) {
+        allGrammar.filter { item ->
+            val matchLevel = selectedLevelValue == 0 || item.jlptLevel == selectedLevelValue
+            val matchCategory = selectedGrammarCategory == "ALL" || item.category == selectedGrammarCategory
+            matchLevel && matchCategory
+        }
+    }
+    val grammarLevelCounts = remember(activeGrammarList, grammarStatsMap) {
+        MasteryColorMapper.calculateItemDistribution(
+            itemKeys = activeGrammarList.map { AppDatabase.statKey("GRAMMAR", it.id) },
+            statsMap = grammarStatsMap
+        )
+    }
+
+    val activeCounts = when (category) {
+        "KANJI" -> kanjiLevelCounts
+        "VOCAB" -> vocabLevelCounts
+        "GRAMMAR" -> grammarLevelCounts
+        else -> kanjiLevelCounts
+    }
+    val activeTotal = when (category) {
+        "KANJI" -> activeKanjiList.size
+        "VOCAB" -> activeVocabList.size
+        "GRAMMAR" -> activeGrammarList.size
+        else -> 0
+    }
 
     val levelName = when {
         selectedLevelValue == 0 -> "Semua Level"
         category == "KANJI" && levelType == "GRADE" -> if (selectedLevelValue == 8) "Grade Jouyou" else "Grade $selectedLevelValue"
         else -> "JLPT N$selectedLevelValue"
+    }
+
+    val titleBarText = when (category) {
+        "KANJI" -> "Pilih Level & Mode Kuis Kanji"
+        "VOCAB" -> "Pilih Level & Mode Kuis Kosakata"
+        "GRAMMAR" -> "Pilih Level & Mode Kuis Tata Bahasa"
+        else -> "Pilih Mode Kuis"
     }
 
     Scaffold(
@@ -141,7 +193,7 @@ fun TestModeSelectScreen(
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = if (category == "KANJI") "Pilih Level & Mode Kuis Kanji" else "Pilih Mode Kuis",
+                            text = titleBarText,
                             fontWeight = FontWeight.Bold,
                             fontSize = 17.sp,
                             color = palette.textPrimary
@@ -169,7 +221,7 @@ fun TestModeSelectScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = 24.dp)
         ) {
-            if (category == "KANJI" || category == "VOCAB") {
+            if (category == "KANJI" || category == "VOCAB" || category == "GRAMMAR") {
                 // Section: Target Level Kuis & Statistik Penguasaan
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Text(
@@ -210,7 +262,7 @@ fun TestModeSelectScreen(
                                 onClick = {
                                     val newType = if (index == 0) "JLPT" else "GRADE"
                                     levelType = newType
-                                    selectedLevelValue = 0 // Reset ke Semua saat ganti tab
+                                    selectedLevelValue = 0
                                     ModuleFilterStore.setTestKanjiLevelType(context, newType)
                                     ModuleFilterStore.setTestKanjiLevelValue(context, 0)
                                     soundManager.playCardTap()
@@ -267,7 +319,7 @@ fun TestModeSelectScreen(
                             )
                         }
                     }
-                } else {
+                } else if (category == "VOCAB") {
                     // Chips Pilihan Level Vocab (JLPT N5 - N1)
                     Row(
                         modifier = Modifier
@@ -304,6 +356,85 @@ fun TestModeSelectScreen(
                             )
                         }
                     }
+                } else if (category == "GRAMMAR") {
+                    // Chips Pilihan Level Grammar (JLPT N5, N4, N3)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val grammarLevels = listOf(0 to "Semua Level", 5 to "JLPT N5", 4 to "JLPT N4", 3 to "JLPT N3")
+                        grammarLevels.forEach { (valInt, label) ->
+                            val isSelected = selectedLevelValue == valInt
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = {
+                                    selectedLevelValue = valInt
+                                    soundManager.playCardTap()
+                                },
+                                label = {
+                                    Text(
+                                        text = label,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                        fontSize = 12.sp
+                                    )
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = palette.primary,
+                                    selectedLabelColor = palette.onPrimary,
+                                    containerColor = palette.surface,
+                                    labelColor = palette.textSecondary
+                                ),
+                                border = BorderStroke(1.dp, if (isSelected) palette.primary else palette.outline)
+                            )
+                        }
+                    }
+
+                    // Chips Pilihan Cakupan Kelompok (Per Group / Acak)
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                        Text(
+                            text = "Cakupan Soal (Acak vs Per Kelompok Tematik):",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.textSecondary
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            GRAMMAR_CATEGORIES_TEST.forEach { (catKey, catLabel) ->
+                                val isSelected = selectedGrammarCategory == catKey
+                                FilterChip(
+                                    selected = isSelected,
+                                    onClick = {
+                                        selectedGrammarCategory = catKey
+                                        soundManager.playCardTap()
+                                    },
+                                    label = {
+                                        Text(
+                                            text = catLabel,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                            fontSize = 11.sp
+                                        )
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = palette.accent,
+                                        selectedLabelColor = palette.onPrimary,
+                                        containerColor = palette.surfaceVariant.copy(alpha = 0.6f),
+                                        labelColor = palette.textPrimary
+                                    ),
+                                    border = BorderStroke(1.dp, if (isSelected) palette.accent else palette.outline.copy(alpha = 0.5f))
+                                )
+                            }
+                        }
+                    }
                 }
 
                 // Kartu Rincian Statistical Weight & Pembagian Warna
@@ -329,7 +460,11 @@ fun TestModeSelectScreen(
                                         .background(palette.primary)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                val unitLabel = if (category == "VOCAB") "Kata" else "Karakter"
+                                val unitLabel = when (category) {
+                                    "VOCAB" -> "Kata"
+                                    "GRAMMAR" -> "Pola Tata Bahasa"
+                                    else -> "Karakter"
+                                }
                                 Text(
                                     text = "$levelName • $activeTotal $unitLabel",
                                     fontWeight = FontWeight.Bold,
@@ -341,16 +476,16 @@ fun TestModeSelectScreen(
                             val masteryPercent = activeCounts.progressPercentage
                             Text(
                                 text = if (activeCounts.unseenCount == activeTotal) {
-                                     "Belum pernah diuji"
+                                    "Belum pernah diuji"
                                 } else {
-                                     "Penguasaan $masteryPercent%"
+                                    "Penguasaan $masteryPercent%"
                                 },
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = when {
-                                     activeCounts.unseenCount == activeTotal -> palette.textSecondary
-                                     masteryPercent >= 50 -> palette.masteryMastered
-                                     else -> palette.primary
+                                    activeCounts.unseenCount == activeTotal -> palette.textSecondary
+                                    masteryPercent >= 50 -> palette.masteryMastered
+                                    else -> palette.primary
                                 }
                             )
                         }
@@ -449,6 +584,29 @@ fun TestModeSelectScreen(
                         onNavigateToTest("VOCAB_RECOGNISE")
                     }
                 )
+            } else if (category == "GRAMMAR") {
+                val catScopeName = if (selectedGrammarCategory == "ALL") "Acak Semua Kelompok" else selectedGrammarCategory
+                TestModeItem(
+                    diagramLeft = "Kalimat\nObrolan",
+                    diagramRight = "Konjugasi\nPola",
+                    title = "Kuis Tata Bahasa Cerdas (Data Kurasi)",
+                    subtitle = "Lengkapi kalimat percakapan rumpang • Target: $levelName ($catScopeName)",
+                    onClick = {
+                        soundManager.playCardTap()
+                        onNavigateToTest("GRAMMAR_QUIZ:$selectedLevelValue:$selectedGrammarCategory")
+                    }
+                )
+
+                TestModeItem(
+                    diagramLeft = "Kyoben\nGemini",
+                    diagramRight = "Live AI\nQuiz",
+                    title = "Tantangan Kyoben Generative AI (Live AI)",
+                    subtitle = "Gemini AI meracik soal interaktif obrolan baru secara live • Topik: $catScopeName",
+                    onClick = {
+                        soundManager.playCardTap()
+                        onNavigateToTest("GRAMMAR_AI:$selectedLevelValue:$selectedGrammarCategory")
+                    }
+                )
             } else {
                 TestModeItem(
                     diagramLeft = "Kalimat",
@@ -498,42 +656,43 @@ fun TestModeItem(
                     text = diagramLeft,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = palette.textPrimary,
-                    lineHeight = 13.sp
+                    color = palette.primary,
+                    lineHeight = 15.sp
                 )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(text = "→", fontSize = 14.sp, color = palette.primary, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = palette.textSecondary,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = diagramRight,
-                    fontSize = 20.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = palette.primary
+                    color = palette.kunyomiColor,
+                    lineHeight = 15.sp
                 )
             }
 
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(14.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
+                    fontSize = 14.sp,
                     color = palette.textPrimary
                 )
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = subtitle,
                     fontSize = 11.sp,
-                    color = palette.textSecondary
+                    color = palette.textSecondary,
+                    lineHeight = 15.sp
                 )
             }
-
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = palette.textSecondary,
-                modifier = Modifier.size(24.dp)
-            )
         }
     }
 }

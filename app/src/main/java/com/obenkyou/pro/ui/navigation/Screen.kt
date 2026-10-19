@@ -51,6 +51,12 @@ sealed class Screen(val route: String) {
         fun createRoute(submode: String) = "test_vocab/$submode"
     }
     object ParticleTest : Screen("test_particle")
+    object GrammarTest : Screen("test_grammar/{level}/{category}") {
+        fun createRoute(level: Int = 0, category: String = "ALL"): String {
+            val safeCategory = if (category.isBlank()) "ALL" else android.net.Uri.encode(category)
+            return "test_grammar/$level/$safeCategory"
+        }
+    }
     object KanaTest : Screen("test_kana/{type}") {
         fun createRoute(type: String) = "test_kana/$type"
     }

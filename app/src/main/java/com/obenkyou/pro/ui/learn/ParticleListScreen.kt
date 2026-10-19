@@ -2,6 +2,8 @@ package com.obenkyou.pro.ui.learn
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,14 +18,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -34,6 +41,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,9 +56,12 @@ import com.obenkyou.pro.ObenkyouApp
 import com.obenkyou.pro.data.AppDatabase
 import com.obenkyou.pro.data.ModuleFilterStore
 import com.obenkyou.pro.domain.engine.MasteryColorMapper
+import com.obenkyou.pro.ui.components.AiSenseiModal
 import com.obenkyou.pro.ui.components.ColoredDot
 import com.obenkyou.pro.ui.components.LearnMasteryHeaderCard
+import com.obenkyou.pro.ui.components.bounce
 import com.obenkyou.pro.ui.components.masteryColorForWeight
+import com.obenkyou.pro.ui.theme.AiPurple
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -74,20 +85,38 @@ fun ParticleListScreen(
         MasteryColorMapper.calculateItemDistribution(currentPoolKeys, statsMap)
     }
 
-    // Memori pencarian partikel
+    // Filter states
     var searchQuery by remember { mutableStateOf(ModuleFilterStore.getParticleSearch(context)) }
+    var selectedJlpt by remember { mutableIntStateOf(0) } // 0 = Semua, 5 = N5, 4 = N4
+
+    // AI Sensei Modal state
+    var showAiSensei by remember { mutableStateOf(false) }
+    var aiTargetParticle by remember { mutableStateOf("") }
+    var aiTargetDetail by remember { mutableStateOf("") }
+
+    val hasActiveFilter = selectedJlpt != 0 || searchQuery.isNotBlank()
 
     fun updateSearch(q: String) {
         searchQuery = q
         ModuleFilterStore.setParticleSearch(context, q)
     }
 
-    val filteredParticles = remember(particles, searchQuery) {
+    fun resetFilters() {
+        soundManager.playCardTap()
+        updateSearch("")
+        selectedJlpt = 0
+    }
+
+    val filteredParticles = remember(particles, searchQuery, selectedJlpt) {
         particles.filter { item ->
-            searchQuery.isBlank() ||
+            val matchJlpt = selectedJlpt == 0 || item.jlptLevel == selectedJlpt
+            val matchQuery = searchQuery.isBlank() ||
                     item.particle.contains(searchQuery, ignoreCase = true) ||
                     item.functionSummary.contains(searchQuery, ignoreCase = true) ||
-                    item.explanationId.contains(searchQuery, ignoreCase = true)
+                    item.explanationId.contains(searchQuery, ignoreCase = true) ||
+                    item.exampleJa.contains(searchQuery, ignoreCase = true) ||
+                    item.exampleId.contains(searchQuery, ignoreCase = true)
+            matchJlpt && matchQuery
         }
     }
 
@@ -98,7 +127,7 @@ fun ParticleListScreen(
                     Column {
                         Text("Panduan Partikel (助詞)", fontWeight = FontWeight.Bold, color = palette.textPrimary)
                         Text(
-                            text = "${filteredParticles.size} Partikel Terdaftar",
+                            text = "${filteredParticles.size} Partikel Terdaftar ${if (hasActiveFilter) "• Filter Aktif" else ""}",
                             fontSize = 11.sp,
                             color = palette.textSecondary
                         )
@@ -107,6 +136,13 @@ fun ParticleListScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = palette.textPrimary)
+                    }
+                },
+                actions = {
+                    if (hasActiveFilter) {
+                        IconButton(onClick = { resetFilters() }) {
+                            Icon(imageVector = Icons.Default.RestartAlt, contentDescription = "Reset Filter", tint = palette.primary)
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -121,10 +157,10 @@ fun ParticleListScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
+                    .padding(horizontal = 14.dp, vertical = 4.dp)
             ) {
                 OutlinedTextField(
                     value = searchQuery,
@@ -142,6 +178,37 @@ fun ParticleListScreen(
                     shape = RoundedCornerShape(12.dp),
                     singleLine = true
                 )
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                // JLPT Level filter chips
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    listOf(0 to "Semua Level", 5 to "JLPT N5 (Dasar)", 4 to "JLPT N4 (Lanjutan)").forEach { (level, label) ->
+                        val isSelected = selectedJlpt == level
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = {
+                                selectedJlpt = level
+                                soundManager.playCardTap()
+                            },
+                            label = { Text(label, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) },
+                            shape = RoundedCornerShape(10.dp),
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = palette.primary,
+                                selectedLabelColor = palette.onPrimary,
+                                containerColor = palette.surface,
+                                labelColor = palette.textSecondary
+                            ),
+                            border = BorderStroke(1.dp, if (isSelected) palette.primary else palette.outline)
+                        )
+                    }
+                }
             }
 
             LearnMasteryHeaderCard(
@@ -166,7 +233,15 @@ fun ParticleListScreen(
                         val weight = stat?.statisticalWeight ?: 100
                         val hasTested = stat != null && (stat.correctCount > 0 || stat.wrongCount > 0)
                         Card(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .bounce()
+                                .clickable {
+                                    soundManager.playCardTap()
+                                    aiTargetParticle = item.particle
+                                    aiTargetDetail = "Fungsi: ${item.functionSummary}. Penjelasan: ${item.explanationId}. Contoh: ${item.exampleJa}"
+                                    showAiSensei = true
+                                },
                             shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(containerColor = palette.surface),
                             border = BorderStroke(1.dp, palette.outline)
@@ -191,13 +266,20 @@ fun ParticleListScreen(
                                         )
                                     }
                                     Spacer(modifier = Modifier.width(12.dp))
-                                    Text(
-                                        text = item.functionSummary,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp,
-                                        color = palette.textPrimary,
-                                        modifier = Modifier.weight(1f)
-                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = item.functionSummary,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp,
+                                            color = palette.textPrimary
+                                        )
+                                        Text(
+                                            text = "JLPT N${item.jlptLevel}",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = palette.primary
+                                        )
+                                    }
                                     if (hasTested) {
                                         Text(
                                             text = "Bobot $weight",
@@ -245,11 +327,41 @@ fun ParticleListScreen(
                                         )
                                     }
                                 }
+
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = AiPurple,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "Ketuk untuk tanya Kyoben-sensei",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = AiPurple
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    if (showAiSensei) {
+        AiSenseiModal(
+            contextItem = aiTargetParticle,
+            contextType = "PARTICLE",
+            contextDetail = aiTargetDetail,
+            onDismiss = { showAiSensei = false }
+        )
     }
 }

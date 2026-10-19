@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -25,6 +26,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import com.obenkyou.pro.ui.components.MasteryInfoGuideDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -120,6 +122,29 @@ fun MainMenuScreen(
     val particleCounts = MasteryColorMapper.calculateDistribution(particleStats.map { it.statisticalWeight }, particleCount)
     val grammarCounts = MasteryColorMapper.calculateDistribution(grammarStats.map { it.statisticalWeight }, grammarCount)
 
+    var showMasteryInfoDialog by remember { mutableStateOf(false) }
+    var selectedBentoModuleTitle by remember { mutableStateOf<String?>(null) }
+    var selectedBentoCounts by remember { mutableStateOf<MasteryColorMapper.MasteryCounts?>(null) }
+
+    val aggregateCounts = remember(hiraCounts, kataCounts, kanjiCounts, vocabCounts, particleCounts, numberCounts, grammarCounts) {
+        val total = hiraCounts.totalCount + kataCounts.totalCount + kanjiCounts.totalCount + vocabCounts.totalCount + particleCounts.totalCount + numberCounts.totalCount + grammarCounts.totalCount
+        val mastered = hiraCounts.masteredCount + kataCounts.masteredCount + kanjiCounts.masteredCount + vocabCounts.masteredCount + particleCounts.masteredCount + numberCounts.masteredCount + grammarCounts.masteredCount
+        val good = hiraCounts.goodCount + kataCounts.goodCount + kanjiCounts.goodCount + vocabCounts.goodCount + particleCounts.goodCount + numberCounts.goodCount + grammarCounts.goodCount
+        val review = hiraCounts.reviewCount + kataCounts.reviewCount + kanjiCounts.reviewCount + vocabCounts.reviewCount + particleCounts.reviewCount + numberCounts.reviewCount + grammarCounts.reviewCount
+        val hard = hiraCounts.hardCount + kataCounts.hardCount + kanjiCounts.hardCount + vocabCounts.hardCount + particleCounts.hardCount + numberCounts.hardCount + grammarCounts.hardCount
+        val unseen = hiraCounts.unseenCount + kataCounts.unseenCount + kanjiCounts.unseenCount + vocabCounts.unseenCount + particleCounts.unseenCount + numberCounts.unseenCount + grammarCounts.unseenCount
+        val continuousSum = hiraCounts.continuousMasterySum + kataCounts.continuousMasterySum + kanjiCounts.continuousMasterySum + vocabCounts.continuousMasterySum + particleCounts.continuousMasterySum + numberCounts.continuousMasterySum + grammarCounts.continuousMasterySum
+        MasteryColorMapper.MasteryCounts(
+            unseenCount = unseen,
+            hardCount = hard,
+            reviewCount = review,
+            goodCount = good,
+            masteredCount = mastered,
+            totalCount = total,
+            continuousMasterySum = continuousSum
+        )
+    }
+
     val xp = AppPreferences.getXp(context)
     val streak = AppPreferences.getStreakDays(context)
     val todayAnswered = AppPreferences.getTodayAnswered(context)
@@ -203,6 +228,21 @@ fun MainMenuScreen(
                             )
                         }
                         IconButton(
+                            onClick = {
+                                selectedBentoModuleTitle = "Semua Modul"
+                                selectedBentoCounts = aggregateCounts
+                                showMasteryInfoDialog = true
+                            },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Info,
+                                contentDescription = "Panduan Status Penguasaan",
+                                tint = palette.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        IconButton(
                             onClick = onNavigateToSettings,
                             modifier = Modifier.size(36.dp)
                         ) {
@@ -259,7 +299,8 @@ fun MainMenuScreen(
                     watermarkChar = "平",
                     masteryCounts = hiraCounts,
                     onLearnClick = { onNavigateToLearn("HIRAGANA") },
-                    onTestClick = { onNavigateToTest("HIRAGANA") }
+                    onTestClick = { onNavigateToTest("HIRAGANA") },
+                    onInfoClick = { selectedBentoModuleTitle = "Hiragana"; selectedBentoCounts = hiraCounts; showMasteryInfoDialog = true }
                 )
             }
 
@@ -273,7 +314,8 @@ fun MainMenuScreen(
                     watermarkChar = "片",
                     masteryCounts = kataCounts,
                     onLearnClick = { onNavigateToLearn("KATAKANA") },
-                    onTestClick = { onNavigateToTest("KATAKANA") }
+                    onTestClick = { onNavigateToTest("KATAKANA") },
+                    onInfoClick = { selectedBentoModuleTitle = "Katakana"; selectedBentoCounts = kataCounts; showMasteryInfoDialog = true }
                 )
             }
 
@@ -287,7 +329,8 @@ fun MainMenuScreen(
                     watermarkChar = "漢",
                     masteryCounts = kanjiCounts,
                     onLearnClick = { onNavigateToLearn("KANJI") },
-                    onTestClick = { onNavigateToTest("KANJI") }
+                    onTestClick = { onNavigateToTest("KANJI") },
+                    onInfoClick = { selectedBentoModuleTitle = "Kanji Dojo"; selectedBentoCounts = kanjiCounts; showMasteryInfoDialog = true }
                 )
             }
 
@@ -301,7 +344,8 @@ fun MainMenuScreen(
                     watermarkChar = "語",
                     masteryCounts = vocabCounts,
                     onLearnClick = { onNavigateToLearn("VOCAB") },
-                    onTestClick = { onNavigateToTest("VOCAB") }
+                    onTestClick = { onNavigateToTest("VOCAB") },
+                    onInfoClick = { selectedBentoModuleTitle = "Vocabulary"; selectedBentoCounts = vocabCounts; showMasteryInfoDialog = true }
                 )
             }
 
@@ -315,7 +359,8 @@ fun MainMenuScreen(
                     watermarkChar = "数",
                     masteryCounts = numberCounts,
                     onLearnClick = { onNavigateToLearn("NUMBERS") },
-                    onTestClick = { onNavigateToTest("NUMBERS") }
+                    onTestClick = { onNavigateToTest("NUMBERS") },
+                    onInfoClick = { selectedBentoModuleTitle = "Numbers"; selectedBentoCounts = numberCounts; showMasteryInfoDialog = true }
                 )
             }
 
@@ -329,7 +374,8 @@ fun MainMenuScreen(
                     watermarkChar = "助",
                     masteryCounts = particleCounts,
                     onLearnClick = { onNavigateToLearn("PARTICLES") },
-                    onTestClick = { onNavigateToTest("PARTICLES") }
+                    onTestClick = { onNavigateToTest("PARTICLES") },
+                    onInfoClick = { selectedBentoModuleTitle = "Particles"; selectedBentoCounts = particleCounts; showMasteryInfoDialog = true }
                 )
             }
 
@@ -343,7 +389,8 @@ fun MainMenuScreen(
                     watermarkChar = "文",
                     masteryCounts = grammarCounts,
                     onLearnClick = { onNavigateToLearn("GRAMMAR") },
-                    onTestClick = null
+                    onTestClick = { onNavigateToTest("GRAMMAR") },
+                    onInfoClick = { selectedBentoModuleTitle = "Grammar"; selectedBentoCounts = grammarCounts; showMasteryInfoDialog = true }
                 )
             }
 
@@ -364,6 +411,14 @@ fun MainMenuScreen(
             onDismissRequest = {
                 showThemeSelector = false
             }
+        )
+    }
+
+    if (showMasteryInfoDialog) {
+        MasteryInfoGuideDialog(
+            counts = selectedBentoCounts ?: aggregateCounts,
+            moduleTitle = selectedBentoModuleTitle,
+            onDismiss = { showMasteryInfoDialog = false }
         )
     }
 }

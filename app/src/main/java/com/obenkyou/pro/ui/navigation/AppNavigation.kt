@@ -33,6 +33,7 @@ import com.obenkyou.pro.ui.stats.StatisticsScreen
 import com.obenkyou.pro.ui.streak.StreakScreen
 import com.obenkyou.pro.ui.test.CustomAiTestScreen
 import com.obenkyou.pro.ui.test.FindKanjiTestScreen
+import com.obenkyou.pro.ui.test.GrammarTestScreen
 import com.obenkyou.pro.ui.test.KanaTestScreen
 import com.obenkyou.pro.ui.test.NumberTestScreen
 import com.obenkyou.pro.ui.test.ParticleTestScreen
@@ -117,6 +118,7 @@ fun AppNavigation(database: AppDatabase) {
                         "KATAKANA" -> navController.navigate(Screen.KanaTest.createRoute("KATAKANA"))
                         "NUMBERS" -> navController.navigate(Screen.NumberTest.route)
                         "PARTICLES" -> navController.navigate(Screen.ParticleTest.route)
+                        "GRAMMAR" -> navController.navigate(Screen.TestModeSelect.createRoute("GRAMMAR"))
                         else -> navController.navigate(Screen.TestModeSelect.createRoute("KANJI"))
                     }
                 },
@@ -255,6 +257,8 @@ fun AppNavigation(database: AppDatabase) {
 
                         "PARTICLE" -> navController.navigate(Screen.ParticleList.route)
 
+                        "GRAMMAR" -> navController.navigate(Screen.GrammarList.route)
+
                         "KANA" -> navController.navigate(Screen.KanaList.createRoute(kanaTypeOf(entry)))
 
                         "NUMBER" -> navController.navigate(Screen.NumberList.route)
@@ -318,12 +322,26 @@ fun AppNavigation(database: AppDatabase) {
                 category = category,
                 database = database,
                 onNavigateToTest = { mode ->
-                    when (mode) {
-                        "FIND_KANJI" -> navController.navigate(Screen.FindKanjiTest.route)
-                        "RECOGNISE_KANJI" -> navController.navigate(Screen.RecogniseKanjiTest.route)
-                        "VOCAB_FIND" -> navController.navigate(Screen.VocabTest.createRoute("VOCAB_FIND"))
-                        "VOCAB_RECOGNISE" -> navController.navigate(Screen.VocabTest.createRoute("VOCAB_RECOGNISE"))
-                        "PARTICLE_QUIZ" -> navController.navigate(Screen.ParticleTest.route)
+                    when {
+                        mode == "FIND_KANJI" -> navController.navigate(Screen.FindKanjiTest.route)
+                        mode == "RECOGNISE_KANJI" -> navController.navigate(Screen.RecogniseKanjiTest.route)
+                        mode == "VOCAB_FIND" -> navController.navigate(Screen.VocabTest.createRoute("VOCAB_FIND"))
+                        mode == "VOCAB_RECOGNISE" -> navController.navigate(Screen.VocabTest.createRoute("VOCAB_RECOGNISE"))
+                        mode == "PARTICLE_QUIZ" -> navController.navigate(Screen.ParticleTest.route)
+                        mode.startsWith("GRAMMAR_QUIZ:") -> {
+                            val parts = mode.split(":")
+                            val lvl = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                            val cat = parts.getOrNull(2) ?: "ALL"
+                            navController.navigate(Screen.GrammarTest.createRoute(lvl, cat))
+                        }
+                        mode.startsWith("GRAMMAR_AI:") -> {
+                            val parts = mode.split(":")
+                            val lvlInt = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                            val cat = parts.getOrNull(2) ?: "ALL"
+                            val lvlStr = if (lvlInt == 0) "N5" else "N$lvlInt"
+                            val topicStr = if (cat == "ALL") "Tata Bahasa Percakapan Jepang" else cat
+                            navController.navigate(Screen.CustomAiTest.createRoute(lvlStr, "GRAMMAR", topicStr, 10))
+                        }
                         else -> navController.navigate(Screen.FindKanjiTest.route)
                     }
                 },
@@ -381,6 +399,24 @@ fun AppNavigation(database: AppDatabase) {
                 onNavigateToLearnParticles = {
                     navController.navigate(Screen.ParticleList.route)
                 }
+            )
+        }
+
+        composable(
+            route = Screen.GrammarTest.route,
+            arguments = listOf(
+                navArgument("level") { type = NavType.IntType; defaultValue = 0 },
+                navArgument("category") { type = NavType.StringType; defaultValue = "ALL" }
+            )
+        ) { backStackEntry ->
+            val level = backStackEntry.arguments?.getInt("level") ?: 0
+            val rawCategory = backStackEntry.arguments?.getString("category") ?: "ALL"
+            val category = if (rawCategory == "ALL" || rawCategory == "none") "ALL" else android.net.Uri.decode(rawCategory)
+            GrammarTestScreen(
+                database = database,
+                jlptLevel = level,
+                categoryScope = category,
+                onBack = { navController.popBackStack() }
             )
         }
 

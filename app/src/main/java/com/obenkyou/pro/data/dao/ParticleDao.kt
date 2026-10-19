@@ -13,6 +13,12 @@ interface ParticleDao {
     @Query("SELECT * FROM particles")
     fun getAllParticles(): Flow<List<ParticleEntity>>
 
+    @Query("SELECT * FROM particles ORDER BY jlptLevel DESC")
+    suspend fun getAllParticlesList(): List<ParticleEntity>
+
+    @Query("SELECT * FROM particles WHERE jlptLevel = :level")
+    fun getParticlesByLevel(level: Int): Flow<List<ParticleEntity>>
+
     @Query("SELECT * FROM particles WHERE particle = :particleChar LIMIT 1")
     suspend fun getParticle(particleChar: String): ParticleEntity?
 

@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.obenkyou.pro.ObenkyouApp
+import com.obenkyou.pro.data.AppPreferences
 import com.obenkyou.pro.data.SessionState
 import com.obenkyou.pro.data.SessionStore
 import com.obenkyou.pro.domain.engine.SessionXpBreakdown
@@ -60,7 +61,7 @@ class TestSessionState(
     val score: Int get() = scoreState
     val errors: Int get() = errorsState
     val finished: Boolean get() = finishedState
-    val total: Int get() = customTotal ?: if (category.equals("KANJI", ignoreCase = true)) SESSION_LENGTH_KANJI else SESSION_LENGTH
+    val total: Int get() = customTotal ?: AppPreferences.getTestQuestionCount(context)
     val isComplete: Boolean get() = indexState >= total
 
     init {

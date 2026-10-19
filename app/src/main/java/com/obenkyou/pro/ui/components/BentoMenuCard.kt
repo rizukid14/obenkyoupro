@@ -31,6 +31,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.Icon
 import com.obenkyou.pro.domain.engine.MasteryColorMapper
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 
@@ -39,7 +44,7 @@ import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
  * menggabungkan estetika tipografi kaligrafi Jepang ala KanaDojo & Monkeytype
  * dengan kontrol fungsional klasik [ ◀ Belajar ] dan [ Tes ▶ ].
  */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun BentoMenuCard(
     titleJa: String,
@@ -49,6 +54,7 @@ fun BentoMenuCard(
     masteryCounts: MasteryColorMapper.MasteryCounts,
     onLearnClick: () -> Unit,
     onTestClick: (() -> Unit)? = null,
+    onInfoClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val palette = LocalObenkyouPalette.current
@@ -180,6 +186,27 @@ fun BentoMenuCard(
                             maxLines = 1,
                             softWrap = false
                         )
+                        if (onInfoClick != null) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .clip(CircleShape)
+                                    .background(palette.primary.copy(alpha = 0.12f))
+                                    .combinedClickable(
+                                        onClick = onInfoClick,
+                                        onLongClick = onInfoClick
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Info,
+                                    contentDescription = "Panduan Status Penguasaan",
+                                    tint = palette.primary,
+                                    modifier = Modifier.size(11.dp)
+                                )
+                            }
+                        }
                     }
 
                     // Ringkasan Pembagian Warna: Hijau, Kuning, Oranye, Merah, Abu

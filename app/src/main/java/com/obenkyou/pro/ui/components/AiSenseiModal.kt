@@ -137,6 +137,21 @@ private fun quickQuestionsFor(contextType: String): List<QuickQuestionItem> = wh
         )
     )
 
+    "GRAMMAR" -> listOf(
+        QuickQuestionItem(
+            "Nuansa Penggunaan", "Kapan pasnya pola tata bahasa ini dipakai & ke siapa?", Icons.Filled.AutoAwesome, Color(0xFFAB47BC)
+        ),
+        QuickQuestionItem(
+            "Beda Pola Serupa", "Apa bedanya dengan pola tata bahasa lain yang maknanya mirip?", Icons.AutoMirrored.Filled.CompareArrows, Color(0xFF00ACC1)
+        ),
+        QuickQuestionItem(
+            "Contoh Obrolan Lain", "Berikan contoh percakapan santai vs sopan menggunakan pola ini", Icons.AutoMirrored.Filled.Chat, Color(0xFF4CAF50)
+        ),
+        QuickQuestionItem(
+            "Trik Hafal Rumus", "Cara gampang menghafal rumus dan sambungan bentuk katanya?", Icons.Filled.Lightbulb, Color(0xFFFFB300)
+        )
+    )
+
     // Konteks kombinasi kanji: yang dicari user adalah alasan di balik arti kata gabungannya.
     "COMPOUND" -> listOf(
         QuickQuestionItem(
@@ -163,6 +178,7 @@ private fun inputPlaceholderFor(contextType: String): String = when (contextType
     "KANJI" -> "Tanya bacaan On/Kun atau artinya..."
     "VOCAB" -> "Tanya nuansa & contoh kalimatnya..."
     "PARTICLE" -> "Tanya fungsi & bedanya partikelnya..."
+    "GRAMMAR" -> "Tanya rumus, nuansa, atau obrolan..."
     else -> "Tanya apa saja soal ini..."
 }
 
@@ -308,6 +324,7 @@ fun AiSenseiModal(
                         "KANJI" -> "Karakter Kanji"
                         "VOCAB" -> "Kosakata"
                         "PARTICLE" -> "Partikel Kalimat"
+                        "GRAMMAR" -> "Tata Bahasa (文法)"
                         "NUMBER" -> "Angka & Hitungan"
                         "COMPOUND" -> "Kombinasi Kanji"
                         else -> contextType

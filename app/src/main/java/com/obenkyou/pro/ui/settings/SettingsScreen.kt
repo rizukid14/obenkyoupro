@@ -24,10 +24,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Adjust
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -46,6 +51,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import kotlin.math.roundToInt
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -82,6 +89,9 @@ fun SettingsScreen(onBack: () -> Unit) {
     var configuredDailyGoal by remember { mutableStateOf(AppPreferences.getConfiguredDailyGoal(context)) }
     var effectiveTodayGoal by remember { mutableStateOf(AppPreferences.getEffectiveDailyGoal(context)) }
     var isLockedForTomorrow by remember { mutableStateOf(AppPreferences.isTodayGoalLockedForTomorrow(context)) }
+
+    var configuredTestQuestionCount by remember { mutableStateOf(AppPreferences.getTestQuestionCount(context)) }
+    var testSliderValue by remember(configuredTestQuestionCount) { mutableFloatStateOf(configuredTestQuestionCount.toFloat()) }
 
     Scaffold(
         topBar = {
@@ -345,6 +355,183 @@ fun SettingsScreen(onBack: () -> Unit) {
                                         isLockedForTomorrow = AppPreferences.isTodayGoalLockedForTomorrow(context)
                                     }
                                     .padding(horizontal = 10.dp, vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "$preset",
+                                    fontSize = 12.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) palette.background else palette.textPrimary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // ---- Jumlah Soal per Sesi Tes (20 - 50 Soal) ----
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = palette.surface),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, palette.accent.copy(alpha = 0.45f))
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    val updateQuestionCount: (Int) -> Unit = { count ->
+                        val clamped = count.coerceIn(20, 50)
+                        configuredTestQuestionCount = clamped
+                        testSliderValue = clamped.toFloat()
+                        AppPreferences.setTestQuestionCount(context, clamped)
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Tune,
+                                contentDescription = "Sesi Tes",
+                                tint = palette.accent,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = "Jumlah Soal Sesi Tes",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp,
+                                    color = palette.textPrimary
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "Semua modul tes (20 - 50 soal).",
+                                    fontSize = 12.sp,
+                                    color = palette.textSecondary
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        // Stepper Counter: [-] XX Soal [+]
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = palette.accent.copy(alpha = 0.12f),
+                            border = BorderStroke(1.dp, palette.accent.copy(alpha = 0.35f))
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
+                            ) {
+                                IconButton(
+                                    onClick = {
+                                        soundManager.playCardTap()
+                                        updateQuestionCount(configuredTestQuestionCount - 5)
+                                    },
+                                    enabled = configuredTestQuestionCount > 20,
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Remove,
+                                        contentDescription = "Kurang 5",
+                                        tint = if (configuredTestQuestionCount > 20) palette.accent else palette.textSecondary.copy(alpha = 0.3f),
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                }
+
+                                Text(
+                                    text = "$configuredTestQuestionCount Soal",
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.accent,
+                                    modifier = Modifier.padding(horizontal = 4.dp)
+                                )
+
+                                IconButton(
+                                    onClick = {
+                                        soundManager.playCardTap()
+                                        updateQuestionCount(configuredTestQuestionCount + 5)
+                                    },
+                                    enabled = configuredTestQuestionCount < 50,
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Add,
+                                        contentDescription = "Tambah 5",
+                                        tint = if (configuredTestQuestionCount < 50) palette.accent else palette.textSecondary.copy(alpha = 0.3f),
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // Smooth full-width Slider with accent palette (100% accurate drag tracking)
+                    Slider(
+                        value = testSliderValue,
+                        onValueChange = {
+                            testSliderValue = it
+                            configuredTestQuestionCount = it.roundToInt().coerceIn(20, 50)
+                        },
+                        onValueChangeFinished = {
+                            AppPreferences.setTestQuestionCount(context, configuredTestQuestionCount)
+                        },
+                        valueRange = 20f..50f,
+                        colors = SliderDefaults.colors(
+                            thumbColor = palette.accent,
+                            activeTrackColor = palette.accent,
+                            inactiveTrackColor = palette.outline.copy(alpha = 0.35f)
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Min 20", fontSize = 11.sp, color = palette.textSecondary)
+                        Text("Max 50", fontSize = 11.sp, color = palette.textSecondary)
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Preset Chips bergaya Pill Terformat (Equal weight, responsive, no overflow)
+                    val testPresets = listOf(20, 25, 30, 40, 50)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        testPresets.forEach { preset ->
+                            val isSelected = configuredTestQuestionCount == preset
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(if (isSelected) palette.accent else palette.surfaceVariant)
+                                    .border(
+                                        BorderStroke(
+                                            1.dp,
+                                            if (isSelected) palette.accent else palette.outline.copy(alpha = 0.45f)
+                                        ),
+                                        RoundedCornerShape(20.dp)
+                                    )
+                                    .clickable {
+                                        soundManager.playCardTap()
+                                        updateQuestionCount(preset)
+                                    }
+                                    .padding(vertical = 7.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
