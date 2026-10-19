@@ -73,7 +73,9 @@ import com.obenkyou.pro.ObenkyouApp
 import com.obenkyou.pro.data.AppDatabase
 import com.obenkyou.pro.data.entity.GrammarEntity
 import com.obenkyou.pro.ui.animations.AttentionAnimation
+import com.obenkyou.pro.ui.animations.EntranceAnimation
 import com.obenkyou.pro.ui.animations.attention
+import com.obenkyou.pro.ui.animations.entrance
 import com.obenkyou.pro.ui.components.AiSenseiModal
 import com.obenkyou.pro.ui.components.bounceClick
 import com.obenkyou.pro.ui.theme.AiPurple
@@ -251,7 +253,9 @@ fun GrammarDetailScreen(
         ) {
             // 1. HERO CARD
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .entrance(EntranceAnimation.FADE_IN_DOWN, durationMillis = 420),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = palette.surface),
                 border = BorderStroke(1.5.dp, palette.outline),
@@ -353,7 +357,9 @@ fun GrammarDetailScreen(
 
             // 2. NUANSA & RASA BAHASA
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .entrance(EntranceAnimation.FADE_IN_UP, durationMillis = 420, delayMillis = 60),
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = palette.surface),
                 border = BorderStroke(1.dp, palette.outline)
@@ -396,7 +402,9 @@ fun GrammarDetailScreen(
             val idSentences = currentGrammar.exampleId.split("\n").filter { it.isNotBlank() }
 
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .entrance(EntranceAnimation.FADE_IN_UP, durationMillis = 420, delayMillis = 120),
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = palette.surface),
                 border = BorderStroke(1.dp, palette.outline)
@@ -511,7 +519,9 @@ fun GrammarDetailScreen(
                 val dialogIdLines = currentGrammar.dialogueId.split("\n").filter { it.isNotBlank() }
 
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .entrance(EntranceAnimation.FADE_IN_UP, durationMillis = 420, delayMillis = 180),
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = palette.surface),
                     border = BorderStroke(1.dp, palette.outline)
@@ -562,7 +572,13 @@ fun GrammarDetailScreen(
                                     ),
                                     color = if (isSpeakerA) palette.surfaceVariant else palette.primary.copy(alpha = 0.12f),
                                     border = BorderStroke(1.dp, if (isSpeakerA) palette.outline else palette.primary.copy(alpha = 0.3f)),
-                                    modifier = Modifier.fillMaxWidth(0.9f)
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.9f)
+                                        .entrance(
+                                            animation = if (isSpeakerA) EntranceAnimation.FADE_IN_LEFT else EntranceAnimation.FADE_IN_RIGHT,
+                                            durationMillis = 360,
+                                            delayMillis = 200 + idx * 40
+                                        )
                                 ) {
                                     Column(modifier = Modifier.padding(12.dp)) {
                                         Row(
@@ -624,7 +640,9 @@ fun GrammarDetailScreen(
 
             // 5. INTERACTIVE KYOBEN AI SENSEI CARD
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .entrance(EntranceAnimation.ZOOM_IN_UP, durationMillis = 450, delayMillis = 240),
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = AiPurple.copy(alpha = 0.08f)),
                 border = BorderStroke(1.5.dp, AiPurple.copy(alpha = 0.4f))
@@ -711,7 +729,9 @@ fun GrammarDetailScreen(
                 val correctAnswer = options.firstOrNull() ?: ""
 
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 480, delayMillis = 280),
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = palette.surface),
                     border = BorderStroke(1.dp, palette.outline)

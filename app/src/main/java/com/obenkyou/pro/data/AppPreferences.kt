@@ -43,6 +43,14 @@ object AppPreferences {
         prefs(context).edit().putString(KEY_ACTIVE_THEME, themeId).apply()
     }
 
+    private const val KEY_CATALOG_SYNC_VERSION = "catalog_sync_version"
+
+    fun getCatalogSyncVersion(context: Context): Int = prefs(context).getInt(KEY_CATALOG_SYNC_VERSION, 0)
+
+    fun setCatalogSyncVersion(context: Context, version: Int) {
+        prefs(context).edit().putInt(KEY_CATALOG_SYNC_VERSION, version).apply()
+    }
+
     fun isAiEnabled(context: Context): Boolean = prefs(context).getBoolean(KEY_AI_ENABLED, true)
 
     fun setAiEnabled(context: Context, enabled: Boolean) {

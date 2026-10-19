@@ -1,11 +1,14 @@
 package com.obenkyou.pro.data
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.util.Log
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import java.io.File
 import com.obenkyou.pro.data.dao.GrammarDao
 import com.obenkyou.pro.data.dao.KanaDao
 import com.obenkyou.pro.data.dao.KanjiDao
@@ -205,5 +208,99 @@ data class StatUpdateResult(
     ) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val key = statKey(category, itemId)
         userStatDao().deleteStat(key)
+    }
+
+    /**
+     * Memperbarui dataset referensi (partikel & tata bahasa) langsung dari asset
+     * ke SQLite lokal tanpa menyentuh progres pengguna (user_stats, user_history).
+     */
+    suspend fun syncCatalogFromAsset(context: Context) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val tempFile = File(context.cacheDir, "seed_asset_sync.db")
+        try {
+            context.assets.open("databases/obenkyou_pro.db").use { input ->
+                tempFile.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+            }
+
+            val seedDb = SQLiteDatabase.openDatabase(
+                tempFile.absolutePath,
+                null,
+                SQLiteDatabase.OPEN_READONLY
+            )
+
+            try {
+                // 1. Sync Particles (35 item)
+                val particleList = mutableListOf<ParticleEntity>()
+                val particleCursor = seedDb.rawQuery(
+                    "SELECT particle, functionSummary, explanationId, exampleJa, exampleKana, exampleRomaji, exampleId, testOptions, jlptLevel FROM particles",
+                    null
+                )
+                particleCursor.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        particleList.add(
+                            ParticleEntity(
+                                particle = cursor.getString(0) ?: "",
+                                functionSummary = cursor.getString(1) ?: "",
+                                explanationId = cursor.getString(2) ?: "",
+                                exampleJa = cursor.getString(3) ?: "",
+                                exampleKana = cursor.getString(4) ?: "",
+                                exampleRomaji = cursor.getString(5) ?: "",
+                                exampleId = cursor.getString(6) ?: "",
+                                testOptions = cursor.getString(7) ?: "",
+                                jlptLevel = cursor.getInt(8)
+                            )
+                        )
+                    }
+                }
+                if (particleList.isNotEmpty()) {
+                    particleDao().insertParticles(particleList)
+                }
+
+                // 2. Sync Grammar (82 item)
+                val grammarList = mutableListOf<GrammarEntity>()
+                val grammarCursor = seedDb.rawQuery(
+                    "SELECT id, title, formula, meaningId, jlptLevel, explanationId, exampleJa, exampleKana, exampleId, category, dialogueJa, dialogueKana, dialogueId, testQuestionJa, testOptions, testExplanation FROM grammar",
+                    null
+                )
+                grammarCursor.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        grammarList.add(
+                            GrammarEntity(
+                                id = cursor.getString(0) ?: "",
+                                title = cursor.getString(1) ?: "",
+                                formula = cursor.getString(2) ?: "",
+                                meaningId = cursor.getString(3) ?: "",
+                                jlptLevel = cursor.getInt(4),
+                                explanationId = cursor.getString(5) ?: "",
+                                exampleJa = cursor.getString(6) ?: "",
+                                exampleKana = cursor.getString(7) ?: "",
+                                exampleId = cursor.getString(8) ?: "",
+                                category = cursor.getString(9) ?: "Lainnya",
+                                dialogueJa = cursor.getString(10) ?: "",
+                                dialogueKana = cursor.getString(11) ?: "",
+                                dialogueId = cursor.getString(12) ?: "",
+                                testQuestionJa = cursor.getString(13) ?: "",
+                                testOptions = cursor.getString(14) ?: "",
+                                testExplanation = cursor.getString(15) ?: ""
+                            )
+                        )
+                    }
+                }
+                if (grammarList.isNotEmpty()) {
+                    grammarDao().insertGrammar(grammarList)
+                }
+
+                Log.d("ObenkyouPro", "Catalog sync success: ${particleList.size} particles, ${grammarList.size} grammar loaded into Room")
+            } finally {
+                seedDb.close()
+            }
+        } catch (e: Exception) {
+            Log.e("ObenkyouPro", "syncCatalogFromAsset failed", e)
+        } finally {
+            if (tempFile.exists()) {
+                tempFile.delete()
+            }
+        }
     }
 }

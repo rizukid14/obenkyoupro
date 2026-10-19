@@ -39,9 +39,20 @@ class ObenkyouApp : Application() {
         soundEffectManager = SoundEffectManager(this)
         AppPreferences.syncEngine(this)
 
-        // Pulihkan otomatis progres jika user_stats kosong akibat migrasi database
+        // Sinkronisasi dataset master dan pulihkan otomatis progres jika diperlukan
         appScope.launch {
             try {
+                // Auto-sync dataset referensi (partikel & tata bahasa) dari asset ke database lokal
+                val currentVersion = 4
+                val lastVersion = AppPreferences.getCatalogSyncVersion(this@ObenkyouApp)
+                val grammarCount = database.grammarDao().getGrammarCount()
+                val particleCount = database.particleDao().getParticlesCount()
+
+                if (lastVersion < currentVersion || grammarCount < 82 || particleCount < 35) {
+                    database.syncCatalogFromAsset(this@ObenkyouApp)
+                    AppPreferences.setCatalogSyncVersion(this@ObenkyouApp, currentVersion)
+                }
+
                 if (database.userStatDao().getCount() == 0) {
                     val history = HistoryStore.getAll(this@ObenkyouApp)
                     if (history.isNotEmpty()) {
@@ -51,7 +62,7 @@ class ObenkyouApp : Application() {
                     }
                 }
             } catch (e: Exception) {
-                android.util.Log.e("ObenkyouPro", "Auto-restore progress failed", e)
+                android.util.Log.e("ObenkyouPro", "Auto-sync or restore progress failed", e)
             }
         }
     }

@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import com.obenkyou.pro.ui.animations.EntranceAnimation
+import com.obenkyou.pro.ui.animations.entrance
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -227,7 +230,7 @@ fun ParticleListScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    items(filteredParticles, key = { it.particle }) { item ->
+                    itemsIndexed(filteredParticles, key = { _, it -> it.particle }) { index, item ->
                         val statKey = AppDatabase.statKey("PARTICLE", item.particle)
                         val stat = statsEntityMap[statKey]
                         val weight = stat?.statisticalWeight ?: 100
@@ -235,6 +238,11 @@ fun ParticleListScreen(
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .entrance(
+                                    animation = EntranceAnimation.FADE_IN_UP,
+                                    durationMillis = 180,
+                                    delayMillis = (index * 15).coerceAtMost(60)
+                                )
                                 .bounce()
                                 .clickable {
                                     soundManager.playCardTap()
@@ -251,18 +259,26 @@ fun ParticleListScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    val particleFontSize = when {
+                                        item.particle.length >= 3 -> 12.sp
+                                        item.particle.length == 2 -> 15.sp
+                                        else -> 20.sp
+                                    }
                                     Box(
                                         modifier = Modifier
-                                            .size(38.dp)
+                                            .size(width = 48.dp, height = 38.dp)
                                             .clip(RoundedCornerShape(8.dp))
-                                            .background(palette.surfaceVariant),
+                                            .background(palette.surfaceVariant)
+                                            .padding(horizontal = 4.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
                                             text = item.particle,
-                                            fontSize = 22.sp,
+                                            fontSize = particleFontSize,
                                             fontWeight = FontWeight.Bold,
-                                            color = palette.primary
+                                            color = palette.primary,
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
                                     Spacer(modifier = Modifier.width(12.dp))

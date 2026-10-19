@@ -31,6 +31,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import com.obenkyou.pro.ui.animations.EntranceAnimation
+import com.obenkyou.pro.ui.animations.entrance
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -106,7 +109,7 @@ val CATEGORY_METADATA_LIST = listOf(
         subtitle = "Bentuk Potensial, Kesanggupan & Daya Tangkap",
         description = "Membahas apa yang mampu kamu lakukan (~ことができる, bentuk potensial ~える/~られる), keahlian praktis (~が得意), hingga hal-hal yang tertangkap mata/telinga (~が見える, ~が聞こえる).",
         icon = Icons.Default.School,
-        previewPatterns = listOf("〜ことができる", "〜可能形 (Bisa)", "〜が見える/聞こえる", "〜が得意/苦手", "〜わけがない")
+        previewPatterns = listOf("〜ことができる", "〜可能形", "〜が見える", "〜が得意", "〜わけがない")
     ),
     RelatableCategoryMeta(
         name = "Boleh Nggak Ya? (Izin & Larangan)",
@@ -162,14 +165,14 @@ val CATEGORY_METADATA_LIST = listOf(
         subtitle = "Dugaan Visual, Kabar Burung & Asumsi Kuat",
         description = "Membedakan apa yang kamu lihat langsung (~そうだ: mendung, kayaknya mau hujan) vs apa yang kamu dengar dari orang lain (~そうだ: katanya besok hujan), dugaan santai (~みたい), hingga asumsi kuat (~はず).",
         icon = Icons.Default.Lightbulb,
-        previewPatterns = listOf("〜そうだ (tampak)", "〜そうだ (kabar)", "〜らしい", "〜みたい", "〜はず", "〜に違いない")
+        previewPatterns = listOf("〜そうだ", "〜らしい", "〜みたい", "〜はず", "〜に違いない")
     ),
     RelatableCategoryMeta(
         name = "Waduh Kelepasan!",
         subtitle = "Penyesalan, Ketidaksengajaan & Persiapan",
         description = "Saat kamu melakukan kekhilafan tanpa sengaja (~てしまう, ~ちゃった), membiarkan kondisi terbengkalai (~っぱなし), hingga persiapan matang sebelum terjadi apa-apa (~ておく, ~てある).",
         icon = Icons.Default.Quiz,
-        previewPatterns = listOf("〜てしまう", "〜ちゃう/じゃう", "〜ておく", "〜てある", "〜っぱなし", "〜たきり")
+        previewPatterns = listOf("〜てしまう", "〜ちゃう", "〜ておく", "〜てある", "〜っぱなし", "〜たきり")
     ),
     RelatableCategoryMeta(
         name = "Waktu, Sambil & Saat Ini",
@@ -412,10 +415,15 @@ fun GrammarListScreen(
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                items(searchResults, key = { it.id }) { grammar ->
+                                itemsIndexed(searchResults, key = { _, it -> it.id }) { index, grammar ->
                                     GrammarItemCard(
                                         grammar = grammar,
                                         palette = palette,
+                                        modifier = Modifier.entrance(
+                                            animation = EntranceAnimation.FADE_IN_UP,
+                                            durationMillis = 180,
+                                            delayMillis = (index * 15).coerceAtMost(60)
+                                        ),
                                         onClick = {
                                             soundManager.playCardTap()
                                             onGrammarSelected(grammar.id)
@@ -437,7 +445,9 @@ fun GrammarListScreen(
                             // Header Banner Kategori
                             item {
                                 Surface(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .entrance(EntranceAnimation.BOUNCE_IN_DOWN, durationMillis = 200),
                                     shape = RoundedCornerShape(16.dp),
                                     color = palette.surfaceVariant.copy(alpha = 0.7f),
                                     border = BorderStroke(1.dp, palette.outline)
@@ -491,10 +501,15 @@ fun GrammarListScreen(
                                     }
                                 }
                             } else {
-                                items(currentCategoryGrammar, key = { it.id }) { grammar ->
+                                itemsIndexed(currentCategoryGrammar, key = { _, it -> it.id }) { index, grammar ->
                                     GrammarItemCard(
                                         grammar = grammar,
                                         palette = palette,
+                                        modifier = Modifier.entrance(
+                                            animation = EntranceAnimation.FADE_IN_UP,
+                                            durationMillis = 180,
+                                            delayMillis = (index * 15).coerceAtMost(60)
+                                        ),
                                         onClick = {
                                             soundManager.playCardTap()
                                             onGrammarSelected(grammar.id)
@@ -512,7 +527,7 @@ fun GrammarListScreen(
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            items(CATEGORY_METADATA_LIST, key = { it.name }) { catMeta ->
+                            itemsIndexed(CATEGORY_METADATA_LIST, key = { _, it -> it.name }) { index, catMeta ->
                                 val itemsInCat = remember(grammarList, catMeta.name, selectedJlpt) {
                                     grammarList.filter { item ->
                                         val matchCat = item.category.equals(catMeta.name, ignoreCase = true)
@@ -525,6 +540,11 @@ fun GrammarListScreen(
                                     meta = catMeta,
                                     itemCount = itemsInCat.size,
                                     palette = palette,
+                                    modifier = Modifier.entrance(
+                                        animation = EntranceAnimation.FADE_IN_UP,
+                                        durationMillis = 180,
+                                        delayMillis = (index * 15).coerceAtMost(60)
+                                    ),
                                     onClick = {
                                         soundManager.playCardTap()
                                         activeCategory = catMeta.name
@@ -547,10 +567,11 @@ fun CategoryBentoCard(
     meta: RelatableCategoryMeta,
     itemCount: Int,
     palette: com.obenkyou.pro.ui.theme.ObenkyouThemePalette,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .bounceClick(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
@@ -637,32 +658,40 @@ fun CategoryBentoCard(
             // Chip preview pola di dalam kategori
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                meta.previewPatterns.take(4).forEach { pattern ->
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = palette.surfaceVariant.copy(alpha = 0.6f),
-                        border = BorderStroke(0.8.dp, palette.outline.copy(alpha = 0.5f))
-                    ) {
-                        Text(
-                            text = pattern,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = palette.textPrimary,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
-                        )
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    meta.previewPatterns.take(3).forEach { pattern ->
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = palette.surfaceVariant.copy(alpha = 0.6f),
+                            border = BorderStroke(0.8.dp, palette.outline.copy(alpha = 0.5f))
+                        ) {
+                            Text(
+                                text = pattern,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.textPrimary,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                            )
+                        }
                     }
                 }
-
-                Spacer(modifier = Modifier.weight(1f))
 
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = "Buka",
                     tint = palette.textSecondary,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier
+                        .size(18.dp)
+                        .padding(start = 4.dp)
                 )
             }
         }
@@ -676,10 +705,11 @@ fun CategoryBentoCard(
 fun GrammarItemCard(
     grammar: GrammarEntity,
     palette: com.obenkyou.pro.ui.theme.ObenkyouThemePalette,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .bounceClick(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
