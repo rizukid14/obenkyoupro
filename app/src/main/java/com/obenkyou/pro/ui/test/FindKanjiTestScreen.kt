@@ -94,6 +94,7 @@ import com.obenkyou.pro.ui.animations.AttentionAnimation
 import com.obenkyou.pro.ui.animations.attention
 import com.obenkyou.pro.ui.components.FullTextDetailData
 import com.obenkyou.pro.ui.components.FullTextDetailDialog
+import com.obenkyou.pro.ui.components.TestSessionHistoryBox
 import com.obenkyou.pro.ui.components.bounceClick
 import com.obenkyou.pro.ui.learn.KanjiDetailScreen
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
@@ -239,9 +240,9 @@ fun FindKanjiTestScreen(
         },
         bottomBar = {
             if (!session.finished) {
-                activeFeedback?.let { feedback ->
+                if (activeFeedback != null) {
                     BottomAnswerDrawer(
-                        feedback = feedback,
+                        feedback = activeFeedback!!,
                         allKanjiMap = kanjiMap,
                         onOpenLearn = { overlayChain.clear(); overlayChain.add(it) },
                         onNextQuestion = {
@@ -269,6 +270,16 @@ fun FindKanjiTestScreen(
                             aiTargetItem = it
                             showAiSensei = true
                         }
+                    )
+                } else if (session.testedItems.isNotEmpty()) {
+                    TestSessionHistoryBox(
+                        testedItems = session.testedItems,
+                        allKanjiMap = kanjiMap,
+                        onKanjiClick = { kanjiChar ->
+                            overlayChain.clear()
+                            overlayChain.add(kanjiChar)
+                        },
+                        modifier = Modifier.padding(bottom = 12.dp)
                     )
                 }
             }

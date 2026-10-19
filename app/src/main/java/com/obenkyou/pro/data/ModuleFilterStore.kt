@@ -36,6 +36,28 @@ object ModuleFilterStore {
     fun getKanjiJlpt(context: Context): Int = prefs(context).getInt(KANJI_JLPT, 0)
     fun setKanjiJlpt(context: Context, level: Int) = prefs(context).edit().putInt(KANJI_JLPT, level).apply()
 
+    fun getKanjiJlptSet(context: Context): Set<Int> {
+        val raw = prefs(context).getString("${KANJI_JLPT}_set", null)
+        if (raw != null) {
+            return raw.split(",")
+                .mapNotNull { it.trim().toIntOrNull() }
+                .filter { it in 1..5 }
+                .toSet()
+        }
+        val legacy = getKanjiJlpt(context)
+        return if (legacy in 1..5) setOf(legacy) else emptySet()
+    }
+
+    fun setKanjiJlptSet(context: Context, levels: Set<Int>) {
+        val valid = levels.filter { it in 1..5 }.toSet()
+        val serialized = valid.joinToString(",")
+        val legacySingle = if (valid.size == 1) valid.first() else 0
+        prefs(context).edit()
+            .putString("${KANJI_JLPT}_set", serialized)
+            .putInt(KANJI_JLPT, legacySingle)
+            .apply()
+    }
+
     fun getKanjiSearch(context: Context): String = prefs(context).getString(KANJI_SEARCH, "").orEmpty()
     fun setKanjiSearch(context: Context, query: String) = prefs(context).edit().putString(KANJI_SEARCH, query).apply()
 
@@ -48,6 +70,7 @@ object ModuleFilterStore {
     fun resetKanjiFilters(context: Context) {
         prefs(context).edit()
             .putInt(KANJI_JLPT, 0)
+            .remove("${KANJI_JLPT}_set")
             .putString(KANJI_SEARCH, "")
             .putString(KANJI_MASTERY, "ALL")
             .apply()

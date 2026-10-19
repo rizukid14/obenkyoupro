@@ -94,8 +94,8 @@ fun KanjiListScreen(
     val statsEntityMap = remember(statsList) { statsList.associateBy { it.itemId } }
     val statsMap = remember(statsList) { statsList.associateBy({ it.itemId }, { it.statisticalWeight }) }
 
-    // Memori & Persistensi Filter antar Navigasi
-    var selectedJlpt by remember { mutableIntStateOf(ModuleFilterStore.getKanjiJlpt(context)) }
+    // Memori & Persistensi Filter antar Navigasi (Multi-Select JLPT Levels)
+    var selectedJlptLevels by remember { mutableStateOf(ModuleFilterStore.getKanjiJlptSet(context)) }
     var searchQuery by remember { mutableStateOf(ModuleFilterStore.getKanjiSearch(context)) }
     var isGridView by remember { mutableStateOf(ModuleFilterStore.getKanjiIsGrid(context)) }
     var selectedMastery by remember { mutableStateOf(ModuleFilterStore.getKanjiMastery(context)) }
@@ -106,11 +106,22 @@ fun KanjiListScreen(
     // layar, sehingga scroll ke atas/bawah memicu ulang animasi dan membuat daftar tersendat.
     val animatedKanji = remember { mutableSetOf<String>() }
 
-    val hasActiveFilter = selectedJlpt != 0 || searchQuery.isNotBlank() || selectedMastery != "ALL"
+    val hasActiveFilter = selectedJlptLevels.isNotEmpty() || searchQuery.isNotBlank() || selectedMastery != "ALL"
 
-    fun updateJlpt(level: Int) {
-        selectedJlpt = level
-        ModuleFilterStore.setKanjiJlpt(context, level)
+    fun updateJlptLevels(levels: Set<Int>) {
+        selectedJlptLevels = levels
+        ModuleFilterStore.setKanjiJlptSet(context, levels)
+    }
+
+    fun toggleJlptLevel(level: Int) {
+        val next = if (level == 0) {
+            emptySet()
+        } else if (selectedJlptLevels.contains(level)) {
+            selectedJlptLevels - level
+        } else {
+            selectedJlptLevels + level
+        }
+        updateJlptLevels(next)
     }
 
     fun updateSearch(query: String) {
@@ -130,23 +141,23 @@ fun KanjiListScreen(
 
     fun resetAllFilters() {
         soundManager.playCardTap()
-        updateJlpt(0)
+        updateJlptLevels(emptySet())
         updateSearch("")
         updateMastery("ALL")
         ModuleFilterStore.resetKanjiFilters(context)
     }
 
-    val currentPoolKeys = remember(kanjiList, selectedJlpt) {
-        val pool = if (selectedJlpt == 0) kanjiList else kanjiList.filter { it.jlptLevel == selectedJlpt }
+    val currentPoolKeys = remember(kanjiList, selectedJlptLevels) {
+        val pool = if (selectedJlptLevels.isEmpty()) kanjiList else kanjiList.filter { selectedJlptLevels.contains(it.jlptLevel) }
         pool.map { AppDatabase.statKey("KANJI", it.kanji) }
     }
     val poolMasteryCounts = remember(currentPoolKeys, statsMap) {
         MasteryColorMapper.calculateItemDistribution(currentPoolKeys, statsMap)
     }
 
-    val filteredKanji = remember(kanjiList, selectedJlpt, searchQuery, selectedMastery, statsEntityMap) {
+    val filteredKanji = remember(kanjiList, selectedJlptLevels, searchQuery, selectedMastery, statsEntityMap) {
         val filtered = kanjiList.filter { item ->
-            val matchJlpt = selectedJlpt == 0 || item.jlptLevel == selectedJlpt
+            val matchJlpt = selectedJlptLevels.isEmpty() || selectedJlptLevels.contains(item.jlptLevel)
             val matchSearch = searchQuery.isBlank() ||
                     item.kanji.contains(searchQuery) ||
                     item.meaningId.contains(searchQuery, ignoreCase = true) ||
@@ -280,7 +291,7 @@ fun KanjiListScreen(
                             fontWeight = FontWeight.Bold,
                             color = palette.textPrimary
                         )
-                        val activeFilterCount = (if (selectedJlpt != 0) 1 else 0) +
+                        val activeFilterCount = (if (selectedJlptLevels.isNotEmpty()) 1 else 0) +
                             (if (selectedMastery != "ALL") 1 else 0)
                         if (activeFilterCount > 0) {
                             Spacer(modifier = Modifier.width(6.dp))
@@ -310,7 +321,7 @@ fun KanjiListScreen(
                 if (showFilters) {
                     Spacer(modifier = Modifier.height(8.dp))
 
-                // JLPT Filter Chips (Scrollable horizontal & tidak gepeng)
+                // JLPT Multi-Select Filter Chips (Scrollable horizontal & tidak gepeng)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -319,10 +330,14 @@ fun KanjiListScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     listOf(0 to "Semua", 5 to "N5", 4 to "N4", 3 to "N3", 2 to "N2", 1 to "N1").forEach { (level, label) ->
+                        val isSelected = if (level == 0) selectedJlptLevels.isEmpty() else selectedJlptLevels.contains(level)
                         FilterChip(
-                            selected = selectedJlpt == level,
-                            onClick = { updateJlpt(level) },
-                            label = { Text(label, fontSize = 12.sp, fontWeight = if (selectedJlpt == level) FontWeight.Bold else FontWeight.Medium) },
+                            selected = isSelected,
+                            onClick = {
+                                soundManager.playCardTap()
+                                toggleJlptLevel(level)
+                            },
+                            label = { Text(label, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) },
                             shape = RoundedCornerShape(10.dp)
                         )
                     }
@@ -330,7 +345,7 @@ fun KanjiListScreen(
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                // Mastery Status Filter Chips (Scrollable horizontal & label ringkas)
+                // Mastery Status Filter Chips (Scrollable horizontal & label ringkas - Single Selection)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -367,8 +382,14 @@ fun KanjiListScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
+                val jlptHeaderTitle = when {
+                    selectedJlptLevels.isEmpty() -> "Penguasaan Kanji (Semua)"
+                    selectedJlptLevels.size == 1 -> "Penguasaan Kanji (JLPT N${selectedJlptLevels.first()})"
+                    else -> "Penguasaan Kanji (" + selectedJlptLevels.sortedDescending().joinToString(" + ") { "N$it" } + ")"
+                }
+
                 LearnMasteryHeaderCard(
-                    title = "Progres Penguasaan Kanji${if (selectedJlpt == 0) " (Semua)" else " (JLPT N$selectedJlpt)"}",
+                    title = jlptHeaderTitle,
                     counts = poolMasteryCounts
                 )
                 }
