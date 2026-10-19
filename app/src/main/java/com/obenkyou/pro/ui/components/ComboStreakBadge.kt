@@ -33,14 +33,15 @@ import com.obenkyou.pro.ui.theme.StreakFire
 @Composable
 fun ComboStreakBadge(
     streakCount: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
     if (streakCount < 2) return
 
     val infiniteTransition = rememberInfiniteTransition(label = "streak")
     val scale by infiniteTransition.animateFloat(
         initialValue = 1.0f,
-        targetValue = 1.15f,
+        targetValue = 1.12f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 400, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
@@ -53,21 +54,21 @@ fun ComboStreakBadge(
             .scale(scale)
             .background(StreakFire, RoundedCornerShape(12.dp))
             .border(1.5.dp, GoldReward, RoundedCornerShape(12.dp))
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .padding(horizontal = if (compact) 7.dp else 10.dp, vertical = if (compact) 3.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = Icons.Filled.LocalFireDepartment,
             contentDescription = null,
             tint = Color.White,
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(if (compact) 14.dp else 16.dp)
         )
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(modifier = Modifier.width(if (compact) 3.dp else 4.dp))
         Text(
-            text = "x$streakCount STREAK!",
+            text = if (compact) "x$streakCount" else "x$streakCount STREAK!",
             color = Color.White,
             fontWeight = FontWeight.Bold,
-            fontSize = 12.sp
+            fontSize = if (compact) 11.sp else 12.sp
         )
     }
 }

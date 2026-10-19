@@ -167,7 +167,8 @@ fun ParticleTestScreen(
                     errors = session.errors,
                     currentIndex = session.index,
                     totalQuestions = session.total,
-                    onBack = handleBack
+                    onBack = handleBack,
+                    streak = streak
                 )
             } else {
                 TopAppBar(
@@ -397,6 +398,7 @@ fun ParticleTestScreen(
                                             } else {
                                                 soundManager.playCorrectChime(streak)
                                             }
+                                            showConfetti = true
                                             ObenkyouApp.instance.appScope.launch {
                                                 val res = database.recordAnswer("PARTICLE", target.particle, true)
                                                 val isMastered = res.oldWeight < 20
@@ -421,6 +423,7 @@ fun ParticleTestScreen(
                                             }
                                         } else {
                                             streak = 0
+                                            showConfetti = false
                                             soundManager.playWrongThud()
                                             ObenkyouApp.instance.onWrongAnswer()
                                                 ObenkyouApp.instance.appScope.launch {

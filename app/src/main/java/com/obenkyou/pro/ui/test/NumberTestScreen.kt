@@ -62,6 +62,10 @@ import com.obenkyou.pro.data.AppDatabase
 import com.obenkyou.pro.data.HistoryEntry
 import com.obenkyou.pro.data.HistoryStore
 import com.obenkyou.pro.data.entity.NumberEntity
+import androidx.compose.ui.zIndex
+import androidx.compose.foundation.layout.offset
+import com.obenkyou.pro.ui.components.FloatingStreakPopup
+import com.obenkyou.pro.ui.components.ConfettiParticleBurst
 import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
 import com.obenkyou.pro.domain.engine.XpEngine
 import com.obenkyou.pro.ui.components.QuizTopBar
@@ -88,6 +92,8 @@ fun NumberTestScreen(
     val statsMap = remember(userStats) { userStats.associateBy({ it.itemId }, { it.statisticalWeight }) }
 
     val session = rememberTestSession("NUMBER", "BASIC")
+    var streak by remember { mutableIntStateOf(0) }
+    var showConfetti by remember { mutableStateOf(false) }
 
     var target by remember { mutableStateOf<NumberEntity?>(null) }
     var choices by remember { mutableStateOf<List<NumberEntity>>(emptyList()) }
@@ -119,6 +125,7 @@ fun NumberTestScreen(
     fun loadNewQuestion() {
         if (numberList.size < 2) return
         chosenId = null
+        showConfetti = false
         val t = StatisticalWeightEngine.selectWeightedItem(numberList) { item ->
             statsMap[AppDatabase.statKey("NUMBER", item.id)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
         } ?: numberList.random()
@@ -152,7 +159,8 @@ fun NumberTestScreen(
                     errors = session.errors,
                     currentIndex = session.index,
                     totalQuestions = session.total,
-                    onBack = handleBack
+                    onBack = handleBack,
+                    streak = streak
                 )
             } else {
                 TopAppBar(
@@ -191,15 +199,16 @@ fun NumberTestScreen(
             )
             return@Scaffold
         }
-        val t = target
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(scrollState)
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            val t = target
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .verticalScroll(scrollState)
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
             if (t == null) {
                 Text("Memuat angka...", color = palette.textSecondary)
                 return@Column
@@ -289,79 +298,105 @@ fun NumberTestScreen(
 
                     Box(
                         modifier = Modifier
-                            .attention(
-                                trigger = when {
-                                    chosenId == null -> null
-                                    isCorrect -> "correct"
-                                    isChosen -> "wrong"
-                                    else -> null
-                                },
-                                animation = if (isChosen && !isCorrect) AttentionAnimation.SHAKE else AttentionAnimation.TADA
-                            )
                             .fillMaxWidth()
-                            .bounceClick(enabled = chosenId == null) {
-                                chosenId = choice.id
-                                session.record(isCorrect)
-                                if (isCorrect) {
-                                    soundManager.playCorrectChime(session.score + 1)
-                                    ObenkyouApp.instance.appScope.launch {
-                                        val res = database.recordAnswer("NUMBER", t.id, true)
-                                        val isMastered = res.oldWeight < 20
-                                        val awarded = ObenkyouApp.instance.onCorrectAnswer(
-                                            baseXp = XpEngine.getBaseXp(XpEngine.Module.NUMBER),
-                                            isAlreadyMastered = isMastered
-                                        )
-                                        session.recordItemResult(
-                                            itemId = t.id,
-                                            displayName = t.kanji,
-                                            subtext = "${t.arabic} • ${t.kana} (${t.romaji})",
-                                            wasCorrect = true,
-                                            oldWeight = res.oldWeight,
-                                            newWeight = res.newWeight,
-                                            correctAnswer = t.romaji,
-                                            earnedXp = awarded
-                                        )
-                                    }
-                                } else {
-                                    soundManager.playWrongThud()
-                                    ObenkyouApp.instance.onWrongAnswer()
-                                    ObenkyouApp.instance.appScope.launch {
-                                        val res = database.recordAnswer("NUMBER", t.id, false)
-                                        session.recordItemResult(
-                                            itemId = t.id,
-                                            displayName = t.kanji,
-                                            subtext = "${t.arabic} • ${t.kana} (${t.romaji})",
-                                            wasCorrect = false,
-                                            oldWeight = res.oldWeight,
-                                            newWeight = res.newWeight,
-                                            correctAnswer = t.romaji,
-                                            selectedAnswer = choice.romaji
-                                        )
-                                    }
-                                }
-                            }
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(cardBg)
-                            .border(BorderStroke(1.5.dp, cardBorder), RoundedCornerShape(14.dp)),
+                            .zIndex(if (chosenId != null && isCorrect) 30f else 1f),
                         contentAlignment = Alignment.Center
                     ) {
-                        Row(
+                        Box(
                             modifier = Modifier
+                                .attention(
+                                    trigger = when {
+                                        chosenId == null -> null
+                                        isCorrect -> "correct"
+                                        isChosen -> "wrong"
+                                        else -> null
+                                    },
+                                    animation = if (isChosen && !isCorrect) AttentionAnimation.SHAKE else AttentionAnimation.TADA
+                                )
                                 .fillMaxWidth()
-                                .padding(16.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                                .bounceClick(enabled = chosenId == null) {
+                                    chosenId = choice.id
+                                    session.record(isCorrect)
+                                    if (isCorrect) {
+                                        streak++
+                                        if (streak % 5 == 0) {
+                                            soundManager.playStreakFanfare()
+                                        } else {
+                                            soundManager.playCorrectChime(streak)
+                                        }
+                                        showConfetti = true
+                                        ObenkyouApp.instance.appScope.launch {
+                                            val res = database.recordAnswer("NUMBER", t.id, true)
+                                            val isMastered = res.oldWeight < 20
+                                            val awarded = ObenkyouApp.instance.onCorrectAnswer(
+                                                baseXp = XpEngine.getBaseXp(XpEngine.Module.NUMBER),
+                                                isAlreadyMastered = isMastered
+                                            )
+                                            session.recordItemResult(
+                                                itemId = t.id,
+                                                displayName = t.kanji,
+                                                subtext = "${t.arabic} • ${t.kana} (${t.romaji})",
+                                                wasCorrect = true,
+                                                oldWeight = res.oldWeight,
+                                                newWeight = res.newWeight,
+                                                correctAnswer = t.romaji,
+                                                earnedXp = awarded
+                                            )
+                                        }
+                                    } else {
+                                        streak = 0
+                                        showConfetti = false
+                                        soundManager.playWrongThud()
+                                        ObenkyouApp.instance.onWrongAnswer()
+                                        ObenkyouApp.instance.appScope.launch {
+                                            val res = database.recordAnswer("NUMBER", t.id, false)
+                                            session.recordItemResult(
+                                                itemId = t.id,
+                                                displayName = t.kanji,
+                                                subtext = "${t.arabic} • ${t.kana} (${t.romaji})",
+                                                wasCorrect = false,
+                                                oldWeight = res.oldWeight,
+                                                newWeight = res.newWeight,
+                                                correctAnswer = t.romaji,
+                                                selectedAnswer = choice.romaji
+                                            )
+                                        }
+                                    }
+                                }
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(cardBg)
+                                .border(BorderStroke(1.5.dp, cardBorder), RoundedCornerShape(14.dp)),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = choice.kana,
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (chosenId != null && isCorrect) palette.success else palette.kunyomiColor
-                            )
-                            Text(
-                                text = choice.romaji,
-                                fontSize = 16.sp,
-                                color = palette.textPrimary
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = choice.kana,
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (chosenId != null && isCorrect) palette.success else palette.kunyomiColor
+                                )
+                                Text(
+                                    text = choice.romaji,
+                                    fontSize = 16.sp,
+                                    color = palette.textPrimary
+                                )
+                            }
+                        }
+
+                        // Floating Streak Popup tepat menempel di atas kartu jawaban benar saat combo >= 2
+                        if (chosenId != null && isCorrect && streak >= 2) {
+                            FloatingStreakPopup(
+                                streakCount = streak,
+                                trigger = showConfetti,
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .offset(y = (-18).dp)
                             )
                         }
                     }
@@ -397,11 +432,15 @@ fun NumberTestScreen(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
                 ) {
-                    Text("Lanjut Soal Berikutnya ▶", fontWeight = FontWeight.Bold, color = palette.onPrimary)
+                    Text("Lanjut Soal Berikutnya", fontWeight = FontWeight.Bold, color = palette.onPrimary)
                 }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
         }
+
+        ConfettiParticleBurst(trigger = showConfetti)
     }
 }
+}
+

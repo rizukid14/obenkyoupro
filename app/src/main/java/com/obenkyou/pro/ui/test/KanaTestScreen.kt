@@ -62,6 +62,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obenkyou.pro.ObenkyouApp
+import androidx.compose.ui.zIndex
+import androidx.compose.foundation.layout.offset
+import com.obenkyou.pro.ui.components.FloatingStreakPopup
+import com.obenkyou.pro.ui.components.ConfettiParticleBurst
 import com.obenkyou.pro.data.AppDatabase
 import com.obenkyou.pro.data.HistoryEntry
 import com.obenkyou.pro.data.HistoryStore
@@ -89,6 +93,8 @@ fun KanaTestScreen(
     val statsMap = remember(userStats) { userStats.associateBy({ it.itemId }, { it.statisticalWeight }) }
 
     val session = rememberTestSession("KANA", kanaType)
+    var streak by remember { mutableIntStateOf(0) }
+    var showConfetti by remember { mutableStateOf(false) }
 
     var target by remember { mutableStateOf<KanaEntity?>(null) }
     var choices by remember { mutableStateOf<List<KanaEntity>>(emptyList()) }
@@ -120,6 +126,7 @@ fun KanaTestScreen(
     fun loadNewQuestion() {
         if (kanaList.size < 2) return
         chosenId = null
+        showConfetti = false
         val t = StatisticalWeightEngine.selectWeightedItem(kanaList) { item ->
             statsMap[AppDatabase.statKey("KANA", item.character)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
         } ?: kanaList.random()
@@ -153,7 +160,8 @@ fun KanaTestScreen(
                     errors = session.errors,
                     currentIndex = session.index,
                     totalQuestions = session.total,
-                    onBack = handleBack
+                    onBack = handleBack,
+                    streak = streak
                 )
             } else {
                 TopAppBar(
@@ -192,15 +200,16 @@ fun KanaTestScreen(
             )
             return@Scaffold
         }
-        val t = target
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(scrollState)
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            val t = target
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .verticalScroll(scrollState)
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
             if (t == null) {
                 Text("Memuat kana...", color = palette.textSecondary)
                 return@Column
@@ -284,73 +293,99 @@ fun KanaTestScreen(
 
                     Box(
                         modifier = Modifier
-                            .attention(
-                                trigger = when {
-                                    chosenId == null -> null
-                                    isCorrect -> "correct"
-                                    isChosen -> "wrong"
-                                    else -> null
-                                },
-                                animation = if (isChosen && !isCorrect) AttentionAnimation.SHAKE else AttentionAnimation.TADA
-                            )
                             .fillMaxWidth()
-                            .bounceClick(enabled = chosenId == null) {
-                                chosenId = choice.id
-                                session.record(isCorrect)
-                                if (isCorrect) {
-                                    soundManager.playCorrectChime(session.score + 1)
-                                    ObenkyouApp.instance.appScope.launch {
-                                        val res = database.recordAnswer("KANA", t.character, true)
-                                        val isMastered = res.oldWeight < 20
-                                        val awarded = ObenkyouApp.instance.onCorrectAnswer(
-                                            baseXp = XpEngine.getBaseXp(XpEngine.Module.KANA),
-                                            isAlreadyMastered = isMastered
-                                        )
-                                        session.recordItemResult(
-                                            itemId = t.character,
-                                            displayName = t.character,
-                                            subtext = "Romaji: ${t.romaji}",
-                                            wasCorrect = true,
-                                            oldWeight = res.oldWeight,
-                                            newWeight = res.newWeight,
-                                            correctAnswer = t.romaji,
-                                            earnedXp = awarded
-                                        )
-                                    }
-                                } else {
-                                    soundManager.playWrongThud()
-                                    ObenkyouApp.instance.onWrongAnswer()
-                                    ObenkyouApp.instance.appScope.launch {
-                                        val res = database.recordAnswer("KANA", t.character, false)
-                                        session.recordItemResult(
-                                            itemId = t.character,
-                                            displayName = t.character,
-                                            subtext = "Romaji: ${t.romaji}",
-                                            wasCorrect = false,
-                                            oldWeight = res.oldWeight,
-                                            newWeight = res.newWeight,
-                                            correctAnswer = t.romaji,
-                                            selectedAnswer = choice.romaji
-                                        )
-                                    }
-                                }
-                            }
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(cardBg)
-                            .border(BorderStroke(1.5.dp, cardBorder), RoundedCornerShape(14.dp)),
+                            .zIndex(if (chosenId != null && isCorrect) 30f else 1f),
                         contentAlignment = Alignment.Center
                     ) {
                         Box(
                             modifier = Modifier
+                                .attention(
+                                    trigger = when {
+                                        chosenId == null -> null
+                                        isCorrect -> "correct"
+                                        isChosen -> "wrong"
+                                        else -> null
+                                    },
+                                    animation = if (isChosen && !isCorrect) AttentionAnimation.SHAKE else AttentionAnimation.TADA
+                                )
                                 .fillMaxWidth()
-                                .padding(16.dp),
+                                .bounceClick(enabled = chosenId == null) {
+                                    chosenId = choice.id
+                                    session.record(isCorrect)
+                                    if (isCorrect) {
+                                        streak++
+                                        if (streak % 5 == 0) {
+                                            soundManager.playStreakFanfare()
+                                        } else {
+                                            soundManager.playCorrectChime(streak)
+                                        }
+                                        showConfetti = true
+                                        ObenkyouApp.instance.appScope.launch {
+                                            val res = database.recordAnswer("KANA", t.character, true)
+                                            val isMastered = res.oldWeight < 20
+                                            val awarded = ObenkyouApp.instance.onCorrectAnswer(
+                                                baseXp = XpEngine.getBaseXp(XpEngine.Module.KANA),
+                                                isAlreadyMastered = isMastered
+                                            )
+                                            session.recordItemResult(
+                                                itemId = t.character,
+                                                displayName = t.character,
+                                                subtext = "Romaji: ${t.romaji}",
+                                                wasCorrect = true,
+                                                oldWeight = res.oldWeight,
+                                                newWeight = res.newWeight,
+                                                correctAnswer = t.romaji,
+                                                earnedXp = awarded
+                                            )
+                                        }
+                                    } else {
+                                        streak = 0
+                                        showConfetti = false
+                                        soundManager.playWrongThud()
+                                        ObenkyouApp.instance.onWrongAnswer()
+                                        ObenkyouApp.instance.appScope.launch {
+                                            val res = database.recordAnswer("KANA", t.character, false)
+                                            session.recordItemResult(
+                                                itemId = t.character,
+                                                displayName = t.character,
+                                                subtext = "Romaji: ${t.romaji}",
+                                                wasCorrect = false,
+                                                oldWeight = res.oldWeight,
+                                                newWeight = res.newWeight,
+                                                correctAnswer = t.romaji,
+                                                selectedAnswer = choice.romaji
+                                            )
+                                        }
+                                    }
+                                }
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(cardBg)
+                                .border(BorderStroke(1.5.dp, cardBorder), RoundedCornerShape(14.dp)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = choice.romaji,
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (chosenId != null && isCorrect) palette.masteryMastered else palette.textPrimary
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = choice.romaji,
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (chosenId != null && isCorrect) palette.masteryMastered else palette.textPrimary
+                                )
+                            }
+                        }
+
+                        // Floating Streak Popup tepat menempel di atas kartu jawaban benar saat combo >= 2
+                        if (chosenId != null && isCorrect && streak >= 2) {
+                            FloatingStreakPopup(
+                                streakCount = streak,
+                                trigger = showConfetti,
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .offset(y = (-18).dp)
                             )
                         }
                     }
@@ -398,5 +433,8 @@ fun KanaTestScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
         }
+
+        ConfettiParticleBurst(trigger = showConfetti)
     }
+}
 }

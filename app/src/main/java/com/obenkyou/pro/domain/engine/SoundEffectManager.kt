@@ -60,11 +60,11 @@ class SoundEffectManager(private val context: Context) {
     fun playCorrectChime(streak: Int = 1) {
         if (AppPreferences.isSfxEnabled(context) && soundCorrectId != 0) {
             val pitch = when (streak % 5) {
-                1 -> 1.00f
-                2 -> 1.04f
-                3 -> 1.08f
-                4 -> 1.12f
-                else -> 1.00f
+                1 -> 1.0000f // Do (Root natural)
+                2 -> 1.1225f // Re (Major 2nd, +2 semitones)
+                3 -> 1.2600f // Mi (Major 3rd, +4 semitones)
+                4 -> 1.4983f // Sol (Perfect 5th, +7 semitones)
+                else -> 1.4983f // Puncak harmoni ceria sebelum/bersamaan fanfare di kelipatan 5
             }
             soundPool.play(soundCorrectId, 0.90f, 0.90f, 1, 0, pitch)
         }

@@ -218,7 +218,8 @@ fun RecogniseKanjiTestScreen(
                     errors = session.errors,
                     currentIndex = session.index,
                     totalQuestions = session.total,
-                    onBack = handleBack
+                    onBack = handleBack,
+                    streak = streak
                 )
             } else {
                 TopAppBar(

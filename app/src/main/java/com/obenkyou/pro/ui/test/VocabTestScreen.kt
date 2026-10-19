@@ -214,7 +214,8 @@ fun VocabTestScreen(
                     errors = session.errors,
                     currentIndex = session.index,
                     totalQuestions = session.total,
-                    onBack = handleBack
+                    onBack = handleBack,
+                    streak = streak
                 )
             } else {
                 TopAppBar(
@@ -534,6 +535,7 @@ fun VocabTestScreen(
                                             }
                                         } else {
                                             streak = 0
+                                            showConfetti = false
                                             soundManager.playWrongThud()
                                             ObenkyouApp.instance.onWrongAnswer()
                                                 ObenkyouApp.instance.appScope.launch {

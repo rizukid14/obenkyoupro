@@ -61,6 +61,7 @@ import com.obenkyou.pro.data.AppDatabase
 import com.obenkyou.pro.data.HistoryEntry
 import com.obenkyou.pro.data.HistoryStore
 import com.obenkyou.pro.data.entity.GrammarEntity
+import com.obenkyou.pro.domain.engine.GrammarTestQuestions
 import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
 import com.obenkyou.pro.domain.engine.XpEngine
 import com.obenkyou.pro.ui.animations.AttentionAnimation
@@ -169,7 +170,8 @@ fun GrammarTestScreen(
                         errors = session.errors,
                         currentIndex = session.index,
                         totalQuestions = session.total,
-                        onBack = handleBack
+                        onBack = handleBack,
+                        streak = streak
                     )
                 } else {
                     TopAppBar(
@@ -335,8 +337,14 @@ fun GrammarTestScreen(
 
                                     Spacer(modifier = Modifier.height(8.dp))
 
+                                    val questionTranslation = if (currentItem.testQuestionJa.isNotBlank()) {
+                                        GrammarTestQuestions.getTranslation(currentItem.id, currentItem.meaningId)
+                                    } else {
+                                        currentItem.exampleId
+                                    }
+
                                     Text(
-                                        text = currentItem.exampleId,
+                                        text = questionTranslation,
                                         fontSize = 13.sp,
                                         color = palette.textSecondary,
                                         textAlign = TextAlign.Center,
@@ -420,6 +428,7 @@ fun GrammarTestScreen(
                                                     } else {
                                                         soundManager.playCorrectChime(streak)
                                                     }
+                                                    showConfetti = true
                                                     ObenkyouApp.instance.appScope.launch {
                                                         val res = database.recordAnswer("GRAMMAR", target.id, true)
                                                         val isMastered = res.oldWeight < 20
@@ -447,6 +456,7 @@ fun GrammarTestScreen(
                                                     }
                                                 } else {
                                                     streak = 0
+                                                    showConfetti = false
                                                     soundManager.playWrongThud()
                                                     ObenkyouApp.instance.onWrongAnswer()
                                                     ObenkyouApp.instance.appScope.launch {
@@ -470,10 +480,10 @@ fun GrammarTestScreen(
                                                     selectedItem = choice,
                                                     readingKana = target.formula,
                                                     readingRomaji = target.category,
-                                                    meaningId = target.meaningId,
+                                                    meaningId = if (isCorrect) "Tepat! (${target.title})" else "Bukan pilihan tepat untuk pola ini",
                                                     meaningEn = target.testExplanation.ifBlank { target.explanationId },
                                                     correctItem = if (!isCorrect) currentCorrectAnswer else null,
-                                                    correctMeaningId = if (!isCorrect) target.meaningId else null,
+                                                    correctMeaningId = if (!isCorrect) "Rumus: ${target.formula}" else null,
                                                     correctMeaningEn = if (!isCorrect) target.testExplanation.ifBlank { target.explanationId } else null
                                                 )
 

@@ -49,7 +49,8 @@ fun QuizTopBar(
     currentIndex: Int,
     totalQuestions: Int,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    streak: Int = 0
 ) {
     val palette = LocalObenkyouPalette.current
     val progress = if (totalQuestions > 0) currentIndex.toFloat() / totalQuestions else 0f
@@ -85,14 +86,26 @@ fun QuizTopBar(
                 }
             },
             actions = {
-                // Kapsul status skor & progres soal yang terpadu dan proporsional
                 Row(
-                    modifier = Modifier
-                        .padding(end = 12.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(palette.surfaceVariant)
-                        .border(1.dp, palette.outline.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(end = 12.dp)
+                ) {
+                    // Badge Combo Streak saat benar berturut-turut >= 2
+                    if (streak >= 2) {
+                        ComboStreakBadge(
+                            streakCount = streak,
+                            compact = true
+                        )
+                    }
+
+                    // Kapsul status skor & progres soal yang terpadu dan proporsional
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(palette.surfaceVariant)
+                            .border(1.dp, palette.outline.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -158,9 +171,10 @@ fun QuizTopBar(
                         fontWeight = FontWeight.ExtraBold
                     )
                 }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.background)
-        )
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.background)
+    )
 
         // Indikator garis progres tipis halus di bawah TopBar
         LinearProgressIndicator(

@@ -81,6 +81,12 @@ import com.obenkyou.pro.ui.animations.entrance
 import com.obenkyou.pro.ui.components.AiQuestionType
 import com.obenkyou.pro.domain.engine.AiGeneratedQuestion
 import com.obenkyou.pro.domain.engine.GeminiSenseiService
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.zIndex
+import androidx.compose.foundation.layout.offset
+import com.obenkyou.pro.ui.components.FloatingStreakPopup
+import com.obenkyou.pro.ui.components.ComboStreakBadge
+import com.obenkyou.pro.ui.components.ConfettiParticleBurst
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -125,6 +131,8 @@ fun CustomAiTestScreen(
     var selectedOptionIndex by remember { mutableStateOf<Int?>(null) }
     var isAnswerLocked by remember { mutableStateOf(false) }
     var isFinished by remember { mutableStateOf(false) }
+    var streak by remember { mutableIntStateOf(0) }
+    var showConfetti by remember { mutableStateOf(false) }
 
     // Generator Soal Kyoben AI (Live Gemini 3.5 Flash-Lite dengan fallback cerdas ke SQLite)
     fun loadQuestions() {
@@ -137,6 +145,8 @@ fun CustomAiTestScreen(
         isAnswerLocked = false
         isFinished = session.finished
         isLiveAi = false
+        streak = 0
+        showConfetti = false
 
         val safeTopic = storyTopic.ifBlank { "Aktivitas Sehari-hari di Jepang" }
 
@@ -240,6 +250,7 @@ fun CustomAiTestScreen(
             selectedOptionIndex = null
             isAnswerLocked = false
             autoNextSeconds = 0
+            showConfetti = false
         } else {
             session.finish()
             isFinished = true
@@ -316,6 +327,67 @@ fun CustomAiTestScreen(
                             contentDescription = "Kembali",
                             tint = palette.textPrimary
                         )
+                    }
+                },
+                actions = {
+                    if (!isLoading && !isFinished && questions.isNotEmpty()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(end = 12.dp)
+                        ) {
+                            if (streak >= 2) {
+                                ComboStreakBadge(
+                                    streakCount = streak,
+                                    compact = true
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(palette.surfaceVariant)
+                                    .border(1.dp, palette.outline.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                // Skor Benar
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Text(
+                                        text = "✓",
+                                        color = palette.success,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                    Text(
+                                        text = "${session.score}",
+                                        color = palette.textPrimary,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+
+                                // Pemisah
+                                Box(
+                                    modifier = Modifier
+                                        .width(1.dp)
+                                        .height(13.dp)
+                                        .background(palette.outline.copy(alpha = 0.6f))
+                                )
+
+                                // Indeks Soal Berjalan
+                                Text(
+                                    text = "${currentIndex + 1}/${session.total}",
+                                    color = aiPurple,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.background)
@@ -748,93 +820,119 @@ fun CustomAiTestScreen(
                                         else -> palette.surfaceVariant
                                     }
 
-                                    Card(
+                                    Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(16.dp))
-                                            .clickable(enabled = !isAnswerLocked) {
-                                                if (!isAnswerLocked) {
-                                                    selectedOptionIndex = index
-                                                    isAnswerLocked = true
-                                                    val correct = (index == currentQuestion.correctIndex)
-
-                                                    val baseItemXp = XpEngine.getAiBaseXp(questionType)
-                                                    if (correct) {
-                                                        val awarded = ObenkyouApp.instance.onCorrectAnswer(baseXp = baseItemXp, isAlreadyMastered = false)
-                                                        soundManager.playCorrectChime(session.score + 1)
-                                                        session.record(true)
-                                                        session.recordItemResult(
-                                                            itemId = "ai_${currentIndex}_${currentQuestion.prompt.take(15)}",
-                                                            displayName = currentQuestion.prompt,
-                                                            subtext = currentQuestion.subPrompt,
-                                                            wasCorrect = true,
-                                                            oldWeight = 100,
-                                                            newWeight = 100,
-                                                            correctAnswer = currentQuestion.options.getOrNull(currentQuestion.correctIndex) ?: "",
-                                                            selectedAnswer = currentQuestion.options.getOrNull(index) ?: "",
-                                                            earnedXp = awarded
-                                                        )
-                                                    } else {
-                                                        ObenkyouApp.instance.onWrongAnswer()
-                                                        soundManager.playWrongThud()
-                                                        session.record(false)
-                                                        session.recordItemResult(
-                                                            itemId = "ai_${currentIndex}_${currentQuestion.prompt.take(15)}",
-                                                            displayName = currentQuestion.prompt,
-                                                            subtext = currentQuestion.subPrompt,
-                                                            wasCorrect = false,
-                                                            oldWeight = 100,
-                                                            newWeight = 100,
-                                                            correctAnswer = currentQuestion.options.getOrNull(currentQuestion.correctIndex) ?: "",
-                                                            selectedAnswer = currentQuestion.options.getOrNull(index) ?: "",
-                                                            earnedXp = 0
-                                                        )
-                                                    }
-
-                                                    // Soal berikutnya tidak lagi maju sendiri dalam 1,2 detik:
-                                                    // user memakai tombol Lanjut, dan auto-next 10 detik hanya
-                                                    // berlaku untuk jawaban benar (lihat LaunchedEffect di atas).
-                                                    if (correct) {
-                                                        autoNextSeconds = autoNextLimitSeconds
-                                                    }
-                                                }
-                                            },
-                                        shape = RoundedCornerShape(16.dp),
-                                        colors = CardDefaults.cardColors(containerColor = optionBg),
-                                        border = optionBorder
+                                            .zIndex(if (isAnswerLocked && isCorrect) 30f else 1f),
+                                        contentAlignment = Alignment.Center
                                     ) {
-                                        Row(
+                                        Card(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(16.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween
-                                        ) {
-                                            Text(
-                                                text = optionText,
-                                                fontSize = 15.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = palette.textPrimary,
-                                                modifier = Modifier.weight(1f)
-                                            )
+                                                .clip(RoundedCornerShape(16.dp))
+                                                .clickable(enabled = !isAnswerLocked) {
+                                                    if (!isAnswerLocked) {
+                                                        selectedOptionIndex = index
+                                                        isAnswerLocked = true
+                                                        val correct = (index == currentQuestion.correctIndex)
 
-                                            if (isAnswerLocked) {
-                                                if (isCorrect) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.CheckCircle,
-                                                        contentDescription = "Benar",
-                                                        tint = palette.masteryMastered,
-                                                        modifier = Modifier.size(20.dp)
-                                                    )
-                                                } else if (isSelected) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.Close,
-                                                        contentDescription = "Salah",
-                                                        tint = palette.danger,
-                                                        modifier = Modifier.size(20.dp)
-                                                    )
+                                                        val baseItemXp = XpEngine.getAiBaseXp(questionType)
+                                                        if (correct) {
+                                                            val awarded = ObenkyouApp.instance.onCorrectAnswer(baseXp = baseItemXp, isAlreadyMastered = false)
+                                                            streak++
+                                                            if (streak % 5 == 0) {
+                                                                soundManager.playStreakFanfare()
+                                                            } else {
+                                                                soundManager.playCorrectChime(streak)
+                                                            }
+                                                            showConfetti = true
+                                                            session.record(true)
+                                                            session.recordItemResult(
+                                                                itemId = "ai_${currentIndex}_${currentQuestion.prompt.take(15)}",
+                                                                displayName = currentQuestion.prompt,
+                                                                subtext = currentQuestion.subPrompt,
+                                                                wasCorrect = true,
+                                                                oldWeight = 100,
+                                                                newWeight = 100,
+                                                                correctAnswer = currentQuestion.options.getOrNull(currentQuestion.correctIndex) ?: "",
+                                                                selectedAnswer = currentQuestion.options.getOrNull(index) ?: "",
+                                                                earnedXp = awarded
+                                                            )
+                                                        } else {
+                                                            streak = 0
+                                                            showConfetti = false
+                                                            ObenkyouApp.instance.onWrongAnswer()
+                                                            soundManager.playWrongThud()
+                                                            session.record(false)
+                                                            session.recordItemResult(
+                                                                itemId = "ai_${currentIndex}_${currentQuestion.prompt.take(15)}",
+                                                                displayName = currentQuestion.prompt,
+                                                                subtext = currentQuestion.subPrompt,
+                                                                wasCorrect = false,
+                                                                oldWeight = 100,
+                                                                newWeight = 100,
+                                                                correctAnswer = currentQuestion.options.getOrNull(currentQuestion.correctIndex) ?: "",
+                                                                selectedAnswer = currentQuestion.options.getOrNull(index) ?: "",
+                                                                earnedXp = 0
+                                                            )
+                                                        }
+
+                                                        // Soal berikutnya tidak lagi maju sendiri dalam 1,2 detik:
+                                                        // user memakai tombol Lanjut, dan auto-next 10 detik hanya
+                                                        // berlaku untuk jawaban benar (lihat LaunchedEffect di atas).
+                                                        if (correct) {
+                                                            autoNextSeconds = autoNextLimitSeconds
+                                                        }
+                                                    }
+                                                },
+                                            shape = RoundedCornerShape(16.dp),
+                                            colors = CardDefaults.cardColors(containerColor = optionBg),
+                                            border = optionBorder
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(16.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Text(
+                                                    text = optionText,
+                                                    fontSize = 15.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = palette.textPrimary,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+
+                                                if (isAnswerLocked) {
+                                                    if (isCorrect) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.CheckCircle,
+                                                            contentDescription = "Benar",
+                                                            tint = palette.masteryMastered,
+                                                            modifier = Modifier.size(20.dp)
+                                                        )
+                                                    } else if (isSelected) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.Close,
+                                                            contentDescription = "Salah",
+                                                            tint = palette.danger,
+                                                            modifier = Modifier.size(20.dp)
+                                                        )
+                                                    }
                                                 }
                                             }
+                                        }
+
+                                        // Floating Streak Popup tepat menempel di atas kartu pilihan benar saat streak >= 2
+                                        if (isAnswerLocked && isCorrect && streak >= 2) {
+                                            FloatingStreakPopup(
+                                                streakCount = streak,
+                                                trigger = showConfetti,
+                                                modifier = Modifier
+                                                    .align(Alignment.TopCenter)
+                                                    .offset(y = (-18).dp)
+                                            )
                                         }
                                     }
                                 }
@@ -907,6 +1005,8 @@ fun CustomAiTestScreen(
                     }
                 }
             }
+
+            ConfettiParticleBurst(trigger = showConfetti)
         }
     }
 }
