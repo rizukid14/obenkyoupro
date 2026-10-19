@@ -1,5 +1,10 @@
 package com.obenkyou.pro.ui.learn
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -100,6 +105,7 @@ fun KanjiListScreen(
     var isGridView by remember { mutableStateOf(ModuleFilterStore.getKanjiIsGrid(context)) }
     var selectedMastery by remember { mutableStateOf(ModuleFilterStore.getKanjiMastery(context)) }
     var showFilters by remember { mutableStateOf(false) }
+    var showSearchField by remember { mutableStateOf(searchQuery.isNotBlank()) }
 
     // Animasi masuk kartu hanya diputar SEKALI per kanji, yaitu saat kartu itu benar-benar
     // baru muncul. Tanpa ini, LazyColumn/LazyVerticalGrid membuang komposisi item yang keluar
@@ -143,6 +149,7 @@ fun KanjiListScreen(
         soundManager.playCardTap()
         updateJlptLevels(emptySet())
         updateSearch("")
+        showSearchField = false
         updateMastery("ALL")
         ModuleFilterStore.resetKanjiFilters(context)
     }
@@ -209,6 +216,16 @@ fun KanjiListScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = {
+                        soundManager.playCardTap()
+                        showSearchField = !showSearchField
+                    }) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Cari Kanji",
+                            tint = if (showSearchField || searchQuery.isNotBlank()) palette.primary else palette.textPrimary
+                        )
+                    }
                     if (hasActiveFilter) {
                         IconButton(onClick = { resetAllFilters() }) {
                             Icon(
@@ -241,32 +258,54 @@ fun KanjiListScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            // Search Bar & Filter JLPT & Status Progres
+            // Kontrol Atas: Search & Progres & Filter
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
+                    .padding(horizontal = 14.dp, vertical = 4.dp)
             ) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { updateSearch(it) },
-                    placeholder = { Text("Cari kanji, bacaan, atau arti...") },
-                    leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (searchQuery.isNotBlank()) {
-                            IconButton(onClick = { updateSearch("") }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Hapus teks")
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    singleLine = true
+                // Search Bar (Hidden by default, dibuka via ikon search di TopAppBar)
+                AnimatedVisibility(
+                    visible = showSearchField,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically()
+                ) {
+                    Column {
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { updateSearch(it) },
+                            placeholder = { Text("Cari kanji, bacaan, atau arti...") },
+                            leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
+                            trailingIcon = {
+                                if (searchQuery.isNotBlank()) {
+                                    IconButton(onClick = { updateSearch("") }) {
+                                        Icon(Icons.Default.Clear, contentDescription = "Hapus teks")
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            singleLine = true
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                    }
+                }
+
+                // 1. Progres Penguasaan Kanji (Selalu tampil di atas, berdiri sendiri)
+                val jlptHeaderTitle = when {
+                    selectedJlptLevels.isEmpty() -> "Penguasaan Kanji (Semua)"
+                    selectedJlptLevels.size == 1 -> "Penguasaan Kanji (JLPT N${selectedJlptLevels.first()})"
+                    else -> "Penguasaan Kanji (" + selectedJlptLevels.sortedDescending().joinToString(" + ") { "N$it" } + ")"
+                }
+
+                LearnMasteryHeaderCard(
+                    title = jlptHeaderTitle,
+                    counts = poolMasteryCounts
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
-                // Baris toggle panel filter (tertutup default agar list tidak terdorong ke bawah).
+                // 2. Baris toggle panel filter (karena filter > 1: Level JLPT & Status Penguasaan)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -286,7 +325,7 @@ fun KanjiListScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Filter Level & Progres",
+                            text = "Filter Level & Status",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = palette.textPrimary
@@ -321,77 +360,64 @@ fun KanjiListScreen(
                 if (showFilters) {
                     Spacer(modifier = Modifier.height(8.dp))
 
-                // JLPT Multi-Select Filter Chips (Scrollable horizontal & tidak gepeng)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    listOf(0 to "Semua", 5 to "N5", 4 to "N4", 3 to "N3", 2 to "N2", 1 to "N1").forEach { (level, label) ->
-                        val isSelected = if (level == 0) selectedJlptLevels.isEmpty() else selectedJlptLevels.contains(level)
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = {
-                                soundManager.playCardTap()
-                                toggleJlptLevel(level)
-                            },
-                            label = { Text(label, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) },
-                            shape = RoundedCornerShape(10.dp)
-                        )
+                    // JLPT Multi-Select Filter Chips (Scrollable horizontal & tidak gepeng)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        listOf(0 to "Semua", 5 to "N5", 4 to "N4", 3 to "N3", 2 to "N2", 1 to "N1").forEach { (level, label) ->
+                            val isSelected = if (level == 0) selectedJlptLevels.isEmpty() else selectedJlptLevels.contains(level)
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = {
+                                    soundManager.playCardTap()
+                                    toggleJlptLevel(level)
+                                },
+                                label = { Text(label, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) },
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                        }
                     }
-                }
 
-                Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
 
-                // Mastery Status Filter Chips (Scrollable horizontal & label ringkas - Single Selection)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    listOf(
-                        Triple("ALL", "Semua", null),
-                        Triple("RECENT", "Baru Diuji", Icons.Filled.History to palette.primary),
-                        Triple("MASTERED", "Mahir", Icons.Filled.CheckCircle to palette.masteryMastered),
-                        Triple("LEARNING", "Belajar", Icons.Filled.School to palette.masteryReview),
-                        Triple("HARD", "Sulit", Icons.Filled.PriorityHigh to palette.masteryHard),
-                        Triple("UNSEEN", "Belum Diuji", Icons.Filled.RadioButtonUnchecked to palette.masteryUnseen)
-                    ).forEach { (mKey, label, iconInfo) ->
-                        FilterChip(
-                            selected = selectedMastery == mKey,
-                            onClick = { updateMastery(mKey) },
-                            label = { Text(label, fontSize = 12.sp, fontWeight = if (selectedMastery == mKey) FontWeight.Bold else FontWeight.Medium) },
-                            leadingIcon = if (iconInfo != null) {
-                                {
-                                    Icon(
-                                        imageVector = iconInfo.first,
-                                        contentDescription = null,
-                                        tint = iconInfo.second,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                }
-                            } else null,
-                            shape = RoundedCornerShape(10.dp)
-                        )
+                    // Mastery Status Filter Chips (Scrollable horizontal & label ringkas - Single Selection)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        listOf(
+                            Triple("ALL", "Semua", null),
+                            Triple("RECENT", "Baru Diuji", Icons.Filled.History to palette.primary),
+                            Triple("MASTERED", "Mahir", Icons.Filled.CheckCircle to palette.masteryMastered),
+                            Triple("LEARNING", "Belajar", Icons.Filled.School to palette.masteryReview),
+                            Triple("HARD", "Sulit", Icons.Filled.PriorityHigh to palette.masteryHard),
+                            Triple("UNSEEN", "Belum Diuji", Icons.Filled.RadioButtonUnchecked to palette.masteryUnseen)
+                        ).forEach { (mKey, label, iconInfo) ->
+                            FilterChip(
+                                selected = selectedMastery == mKey,
+                                onClick = { updateMastery(mKey) },
+                                label = { Text(label, fontSize = 12.sp, fontWeight = if (selectedMastery == mKey) FontWeight.Bold else FontWeight.Medium) },
+                                leadingIcon = if (iconInfo != null) {
+                                    {
+                                        Icon(
+                                            imageVector = iconInfo.first,
+                                            contentDescription = null,
+                                            tint = iconInfo.second,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                } else null,
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                        }
                     }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                val jlptHeaderTitle = when {
-                    selectedJlptLevels.isEmpty() -> "Penguasaan Kanji (Semua)"
-                    selectedJlptLevels.size == 1 -> "Penguasaan Kanji (JLPT N${selectedJlptLevels.first()})"
-                    else -> "Penguasaan Kanji (" + selectedJlptLevels.sortedDescending().joinToString(" + ") { "N$it" } + ")"
-                }
-
-                LearnMasteryHeaderCard(
-                    title = jlptHeaderTitle,
-                    counts = poolMasteryCounts
-                )
                 }
             }
 
@@ -467,10 +493,22 @@ fun KanjiGridItem(
 ) {
     val palette = LocalObenkyouPalette.current
 
+    val firstOn = extractFirstReading(item.onyomi)
+    val firstKun = extractFirstReading(item.kunyomi)
+    val readingText = when {
+        firstOn != null && firstKun != null -> "$firstOn・$firstKun"
+        firstOn != null -> firstOn
+        firstKun != null -> firstKun
+        else -> ""
+    }
+    val cleanMeaning = item.meaningId.ifBlank { item.meaningEn }
+        .split('/', ',').firstOrNull()?.trim() ?: ""
+
     Card(
         modifier = Modifier
             .entrance(EntranceAnimation.ZOOM_IN, durationMillis = 180, enabled = playEntrance)
-            .size(76.dp)
+            .fillMaxWidth()
+            .height(86.dp)
             .bounceClick { onClick() },
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = palette.surface),
@@ -482,27 +520,45 @@ fun KanjiGridItem(
                 hasTested = hasTested,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(6.dp),
-                size = 8.dp
+                    .padding(5.dp),
+                size = 7.dp
             )
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(4.dp),
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
                     text = item.kanji,
-                    fontSize = 28.sp,
+                    fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
-                    color = palette.textPrimary
+                    color = palette.textPrimary,
+                    lineHeight = 26.sp
                 )
-                Text(
-                    text = item.onyomi.take(5),
-                    fontSize = 10.sp,
-                    color = palette.onyomiColor
-                )
+                if (readingText.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = readingText,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = palette.onyomiColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (cleanMeaning.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(1.dp))
+                    Text(
+                        text = cleanMeaning,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Normal,
+                        color = palette.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }
@@ -602,4 +658,15 @@ private fun readingsPreview(readings: String): String {
         .map { it.trim() }
         .filter { it.isNotEmpty() && it != "-" }
     return if (parts.isEmpty()) "—" else parts.take(2).joinToString(" / ")
+}
+
+/**
+ * Mengambil satu bacaan utama pertama, membersihkan tanda baca okurigana (.) dan strip (-).
+ */
+private fun extractFirstReading(readings: String): String? {
+    return readings
+        .replace('、', ',')
+        .split(',', '・', '/')
+        .map { it.trim().trim('-', '・').replace(".", "") }
+        .firstOrNull { it.isNotBlank() && it != "-" }
 }

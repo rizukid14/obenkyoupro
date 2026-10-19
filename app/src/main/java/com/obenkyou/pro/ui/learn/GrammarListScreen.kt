@@ -2,16 +2,24 @@ package com.obenkyou.pro.ui.learn
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import com.obenkyou.pro.domain.engine.MasteryColorMapper
+import com.obenkyou.pro.ui.components.ColoredDot
+import com.obenkyou.pro.ui.components.LearnMasteryHeaderCard
+import com.obenkyou.pro.ui.components.MasteryBar
+import com.obenkyou.pro.ui.components.masteryColorForWeight
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -195,11 +204,23 @@ fun GrammarListScreen(
     val palette = LocalObenkyouPalette.current
     val soundManager = remember { ObenkyouApp.instance.soundEffectManager }
     val grammarList by database.grammarDao().getAllGrammar().collectAsState(initial = emptyList())
+    val statsList by database.userStatDao().getStatsByCategory("GRAMMAR").collectAsState(initial = emptyList())
+    val statsEntityMap = remember(statsList) { statsList.associateBy { it.itemId } }
+    val statsMap = remember(statsList) { statsList.associateBy({ it.itemId }, { it.statisticalWeight }) }
 
     // Primary Hub States
     var activeCategory by remember { mutableStateOf<String?>(null) }
     var selectedJlpt by remember { mutableIntStateOf(ModuleFilterStore.getGrammarJlpt(context)) }
     var searchQuery by remember { mutableStateOf("") }
+    var showSearchField by remember { mutableStateOf(false) }
+
+    val currentPoolKeys = remember(grammarList, selectedJlpt) {
+        val pool = if (selectedJlpt == 0) grammarList else grammarList.filter { it.jlptLevel == selectedJlpt }
+        pool.map { AppDatabase.statKey("GRAMMAR", it.id) }
+    }
+    val poolMasteryCounts = remember(currentPoolKeys, statsMap) {
+        MasteryColorMapper.calculateItemDistribution(currentPoolKeys, statsMap)
+    }
 
     // Intercept back button if inside a category sub-list
     BackHandler(enabled = activeCategory != null || searchQuery.isNotBlank()) {
@@ -286,6 +307,16 @@ fun GrammarListScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = {
+                        soundManager.playCardTap()
+                        showSearchField = !showSearchField
+                    }) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Cari Tata Bahasa",
+                            tint = if (showSearchField || searchQuery.isNotBlank()) palette.primary else palette.textPrimary
+                        )
+                    }
                     if (activeCategory != null && searchQuery.isBlank()) {
                         IconButton(onClick = { onStartCategoryQuiz(activeCategory ?: "") }) {
                             Icon(
@@ -306,38 +337,53 @@ fun GrammarListScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            // 1. GLOBAL SEARCH BAR
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
+                    .padding(horizontal = 14.dp, vertical = 4.dp)
             ) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = { Text("Cari rumus, obrolan, atau nuansa...", fontSize = 13.sp) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null,
-                            tint = palette.textSecondary
+                // 1. GLOBAL SEARCH BAR (Hidden by default, dibuka via ikon search di TopAppBar)
+                AnimatedVisibility(
+                    visible = showSearchField,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically()
+                ) {
+                    Column {
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            placeholder = { Text("Cari rumus, obrolan, atau nuansa...", fontSize = 13.sp) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Search,
+                                    contentDescription = null,
+                                    tint = palette.textSecondary
+                                )
+                            },
+                            trailingIcon = {
+                                if (searchQuery.isNotBlank()) {
+                                    IconButton(onClick = { searchQuery = "" }) {
+                                        Icon(Icons.Default.Clear, contentDescription = "Hapus", tint = palette.textSecondary)
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            singleLine = true
                         )
-                    },
-                    trailingIcon = {
-                        if (searchQuery.isNotBlank()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Hapus", tint = palette.textSecondary)
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    singleLine = true
+                        Spacer(modifier = Modifier.height(6.dp))
+                    }
+                }
+
+                // 2. PROGRES PENGUASAAN TATA BAHASA (Selalu tampil di atas)
+                LearnMasteryHeaderCard(
+                    title = "Progres Penguasaan Tata Bahasa${if (selectedJlpt == 0) " (Semua)" else " (JLPT N$selectedJlpt)"}",
+                    counts = poolMasteryCounts
                 )
 
-                // 2. JLPT LEVEL FILTER CHIPS (Tampil jika di Category Hub atau Kategori Sub-list)
+                // 3. JLPT LEVEL FILTER CHIPS (Semua, N5, N4, N3 - Langsung terbuka, ukuran N5/N4/N3 sama)
                 if (searchQuery.isBlank()) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -345,8 +391,9 @@ fun GrammarListScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        listOf(0 to "Semua Level", 5 to "JLPT N5", 4 to "JLPT N4", 3 to "JLPT N3").forEach { (level, label) ->
+                        listOf(0 to "Semua", 5 to "N5", 4 to "N4", 3 to "N3").forEach { (level, label) ->
                             val isSelected = selectedJlpt == level
+                            val chipModifier = if (level != 0) Modifier.defaultMinSize(minWidth = 56.dp) else Modifier
                             FilterChip(
                                 selected = isSelected,
                                 onClick = {
@@ -354,11 +401,16 @@ fun GrammarListScreen(
                                     soundManager.playCardTap()
                                 },
                                 label = {
-                                    Text(
-                                        text = label,
-                                        fontSize = 11.sp,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                                    )
+                                    Box(
+                                        modifier = chipModifier,
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            fontSize = 12.sp,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                        )
+                                    }
                                 },
                                 shape = RoundedCornerShape(10.dp),
                                 colors = FilterChipDefaults.filterChipColors(
@@ -418,6 +470,7 @@ fun GrammarListScreen(
                                 itemsIndexed(searchResults, key = { _, it -> it.id }) { index, grammar ->
                                     GrammarItemCard(
                                         grammar = grammar,
+                                        stat = statsEntityMap[AppDatabase.statKey("GRAMMAR", grammar.id)],
                                         palette = palette,
                                         modifier = Modifier.entrance(
                                             animation = EntranceAnimation.FADE_IN_UP,
@@ -504,6 +557,7 @@ fun GrammarListScreen(
                                 itemsIndexed(currentCategoryGrammar, key = { _, it -> it.id }) { index, grammar ->
                                     GrammarItemCard(
                                         grammar = grammar,
+                                        stat = statsEntityMap[AppDatabase.statKey("GRAMMAR", grammar.id)],
                                         palette = palette,
                                         modifier = Modifier.entrance(
                                             animation = EntranceAnimation.FADE_IN_UP,
@@ -535,10 +589,13 @@ fun GrammarListScreen(
                                         matchCat && matchLvl
                                     }
                                 }
+                                val catKeys = remember(itemsInCat) { itemsInCat.map { AppDatabase.statKey("GRAMMAR", it.id) } }
+                                val catCounts = remember(catKeys, statsMap) { MasteryColorMapper.calculateItemDistribution(catKeys, statsMap) }
 
                                 CategoryBentoCard(
                                     meta = catMeta,
                                     itemCount = itemsInCat.size,
+                                    masteryCounts = catCounts,
                                     palette = palette,
                                     modifier = Modifier.entrance(
                                         animation = EntranceAnimation.FADE_IN_UP,
@@ -566,6 +623,7 @@ fun GrammarListScreen(
 fun CategoryBentoCard(
     meta: RelatableCategoryMeta,
     itemCount: Int,
+    masteryCounts: MasteryColorMapper.MasteryCounts? = null,
     palette: com.obenkyou.pro.ui.theme.ObenkyouThemePalette,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
@@ -653,6 +711,16 @@ fun CategoryBentoCard(
                 overflow = TextOverflow.Ellipsis
             )
 
+            // Mini Mastery Progress Bar jika kategori memiliki data penguasaan
+            if (masteryCounts != null && masteryCounts.totalCount > 0) {
+                Spacer(modifier = Modifier.height(10.dp))
+                MasteryBar(
+                    counts = masteryCounts,
+                    height = 6,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
             Spacer(modifier = Modifier.height(12.dp))
 
             // Chip preview pola di dalam kategori
@@ -704,10 +772,14 @@ fun CategoryBentoCard(
 @Composable
 fun GrammarItemCard(
     grammar: GrammarEntity,
+    stat: com.obenkyou.pro.data.entity.UserStatEntity? = null,
     palette: com.obenkyou.pro.ui.theme.ObenkyouThemePalette,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val weight = stat?.statisticalWeight ?: 100
+    val hasTested = stat != null && (stat.correctCount > 0 || stat.wrongCount > 0)
+
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -780,12 +852,27 @@ fun GrammarItemCard(
                 )
             }
 
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "Detail",
-                tint = palette.textSecondary,
-                modifier = Modifier.size(20.dp)
-            )
+            Column(horizontalAlignment = Alignment.End) {
+                if (hasTested) {
+                    Text(
+                        text = "Bobot $weight",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = masteryColorForWeight(weight, hasTested = true)
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ColoredDot(weight = weight, hasTested = hasTested, size = 9.dp)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = "Detail",
+                        tint = palette.textSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
         }
     }
 }

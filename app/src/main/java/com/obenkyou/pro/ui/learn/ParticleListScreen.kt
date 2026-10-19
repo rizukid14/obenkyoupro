@@ -1,5 +1,10 @@
 package com.obenkyou.pro.ui.learn
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -91,6 +97,7 @@ fun ParticleListScreen(
     // Filter states
     var searchQuery by remember { mutableStateOf(ModuleFilterStore.getParticleSearch(context)) }
     var selectedJlpt by remember { mutableIntStateOf(0) } // 0 = Semua, 5 = N5, 4 = N4
+    var showSearchField by remember { mutableStateOf(searchQuery.isNotBlank()) }
 
     // AI Sensei Modal state
     var showAiSensei by remember { mutableStateOf(false) }
@@ -107,6 +114,7 @@ fun ParticleListScreen(
     fun resetFilters() {
         soundManager.playCardTap()
         updateSearch("")
+        showSearchField = false
         selectedJlpt = 0
     }
 
@@ -142,6 +150,16 @@ fun ParticleListScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = {
+                        soundManager.playCardTap()
+                        showSearchField = !showSearchField
+                    }) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Cari Partikel",
+                            tint = if (showSearchField || searchQuery.isNotBlank()) palette.primary else palette.textPrimary
+                        )
+                    }
                     if (hasActiveFilter) {
                         IconButton(onClick = { resetFilters() }) {
                             Icon(imageVector = Icons.Default.RestartAlt, contentDescription = "Reset Filter", tint = palette.primary)
@@ -165,26 +183,34 @@ fun ParticleListScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 4.dp)
             ) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { updateSearch(it) },
-                    placeholder = { Text("Cari partikel (misal: は, が, を, に)...") },
-                    leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (searchQuery.isNotBlank()) {
-                            IconButton(onClick = { updateSearch("") }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Hapus")
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    singleLine = true
-                )
+                // Search Bar (Hidden by default, dibuka via ikon search di TopAppBar)
+                AnimatedVisibility(
+                    visible = showSearchField,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically()
+                ) {
+                    Column {
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { updateSearch(it) },
+                            placeholder = { Text("Cari partikel (misal: は, が, を, に)...") },
+                            leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
+                            trailingIcon = {
+                                if (searchQuery.isNotBlank()) {
+                                    IconButton(onClick = { updateSearch("") }) {
+                                        Icon(Icons.Default.Clear, contentDescription = "Hapus")
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            singleLine = true
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                    }
+                }
 
-                Spacer(modifier = Modifier.height(6.dp))
-
-                // JLPT Level filter chips
+                // JLPT Level filter chips (Semua Level, N5, N4 - N5 & N4 equal size, langsung terbuka)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -192,15 +218,27 @@ fun ParticleListScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    listOf(0 to "Semua Level", 5 to "JLPT N5 (Dasar)", 4 to "JLPT N4 (Lanjutan)").forEach { (level, label) ->
+                    listOf(0 to "Semua Level", 5 to "N5", 4 to "N4").forEach { (level, label) ->
                         val isSelected = selectedJlpt == level
+                        val chipModifier = if (level != 0) Modifier.defaultMinSize(minWidth = 56.dp) else Modifier
                         FilterChip(
                             selected = isSelected,
                             onClick = {
                                 selectedJlpt = level
                                 soundManager.playCardTap()
                             },
-                            label = { Text(label, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) },
+                            label = {
+                                Box(
+                                    modifier = chipModifier,
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = label,
+                                        fontSize = 12.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                }
+                            },
                             shape = RoundedCornerShape(10.dp),
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = palette.primary,

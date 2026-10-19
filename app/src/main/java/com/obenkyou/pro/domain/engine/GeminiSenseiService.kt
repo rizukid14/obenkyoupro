@@ -427,18 +427,19 @@ TUGAS: Hasilkan array soal kuis pilihan ganda bahasa Jepang edukatif berkualitas
 ATURAN STRUKTUR OUTPUT (WAJIB):
 1. Balas HANYA dengan JSON array valid tanpa teks markdown pembuka/penutup dan tanpa basa-basi.
 2. Setiap objek di dalam array HARUS memiliki key persis berikut:
-   - "prompt": String pertanyaan utama atau kalimat Jepang.
+   - "prompt": String pertanyaan utama atau kosakata/kanji/kalimat Jepang.
    - "subPrompt": String instruksi singkat, petunjuk, atau cara baca pendukung.
    - "contextText": String teks bacaan/cerita (WAJIB diisi cerita bahasa Jepang untuk tipe Dokkai/Cerita; kosongkan "" untuk tipe lain).
    - "options": Array berisi tepat 4 string pilihan jawaban unik.
-   - "correctIndex": Integer 0, 1, 2, atau 3 (indeks jawaban yang benar di dalam options). Acak posisi jawaban benar secara merata!
+   - "correctIndex": Integer 0, 1, 2, atau 3 (indeks jawaban yang benar di dalam options).
    - "explanation": String penjelasan ringkas, akurat, dan edukatif dalam bahasa Indonesia.
 
 ATURAN KONTEN:
 - Gunakan tulisan Jepang asli (Kanji sesuai level JLPT, Hiragana, Katakana). DILARANG menulis teks bacaan dengan romaji.
 - Tingkat kesulitan HARUS sesuai level JLPT yang diminta (N5 = paling dasar, N1 = tingkat mahir).
 - Pilihan jawaban pengecoh harus realistis dan mendidik, bukan jawaban asal-asalan.
-- Untuk bagian rumpang gunakan tepat 5 garis bawah " _____ ".
+- Untuk tipe soal VOCAB dan KANJI: "prompt" HANYA boleh berisi 1 kata kosakata atau 1 karakter kanji tunggal (DILARANG membuat kalimat rumpang atau menggunakan tanda " _____ ").
+- Tanda rumpang " _____ " (5 garis bawah) HANYA untuk tipe soal FILL_IN_BLANK dan GRAMMAR.
 """
 
     /**
@@ -567,21 +568,23 @@ ATURAN KONTEN:
 
         val basePrompt = when (questionType) {
             "KANJI" -> """
-                Buatkan $count soal kuis Kanji tingkat JLPT $levelStr yang beragam dan acak.
-                PENTING: Pilih kanji secara bervariasi dari berbagai kelompok tema (alam, waktu, orang, aktivitas, dll). Jangan berurutan alfabetis atau monoton.
-                Variasikan antara:
-                - Menanyakan arti kanji dalam bahasa Indonesia (prompt: karakter kanji contoh '食べる' atau '学校', subPrompt: 'Pilih arti bahasa Indonesia yang tepat:', options: 4 arti dalam bahasa Indonesia).
-                - Menanyakan cara baca kana/hiragana yang tepat (prompt: karakter kanji contoh '山' atau '先生', subPrompt: 'Pilih cara baca (hiragana) yang tepat:', options: 4 bacaan hiragana).
-                Penjelasan (explanation) sertakan Onyomi, Kunyomi, dan arti ringkasnya.
+                Buatkan $count soal kuis Kanji MURNI tingkat JLPT $levelStr yang beragam dan acak.
+                ATURAN FORMAT WAJIB SOAL KANJI:
+                - prompt: HANYA berisi 1 karakter kanji atau kata kanji tunggal (contoh: '山' atau '学校' atau '食べる'). DILARANG membuat kalimat panjang dan DILARANG menggunakan tanda rumpang ' _____ '.
+                - subPrompt: Petunjuk yang jelas, contoh: 'Pilih arti bahasa Indonesia yang tepat:' ATAU 'Pilih cara baca (hiragana) yang tepat:'.
+                - options: 4 pilihan jawaban yang berbeda (arti bahasa Indonesia ATAU cara baca hiragana).
+                - explanation: Arti kanji, Onyomi, dan Kunyomi secara ringkas dan akurat.
+                PENTING: Pilih kanji secara bervariasi dari berbagai kelompok tema. Jangan berurutan alfabetis atau monoton.
             """.trimIndent()
 
             "VOCAB" -> """
-                Buatkan $count soal kuis Kosakata (Vocab) tingkat JLPT $levelStr yang variatif, segar, dan acak.
-                PENTING: Jangan membuat soal yang berurutan secara alfabetis (seperti au, ao, aoi, aka). Pilih kosakata dari berbagai huruf awalan dan kelompok kata yang berbeda (kata kerja, kata benda, kata sifat).
-                - prompt: Kosakata bahasa Jepang (dalam Kanji/Kana).
-                - subPrompt: Cara baca dalam hiragana/romaji dan instruksi 'Pilih arti kosakata yang tepat:'
-                - options: 4 pilihan arti bahasa Indonesia yang berbeda dan mendidik.
-                - explanation: Arti kata dan contoh konteks penggunaannya.
+                Buatkan $count soal kuis Kosakata (Vocab) MURNI tingkat JLPT $levelStr yang variatif, segar, dan acak.
+                ATURAN FORMAT WAJIB SOAL KOSAKATA:
+                - prompt: HANYA berisi 1 kata kosakata bahasa Jepang tunggal dalam Kanji/Kana (contoh: '食べる' atau '約束' atau '図書館'). DILARANG membuat kalimat panjang dan DILARANG menggunakan tanda rumpang ' _____ '.
+                - subPrompt: Tuliskan cara baca dalam hiragana & romaji serta instruksi, contoh: 'たべる (taberu) • Pilih arti kosakata yang tepat:'
+                - options: 4 pilihan arti kosakata dalam bahasa Indonesia (1 arti benar, 3 arti pengecoh yang salah).
+                - explanation: Arti kata dan contoh kalimat singkat penggunaannya.
+                PENTING: Jangan membuat soal yang berurutan secara alfabetis (seperti au, ao, aoi, aka). Pilih kosakata acak dari berbagai huruf awalan dan kelompok kata yang berbeda (kata kerja, kata benda, kata sifat).
             """.trimIndent()
 
             "FILL_IN_BLANK" -> """
