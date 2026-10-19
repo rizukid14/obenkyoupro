@@ -81,7 +81,6 @@ fun MainMenuScreen(
     val context = LocalContext.current
     val palette = LocalObenkyouPalette.current
     val updateTheme = LocalThemeUpdater.current
-    var showThemeSelector by remember { mutableStateOf(false) }
 
     // Paksa baca ulang statistik setiap layar kembali aktif, agar penguasaan/warna
     // langsung mencerminkan tes yang baru selesai.
@@ -193,29 +192,6 @@ fun MainMenuScreen(
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                         modifier = Modifier.padding(end = 4.dp)
                     ) {
-                        // Quick Theme Switcher Button
-                        IconButton(
-                            onClick = { showThemeSelector = true },
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Palette,
-                                contentDescription = "Ganti Tema Estetik",
-                                tint = palette.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        IconButton(
-                            onClick = { onNavigateToLearn("KANJI") },
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = "Cari Kanji",
-                                tint = palette.textSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
                         IconButton(
                             onClick = onNavigateToHistory,
                             modifier = Modifier.size(36.dp)
@@ -228,17 +204,13 @@ fun MainMenuScreen(
                             )
                         }
                         IconButton(
-                            onClick = {
-                                selectedBentoModuleTitle = "Semua Modul"
-                                selectedBentoCounts = aggregateCounts
-                                showMasteryInfoDialog = true
-                            },
+                            onClick = { onNavigateToLearn("KANJI") },
                             modifier = Modifier.size(36.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.Info,
-                                contentDescription = "Panduan Status Penguasaan",
-                                tint = palette.primary,
+                                imageVector = Icons.Default.Search,
+                                contentDescription = "Cari Kanji",
+                                tint = palette.textSecondary,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -400,19 +372,7 @@ fun MainMenuScreen(
         }
     }
 
-    // Modal Bottom Sheet untuk Pemilih Tema Estetik
-    if (showThemeSelector) {
-        ThemeSelectorBottomSheet(
-            currentThemeId = palette.id,
-            onSelectTheme = { selectedTheme ->
-                updateTheme(selectedTheme.id)
-                showThemeSelector = false
-            },
-            onDismissRequest = {
-                showThemeSelector = false
-            }
-        )
-    }
+
 
     if (showMasteryInfoDialog) {
         MasteryInfoGuideDialog(
