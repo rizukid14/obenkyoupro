@@ -217,13 +217,13 @@ fun CustomAiTestScreen(
             val isPerfectClear = (session.score == session.total && session.total > 0)
             val accuracy = if (session.total > 0) (session.score * 100) / session.total else 0
 
-            // Putar audio yang pantas sesuai performa akhir sesi
-            if (isPerfectClear) {
+            // Putar audio kemenangan fanfare untuk sesi yang tuntas/sukses (skor > 0 dan akurasi >= 60% atau Perfect Clear)
+            if (session.score > 0 && (isPerfectClear || accuracy >= 60)) {
                 soundManager.playVictoryFanfare()
-            } else if (accuracy >= 80) {
+            } else if (session.score > 0) {
                 soundManager.playStreakFanfare()
             } else {
-                soundManager.playCorrectChime()
+                soundManager.playWrongThud()
             }
         }
     }

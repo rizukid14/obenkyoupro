@@ -89,17 +89,17 @@ fun TestResultScreen(
     }
     val totalActualXp = totalBaseXpEarned + sessionBonus.totalBonusXp
 
-    // Fanfare kemenangan HANYA berbunyi saat pencapaian luar biasa PERFECT CLEAR!
-    // Akurasi >= 80% mendapatkan apresiasi Streak Fanfare
-    // Selain itu mendapatkan Correct Chime santai
+    // Fanfare kemenangan berbunyi saat sesi tuntas dengan sukses (skor > 0 dan akurasi >= 60% atau Perfect Clear)
+    // Akurasi < 60% mendapatkan apresiasi Streak Fanfare yang menyemangati
+    // Skor 0 mendapatkan Thud
     LaunchedEffect(Unit) {
         val soundManager = ObenkyouApp.instance.soundEffectManager
-        if (sessionBonus.perfectClearBonus > 0) {
+        if (score > 0 && (accuracy >= 60 || sessionBonus.perfectClearBonus > 0)) {
             soundManager.playVictoryFanfare()
-        } else if (accuracy >= 80) {
+        } else if (score > 0) {
             soundManager.playStreakFanfare()
         } else {
-            soundManager.playCorrectChime(1)
+            soundManager.playWrongThud()
         }
     }
 

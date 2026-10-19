@@ -35,7 +35,8 @@ Dokumen ini adalah panduan implementasi resmi untuk Obenkyou Pro yang merinci:
 - **Bonus Selesai Sesi** ($\ge 10$ soal): **`+20 XP`**
 - **Bonus Akurasi Tinggi** ($\ge 80\%$): **`+30 XP`**
 - **PERFECT CLEAR BONUS** (Akurasi 100% / Benar Semua): **`+100 XP`**
-  - Ditampilkan dengan banner animasi kemenangan dan audio fanfare di `TestResultScreen`.
+  - Ditampilkan dengan banner animasi kemenangan dan partikel emas khusus di `TestResultScreen`.
+  - Audio fanfare kemenangan 2 detik diputar saat sesi selesai dengan sukses (akurasi $\ge 60\%$ atau Perfect Clear).
 
 ### D. Bonus Target Harian & Over-Target
 - **Target Harian Tercapai (100%)**: **`+50 XP`** bonus harian (1x per hari).
