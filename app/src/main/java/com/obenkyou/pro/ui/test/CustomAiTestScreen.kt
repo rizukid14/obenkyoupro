@@ -2,7 +2,7 @@ package com.obenkyou.pro.ui.test
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
@@ -88,6 +88,15 @@ import com.obenkyou.pro.ui.components.FloatingStreakPopup
 import com.obenkyou.pro.ui.components.ComboStreakBadge
 import com.obenkyou.pro.ui.components.ConfettiParticleBurst
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -136,14 +145,13 @@ fun CustomAiTestScreen(
 
     // Generator Soal Kyoben AI (Live Gemini 3.5 Flash-Lite dengan fallback cerdas ke SQLite)
     fun loadQuestions() {
-        if (session.finished) {
-            session.restart()
-        }
+        session.restart()
+        questions = emptyList()
         isLoading = true
-        currentIndex = session.index
+        currentIndex = 0
         selectedOptionIndex = null
         isAnswerLocked = false
-        isFinished = session.finished
+        isFinished = false
         isLiveAi = false
         streak = 0
         showConfetti = false
@@ -153,8 +161,6 @@ fun CustomAiTestScreen(
         loadingStatusText = when {
             questionType == AiQuestionType.STORY.code ->
                 "Kyoben AI sedang merancang cerita tema '$safeTopic'..."
-            questionType == AiQuestionType.KANJI.code ->
-                "Menyusun $targetCount soal kanji dari bank data lokal..."
             else ->
                 "Kyoben AI sedang meracik $targetCount soal $questionType ($jlptLevel) dari item terlemahmu..."
         }
@@ -166,6 +172,8 @@ fun CustomAiTestScreen(
             val focusItems = when (questionType) {
                 AiQuestionType.VOCAB.code ->
                     WeakItemSelector.selectWeakItems(database, "VOCAB", jlptInt)
+                AiQuestionType.KANJI.code ->
+                    WeakItemSelector.selectWeakItems(database, "KANJI", jlptInt)
                 AiQuestionType.GRAMMAR.code ->
                     WeakItemSelector.selectWeakItems(database, "GRAMMAR", jlptInt)
                 AiQuestionType.FILL_IN_BLANK.code ->
@@ -173,25 +181,22 @@ fun CustomAiTestScreen(
                 AiQuestionType.SENTENCE.code, AiQuestionType.STORY.code ->
                     WeakItemSelector.selectWeakItems(database, "VOCAB", jlptInt, limit = 8) +
                         WeakItemSelector.selectWeakItems(database, "KANJI", jlptInt, limit = 8)
-                else -> emptyList() // KANJI: bank data lokal, tidak lewat AI
+                else -> emptyList()
             }
 
             var liveQuestions: List<AiGeneratedQuestion> = emptyList()
 
-            // Soal Kanji memakai bank data lokal sepenuhnya (deterministik dan sudah berbobot
-            // mastery); tipe lain dirancang AI memakai daftar item lemah di atas.
-            if (questionType != AiQuestionType.KANJI.code) {
-                try {
-                    liveQuestions = GeminiSenseiService.generateQuizQuestions(
-                        jlptLevel = jlptLevel,
-                        questionType = questionType,
-                        topic = safeTopic,
-                        count = targetCount,
-                        focusItems = focusItems
-                    )
-                } catch (_: Exception) {
-                    liveQuestions = emptyList()
-                }
+            // Semua tipe soal diracik oleh Kyoben AI (Gemini 3.5 Flash-Lite) secara live
+            try {
+                liveQuestions = GeminiSenseiService.generateQuizQuestions(
+                    jlptLevel = jlptLevel,
+                    questionType = questionType,
+                    topic = safeTopic,
+                    count = targetCount,
+                    focusItems = focusItems
+                )
+            } catch (_: Exception) {
+                liveQuestions = emptyList()
             }
 
             if (liveQuestions.isNotEmpty()) {
@@ -314,7 +319,9 @@ fun CustomAiTestScreen(
                                     text = if (isLiveAi) "Live: Gemini 3.5 Flash-Lite" else "Mode: Bank Soal Lokal",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = if (isLiveAi) aiPurple else palette.textSecondary
+                                    color = if (isLiveAi) aiPurple else palette.textSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -333,16 +340,8 @@ fun CustomAiTestScreen(
                     if (!isLoading && !isFinished && questions.isNotEmpty()) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.padding(end = 12.dp)
                         ) {
-                            if (streak >= 2) {
-                                ComboStreakBadge(
-                                    streakCount = streak,
-                                    compact = true
-                                )
-                            }
-
                             Row(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(12.dp))
@@ -466,28 +465,95 @@ fun CustomAiTestScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        // Hero Icon & Title
+                        // Hero Animated Trophy Icon & Glow Aura
+                        val infiniteTransition = rememberInfiniteTransition(label = "trophy_anim")
+                        var trophyStarted by remember { mutableStateOf(false) }
+                        val trophyEntryScale by animateFloatAsState(
+                            targetValue = if (trophyStarted) 1f else 0.2f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessLow
+                            ),
+                            label = "trophy_entry"
+                        )
+                        LaunchedEffect(Unit) {
+                            trophyStarted = true
+                        }
+
+                        val trophyPulseScale by infiniteTransition.animateFloat(
+                            initialValue = 0.95f,
+                            targetValue = 1.05f,
+                            animationSpec = infiniteRepeatable(
+                                animation = tween(1300, easing = FastOutSlowInEasing),
+                                repeatMode = RepeatMode.Reverse
+                            ),
+                            label = "trophy_pulse"
+                        )
+
+                        val trophyRotation by infiniteTransition.animateFloat(
+                            initialValue = -3.5f,
+                            targetValue = 3.5f,
+                            animationSpec = infiniteRepeatable(
+                                animation = tween(1700, easing = FastOutSlowInEasing),
+                                repeatMode = RepeatMode.Reverse
+                            ),
+                            label = "trophy_rot"
+                        )
+
+                        val trophyGlowAlpha by infiniteTransition.animateFloat(
+                            initialValue = 0.25f,
+                            targetValue = 0.65f,
+                            animationSpec = infiniteRepeatable(
+                                animation = tween(1300, easing = FastOutSlowInEasing),
+                                repeatMode = RepeatMode.Reverse
+                            ),
+                            label = "trophy_glow"
+                        )
+
+                        val trophyColor = if (isPerfectClear) Color(0xFFFFB300) else aiPurple
+
                         Box(
                             modifier = Modifier
-                                .size(90.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.radialGradient(
-                                        colors = listOf(
-                                            aiPurple.copy(alpha = 0.25f),
-                                            Color.Transparent
-                                        )
-                                    )
-                                )
-                                .border(2.dp, aiPurple.copy(alpha = 0.6f), CircleShape),
+                                .size(105.dp)
+                                .graphicsLayer {
+                                    scaleX = trophyEntryScale * trophyPulseScale
+                                    scaleY = trophyEntryScale * trophyPulseScale
+                                    rotationZ = trophyRotation
+                                },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = if (isPerfectClear) Icons.Default.Stars else Icons.Default.EmojiEvents,
-                                contentDescription = null,
-                                tint = if (isPerfectClear) Color(0xFFFFB300) else aiPurple,
-                                modifier = Modifier.size(50.dp)
+                            // Pulsing glowing background aura
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.radialGradient(
+                                            colors = listOf(
+                                                trophyColor.copy(alpha = trophyGlowAlpha),
+                                                trophyColor.copy(alpha = trophyGlowAlpha * 0.35f),
+                                                Color.Transparent
+                                            )
+                                        )
+                                    )
                             )
+
+                            // Inner bordered medallion
+                            Box(
+                                modifier = Modifier
+                                    .size(80.dp)
+                                    .clip(CircleShape)
+                                    .background(trophyColor.copy(alpha = 0.14f))
+                                    .border(2.dp, trophyColor.copy(alpha = 0.75f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = if (isPerfectClear) Icons.Default.Stars else Icons.Default.EmojiEvents,
+                                    contentDescription = null,
+                                    tint = trophyColor,
+                                    modifier = Modifier.size(46.dp)
+                                )
+                            }
                         }
 
                         Text(
@@ -1047,7 +1113,7 @@ private suspend fun generateLocalFallbackQuestions(
             // bukan acak murni, dan tanpa duplikat dalam satu sesi.
             val kanjiStats = database.userStatDao().getStatsByCategory("KANJI").first()
                 .associateBy({ it.itemId }, { it.statisticalWeight })
-            val chosen = pickWeighted(pool, targetCount) { item ->
+            val chosen = pickWeighted(pool.shuffled(), targetCount) { item ->
                 kanjiStats[AppDatabase.statKey("KANJI", item.kanji)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
             }
 
@@ -1099,7 +1165,7 @@ private suspend fun generateLocalFallbackQuestions(
             // Seleksi berbobot mastery, sama seperti soal kanji.
             val vocabStats = database.userStatDao().getStatsByCategory("VOCAB").first()
                 .associateBy({ it.itemId }, { it.statisticalWeight })
-            val chosen = pickWeighted(pool, targetCount) { item ->
+            val chosen = pickWeighted(pool.shuffled(), targetCount) { item ->
                 vocabStats[AppDatabase.statKey("VOCAB", item.word)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
             }
 

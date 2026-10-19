@@ -479,7 +479,7 @@ ATURAN KONTEN:
                 add("contents", contentsArr)
                 val genConfig = JsonObject().apply {
                     addProperty("maxOutputTokens", (targetCount * 380).coerceIn(1200, 4000))
-                    addProperty("temperature", 0.4)
+                    addProperty("temperature", 0.85)
                     addProperty("responseMimeType", "application/json")
                 }
                 add("generationConfig", genConfig)
@@ -519,7 +519,7 @@ ATURAN KONTEN:
                 modelName = modelName,
                 apiKey = apiKey,
                 generationConfig = com.google.ai.client.generativeai.type.generationConfig {
-                    temperature = 0.4f
+                    temperature = 0.85f
                     maxOutputTokens = (targetCount * 380).coerceIn(1200, 4000)
                     responseMimeType = "application/json"
                 }
@@ -549,11 +549,10 @@ ATURAN KONTEN:
         val levelStr = jlptLevel.ifBlank { "N5" }
         return """
 
-            ITEM PRIORITAS (materi yang masih lemah untuk user ini):
+            ITEM PRIORITAS (materi yang perlu dilatih):
             ${focusItems.joinToString(", ")}
-            Gunakan item di atas sebagai bahan utama soal bila memungkinkan, tetapi tingkat
-            kesulitan kalimat dan kosakatanya WAJIB tetap setara JLPT $levelStr.
-            Jangan menambah kosakata di luar level $levelStr selain yang sudah ada di daftar.
+            Gunakan beberapa item di atas sebagai inspirasi materi soal bila relevan. Tingkat
+            kesulitan kalimat dan kosakatanya WAJIB setara JLPT $levelStr.
         """.trimEnd()
     }
 
@@ -565,8 +564,9 @@ ATURAN KONTEN:
     ): String {
         val levelStr = jlptLevel.ifBlank { "N5" }
         val topicSafe = topic.ifBlank { "Kehidupan sehari-hari di Jepang" }
+        val sessionSeed = System.currentTimeMillis() % 100000
 
-        return when (questionType) {
+        val basePrompt = when (questionType) {
             "KANJI" -> """
                 Buatkan $count soal kuis Kanji tingkat JLPT $levelStr.
                 Variasikan antara:
@@ -620,6 +620,14 @@ ATURAN KONTEN:
                 Buatkan $count soal kuis latihan bahasa Jepang tingkat JLPT $levelStr dengan 4 pilihan ganda.
             """.trimIndent()
         }
+
+        return """
+            $basePrompt
+
+            [VARIASI SESI #$sessionSeed]
+            PENTING: Racik soal dengan kombinasi kata, kalimat, dan konteks yang SEGAR, BERBEDA, dan BARU dari sesi latihan sebelumnya.
+            Variasikan pilihan jawaban dan urutan pertanyaan agar siswa mendapatkan latihan yang dinamis.
+        """.trimIndent()
     }
 
     fun parseAndSanitizeQuestions(raw: String): List<AiGeneratedQuestion> {

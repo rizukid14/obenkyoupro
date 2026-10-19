@@ -88,17 +88,8 @@ fun QuizTopBar(
             actions = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.padding(end = 12.dp)
                 ) {
-                    // Badge Combo Streak saat benar berturut-turut >= 2
-                    if (streak >= 2) {
-                        ComboStreakBadge(
-                            streakCount = streak,
-                            compact = true
-                        )
-                    }
-
                     // Kapsul status skor & progres soal yang terpadu dan proporsional
                     Row(
                         modifier = Modifier

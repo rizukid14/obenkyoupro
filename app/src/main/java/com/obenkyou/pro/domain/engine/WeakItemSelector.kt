@@ -31,9 +31,12 @@ object WeakItemSelector {
             }
             val stats = database.userStatDao().getStatsByCategory("VOCAB").first()
                 .associateBy({ it.itemId }, { it.statisticalWeight })
+            val poolSize = (limit * 3).coerceAtLeast(35)
             vocab
                 .filter { it.getKanjiList().isNotEmpty() }
                 .sortedByDescending { stats[AppDatabase.statKey("VOCAB", it.word)] ?: StatisticalWeightEngine.INITIAL_WEIGHT }
+                .take(poolSize)
+                .shuffled()
                 .take(limit)
                 .map { "${it.word} (${it.readingKana})" }
         }
@@ -46,8 +49,11 @@ object WeakItemSelector {
             }
             val stats = database.userStatDao().getStatsByCategory("KANJI").first()
                 .associateBy({ it.itemId }, { it.statisticalWeight })
+            val poolSize = (limit * 3).coerceAtLeast(35)
             kanji
                 .sortedByDescending { stats[AppDatabase.statKey("KANJI", it.kanji)] ?: StatisticalWeightEngine.INITIAL_WEIGHT }
+                .take(poolSize)
+                .shuffled()
                 .take(limit)
                 .map { "${it.kanji} (${it.meaningId.ifBlank { it.meaningEn }})" }
         }
@@ -60,16 +66,16 @@ object WeakItemSelector {
             }
             val stats = database.userStatDao().getStatsByCategory("GRAMMAR").first()
                 .associateBy({ it.itemId }, { it.statisticalWeight })
+            val poolSize = (limit * 3).coerceAtLeast(30)
             grammar
                 .sortedByDescending { stats[AppDatabase.statKey("GRAMMAR", it.id)] ?: StatisticalWeightEngine.INITIAL_WEIGHT }
+                .take(poolSize)
+                .shuffled()
                 .take(limit)
                 .map { it.title }
         }
 
         "PARTICLE" -> {
-            // Partikel kini punya kolom jlptLevel, jadi bisa disaring sesuai level pilihan.
-            // Kalau level itu tidak punya partikel sendiri (mis. N3 ke atas hanya berisi N5/N4),
-            // pakai semua partikel supaya daftar fokus tidak kosong.
             val allParticles = database.particleDao().getAllParticles().first()
             val particles = if (jlptInt == 0) {
                 allParticles
@@ -78,8 +84,11 @@ object WeakItemSelector {
             }
             val stats = database.userStatDao().getStatsByCategory("PARTICLE").first()
                 .associateBy({ it.itemId }, { it.statisticalWeight })
+            val poolSize = (limit * 2).coerceAtLeast(20)
             particles
                 .sortedByDescending { stats[AppDatabase.statKey("PARTICLE", it.particle)] ?: StatisticalWeightEngine.INITIAL_WEIGHT }
+                .take(poolSize)
+                .shuffled()
                 .take(limit)
                 .map { it.particle }
         }
