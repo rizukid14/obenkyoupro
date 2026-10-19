@@ -663,6 +663,11 @@ ATURAN KONTEN:
 
             val safeIndex = q.correctIndex.coerceIn(0, validOptions.size - 1)
 
+            // Acak posisi pilihan jawaban secara merata agar jawaban benar tidak selalu di A (0) atau B (1)
+            val indexedOptions = validOptions.mapIndexed { idx, opt -> Pair(idx, opt) }.shuffled()
+            val newCorrectIndex = indexedOptions.indexOfFirst { it.first == safeIndex }.coerceAtLeast(0)
+            val randomizedOptions = indexedOptions.map { it.second }
+
             // Rapikan markdown furigana [kanji](furigana) -> kanji (furigana)
             val cleanContext = q.contextText.replace(Regex("\\[(.*?)\\]\\((.*?)\\)"), "$1 ($2)")
 
@@ -676,8 +681,8 @@ ATURAN KONTEN:
                 prompt = cleanPrompt,
                 subPrompt = q.subPrompt.trim(),
                 contextText = cleanContext.trim(),
-                options = validOptions,
-                correctIndex = safeIndex,
+                options = randomizedOptions,
+                correctIndex = newCorrectIndex,
                 explanation = q.explanation.trim()
             )
         }
