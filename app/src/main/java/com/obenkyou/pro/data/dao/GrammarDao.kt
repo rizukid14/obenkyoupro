@@ -19,6 +19,9 @@ interface GrammarDao {
     @Query("SELECT * FROM grammar WHERE id = :id LIMIT 1")
     suspend fun getGrammarById(id: String): GrammarEntity?
 
+    @Query("SELECT * FROM grammar WHERE id = :id LIMIT 1")
+    fun getGrammarByIdFlow(id: String): Flow<GrammarEntity?>
+
     @Query("SELECT * FROM grammar WHERE category = :category ORDER BY jlptLevel DESC")
     fun getGrammarByCategory(category: String): Flow<List<GrammarEntity>>
 

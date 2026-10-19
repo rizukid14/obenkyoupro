@@ -38,6 +38,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -244,10 +245,11 @@ fun AiSenseiModal(
     contextItem: String,
     contextType: String = "KANJI",
     contextDetail: String? = null,
+    initialQuestion: String? = null,
     onDismiss: () -> Unit
 ) {
     val palette = LocalObenkyouPalette.current
-    var promptInput by remember { mutableStateOf("") }
+    var promptInput by remember { mutableStateOf(initialQuestion ?: "") }
     var answerText by remember { mutableStateOf("") }
     var answerIsOffline by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
@@ -266,6 +268,12 @@ fun AiSenseiModal(
             answerText = reply.text
             answerIsOffline = reply.fromOfflineTemplate
             isLoading = false
+        }
+    }
+
+    LaunchedEffect(initialQuestion) {
+        if (!initialQuestion.isNullOrBlank()) {
+            sendQuestion(initialQuestion)
         }
     }
 

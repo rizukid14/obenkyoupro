@@ -76,7 +76,8 @@ private val GRAMMAR_CATEGORIES_TEST = listOf(
     "Pernah Gak Sih? & Banding-Bandingan" to "Pernah Gak Sih? & Banding-Bandingan",
     "Saling Bantu & Budi Baik" to "Saling Bantu & Budi Baik",
     "Kelihatannya vs Katanya Sih" to "Kelihatannya vs Katanya Sih",
-    "Waduh Kelepasan!" to "Waduh Kelepasan!"
+    "Waduh Kelepasan!" to "Waduh Kelepasan!",
+    "Waktu, Sambil & Saat Ini" to "Waktu, Sambil & Saat Ini"
 )
 
 @OptIn(ExperimentalMaterial3Api::class)

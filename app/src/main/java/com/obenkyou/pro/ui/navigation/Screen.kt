@@ -22,6 +22,9 @@ sealed class Screen(val route: String) {
 
     object ParticleList : Screen("particle_list")
     object GrammarList : Screen("grammar_list")
+    object GrammarDetail : Screen("grammar_detail/{id}") {
+        fun createRoute(id: String) = "grammar_detail/$id"
+    }
 
     object Settings : Screen("settings")
 

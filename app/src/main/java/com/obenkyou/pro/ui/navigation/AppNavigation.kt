@@ -17,6 +17,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.obenkyou.pro.data.AppDatabase
 import com.obenkyou.pro.data.HistoryEntry
+import com.obenkyou.pro.ui.learn.GrammarDetailScreen
 import com.obenkyou.pro.ui.learn.GrammarListScreen
 import com.obenkyou.pro.ui.learn.KanaListScreen
 import com.obenkyou.pro.ui.learn.KanjiDetailScreen
@@ -224,7 +225,28 @@ fun AppNavigation(database: AppDatabase) {
         composable(Screen.GrammarList.route) {
             GrammarListScreen(
                 database = database,
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onGrammarSelected = { id ->
+                    navController.navigate(Screen.GrammarDetail.createRoute(id))
+                },
+                onStartCategoryQuiz = { category ->
+                    navController.navigate(Screen.GrammarTest.createRoute(level = 0, category = category))
+                }
+            )
+        }
+
+        composable(
+            route = Screen.GrammarDetail.route,
+            arguments = listOf(navArgument("id") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val id = backStackEntry.arguments?.getString("id") ?: ""
+            GrammarDetailScreen(
+                grammarId = id,
+                database = database,
+                onBack = { navController.popBackStack() },
+                onStartQuiz = { category ->
+                    navController.navigate(Screen.GrammarTest.createRoute(level = 0, category = category))
+                }
             )
         }
 

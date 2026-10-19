@@ -1,7 +1,20 @@
 package com.obenkyou.pro.ui.learn
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -19,15 +32,22 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,6 +57,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -50,89 +71,170 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obenkyou.pro.ObenkyouApp
 import com.obenkyou.pro.data.AppDatabase
 import com.obenkyou.pro.data.ModuleFilterStore
 import com.obenkyou.pro.data.entity.GrammarEntity
-import com.obenkyou.pro.ui.components.AiSenseiModal
-import com.obenkyou.pro.ui.components.GrammarDetailDialog
-import com.obenkyou.pro.ui.components.bounce
+import com.obenkyou.pro.ui.components.bounceClick
 import com.obenkyou.pro.ui.theme.AiPurple
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 
-private val RELATABLE_CATEGORIES = listOf(
-    "Semua Kategori",
-    "Lagi Pengen & Mau Minta Tolong",
-    "Bisa Apa Aja Nih? (Kemampuan)",
-    "Boleh Nggak Ya? (Izin & Larangan)",
-    "Mau Nggak Mau Harus Dikerjain",
-    "Udah Ada Rencana Apa?",
-    "Gara-gara Apa & Kenapa Sih?",
-    "Kalau Seandainya...",
-    "Pernah Gak Sih? & Banding-Bandingan",
-    "Saling Bantu & Budi Baik",
-    "Kelihatannya vs Katanya Sih",
-    "Waduh Kelepasan!"
+data class RelatableCategoryMeta(
+    val name: String,
+    val subtitle: String,
+    val description: String,
+    val icon: ImageVector,
+    val previewPatterns: List<String>
+)
+
+val CATEGORY_METADATA_LIST = listOf(
+    RelatableCategoryMeta(
+        name = "Lagi Pengen & Mau Minta Tolong",
+        subtitle = "Ekspresi Keinginan & Permohonan Santai s/d Sopan",
+        description = "Cara mengungkapkan apa yang kamu mau (~たい, ~ほしい), meminta orang lain melakukan sesuatu (~てほしい), hingga memohon dengan sopan santai (~てください, ~てくれませんか).",
+        icon = Icons.Default.AutoAwesome,
+        previewPatterns = listOf("〜たい", "〜ほしい", "〜てください", "〜てくれませんか", "〜てほしい")
+    ),
+    RelatableCategoryMeta(
+        name = "Bisa Apa Aja Nih? (Kemampuan)",
+        subtitle = "Bentuk Potensial, Kesanggupan & Daya Tangkap",
+        description = "Membahas apa yang mampu kamu lakukan (~ことができる, bentuk potensial ~える/~られる), keahlian praktis (~が得意), hingga hal-hal yang tertangkap mata/telinga (~が見える, ~が聞こえる).",
+        icon = Icons.Default.School,
+        previewPatterns = listOf("〜ことができる", "〜可能形 (Bisa)", "〜が見える/聞こえる", "〜が得意/苦手", "〜わけがない")
+    ),
+    RelatableCategoryMeta(
+        name = "Boleh Nggak Ya? (Izin & Larangan)",
+        subtitle = "Minta Izin & Memberitahu Batasan / Larangan",
+        description = "Bagaimana cara meminta izin dengan luwes (~てもいい), melarang dengan tegas atau santai (~てはいけない, ~ちゃだめ), serta etika moral apa yang semestinya dikerjakan (~べきだ).",
+        icon = Icons.Default.Lightbulb,
+        previewPatterns = listOf("〜てもいい", "〜てはいけない", "〜ちゃだめ", "〜てもかまわない", "〜べきだ")
+    ),
+    RelatableCategoryMeta(
+        name = "Mau Nggak Mau Harus Dikerjain",
+        subtitle = "Kewajiban, Keharusan & Hal yang Boleh Dilewati",
+        description = "Mengungkapkan hal yang wajib dilakukan tanpa alasan (~なければならない, ~なきゃ), tanggung jawab praktis (~なければいけない), hingga kelonggaran hal yang boleh dilewati (~なくてもいい).",
+        icon = Icons.AutoMirrored.Filled.MenuBook,
+        previewPatterns = listOf("〜なければならない", "〜なくてもいい", "〜なきゃ", "〜ざるを得ない", "〜ないわけにはいかない")
+    ),
+    RelatableCategoryMeta(
+        name = "Udah Ada Rencana Apa?",
+        subtitle = "Niat, Rencana & Keputusan Masa Depan",
+        description = "Dari niat yang masih di dalam hati (~つもり, ~ようと思う), rencana yang sudah teragendakan pasti (~予定), sampai keputusan yang disepakati bersama (~ことにする, ~ことになる).",
+        icon = Icons.Default.Quiz,
+        previewPatterns = listOf("〜つもり", "〜予定", "〜ようと思う", "〜ことにする", "〜ことにしている")
+    ),
+    RelatableCategoryMeta(
+        name = "Gara-gara Apa & Kenapa Sih?",
+        subtitle = "Alasan, Dalih, Sebab-Akibat & Penyesalan",
+        description = "Menyampaikan alasan logis (~ので), alasan subjektif/santai (~から), tujuan mulia (~ために), kontras rasa kecewa (~のに), hingga ucapan terima kasih (~おかげで) atau kambing hitam (~せいで).",
+        icon = Icons.Default.Forum,
+        previewPatterns = listOf("〜から", "〜ので", "〜ために", "〜のに", "〜おかげで", "〜せいで")
+    ),
+    RelatableCategoryMeta(
+        name = "Kalau Seandainya...",
+        subtitle = "Syarat, Pengandaian & Hubungan Otomatis",
+        description = "Memahami 4 jenis 'kalau' dalam bahasa Jepang: ~たら (paling serbaguna), ~ば (kondisi logis/hipotetis), ~なら (topik/saran), ~と (hukum alam/otomatis), dan syarat mutlak (~さえ〜ば).",
+        icon = Icons.Default.AutoAwesome,
+        previewPatterns = listOf("〜たら", "〜ば", "〜なら", "〜と", "〜ても", "〜さえ〜ば")
+    ),
+    RelatableCategoryMeta(
+        name = "Pernah Gak Sih? & Banding-Bandingan",
+        subtitle = "Pengalaman Hidup, Komparasi & Superlatif",
+        description = "Menceritakan apa yang pernah kamu alami seumur hidup (~たことがある), membandingkan dua opsi (~より~のほうが), tidak sebanding (~ほど〜ない), hingga memilih yang paling nomor satu (~の中で一番).",
+        icon = Icons.Default.School,
+        previewPatterns = listOf("〜たことがある", "〜より〜のほうが", "〜の中で一番", "〜ほど〜ない", "〜に比べて")
+    ),
+    RelatableCategoryMeta(
+        name = "Saling Bantu & Budi Baik",
+        subtitle = "Memberi, Menerima Jasa & Kebaikan",
+        description = "Pilar budaya Jepang dalam hal budi baik: memberi bantuan (~てあげる), orang lain berbuat baik untuk kita (~てくれる), dan memohon bantuan dengan sangat hormat (~ていただく).",
+        icon = Icons.Default.Forum,
+        previewPatterns = listOf("〜てあげる", "〜てくれる", "〜てもらう", "〜ていただく", "〜てくださる")
+    ),
+    RelatableCategoryMeta(
+        name = "Kelihatannya vs Katanya Sih",
+        subtitle = "Dugaan Visual, Kabar Burung & Asumsi Kuat",
+        description = "Membedakan apa yang kamu lihat langsung (~そうだ: mendung, kayaknya mau hujan) vs apa yang kamu dengar dari orang lain (~そうだ: katanya besok hujan), dugaan santai (~みたい), hingga asumsi kuat (~はず).",
+        icon = Icons.Default.Lightbulb,
+        previewPatterns = listOf("〜そうだ (tampak)", "〜そうだ (kabar)", "〜らしい", "〜みたい", "〜はず", "〜に違いない")
+    ),
+    RelatableCategoryMeta(
+        name = "Waduh Kelepasan!",
+        subtitle = "Penyesalan, Ketidaksengajaan & Persiapan",
+        description = "Saat kamu melakukan kekhilafan tanpa sengaja (~てしまう, ~ちゃった), membiarkan kondisi terbengkalai (~っぱなし), hingga persiapan matang sebelum terjadi apa-apa (~ておく, ~てある).",
+        icon = Icons.Default.Quiz,
+        previewPatterns = listOf("〜てしまう", "〜ちゃう/じゃう", "〜ておく", "〜てある", "〜っぱなし", "〜たきり")
+    ),
+    RelatableCategoryMeta(
+        name = "Waktu, Sambil & Saat Ini",
+        subtitle = "Kondisi Berjalan, Dua Aksi Sekaligus & Momen Tepat",
+        description = "Melakukan dua hal sekaligus (~ながら), selagi ada kesempatan mumpung kondisinya masih ada (~うちに), di sela-sela waktu (~あいだに), hingga fase waktu tepat (~ところ).",
+        icon = Icons.AutoMirrored.Filled.MenuBook,
+        previewPatterns = listOf("〜とき", "〜ながら", "〜あいだに", "〜うちに", "〜たびに", "〜ところ")
+    )
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GrammarListScreen(
     database: AppDatabase,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onGrammarSelected: (String) -> Unit,
+    onStartCategoryQuiz: (String) -> Unit
 ) {
     val context = LocalContext.current
     val palette = LocalObenkyouPalette.current
     val soundManager = remember { ObenkyouApp.instance.soundEffectManager }
     val grammarList by database.grammarDao().getAllGrammar().collectAsState(initial = emptyList())
 
-    // Filter states
+    // Primary Hub States
+    var activeCategory by remember { mutableStateOf<String?>(null) }
     var selectedJlpt by remember { mutableIntStateOf(ModuleFilterStore.getGrammarJlpt(context)) }
-    var selectedCategory by remember { mutableStateOf("Semua Kategori") }
-    var searchQuery by remember { mutableStateOf(ModuleFilterStore.getGrammarSearch(context)) }
+    var searchQuery by remember { mutableStateOf("") }
 
-    // Dialog & AI Sensei states
-    var selectedGrammarForDetail by remember { mutableStateOf<GrammarEntity?>(null) }
-    var showAiSenseiModal by remember { mutableStateOf(false) }
-    var aiSenseiTargetItem by remember { mutableStateOf("") }
-    var aiSenseiTargetDetail by remember { mutableStateOf<String?>(null) }
-
-    val hasActiveFilter = selectedJlpt != 0 || selectedCategory != "Semua Kategori" || searchQuery.isNotBlank()
+    // Intercept back button if inside a category sub-list
+    BackHandler(enabled = activeCategory != null || searchQuery.isNotBlank()) {
+        if (searchQuery.isNotBlank()) {
+            searchQuery = ""
+        } else if (activeCategory != null) {
+            activeCategory = null
+        }
+    }
 
     fun updateJlpt(level: Int) {
         selectedJlpt = level
         ModuleFilterStore.setGrammarJlpt(context, level)
     }
 
-    fun updateSearch(query: String) {
-        searchQuery = query
-        ModuleFilterStore.setGrammarSearch(context, query)
+    // Filter items according to search, level, and category
+    val searchResults = remember(grammarList, searchQuery) {
+        if (searchQuery.isBlank()) emptyList()
+        else {
+            grammarList.filter { item ->
+                item.title.contains(searchQuery, ignoreCase = true) ||
+                        item.meaningId.contains(searchQuery, ignoreCase = true) ||
+                        item.formula.contains(searchQuery, ignoreCase = true) ||
+                        item.explanationId.contains(searchQuery, ignoreCase = true) ||
+                        item.category.contains(searchQuery, ignoreCase = true) ||
+                        item.dialogueJa.contains(searchQuery, ignoreCase = true)
+            }
+        }
     }
 
-    fun resetFilters() {
-        soundManager.playCardTap()
-        updateJlpt(0)
-        selectedCategory = "Semua Kategori"
-        updateSearch("")
-        ModuleFilterStore.resetGrammarFilters(context)
-    }
-
-    val filteredGrammar = remember(grammarList, selectedJlpt, selectedCategory, searchQuery) {
-        grammarList.filter { item ->
-            val matchJlpt = selectedJlpt == 0 || item.jlptLevel == selectedJlpt
-            val matchCategory = selectedCategory == "Semua Kategori" || item.category == selectedCategory
-            val matchSearch = searchQuery.isBlank() ||
-                    item.title.contains(searchQuery, ignoreCase = true) ||
-                    item.meaningId.contains(searchQuery, ignoreCase = true) ||
-                    item.formula.contains(searchQuery, ignoreCase = true) ||
-                    item.explanationId.contains(searchQuery, ignoreCase = true) ||
-                    item.category.contains(searchQuery, ignoreCase = true) ||
-                    item.dialogueJa.contains(searchQuery, ignoreCase = true)
-            matchJlpt && matchCategory && matchSearch
+    val currentCategoryGrammar = remember(grammarList, activeCategory, selectedJlpt) {
+        if (activeCategory == null) emptyList()
+        else {
+            grammarList.filter { item ->
+                val matchCat = item.category.equals(activeCategory, ignoreCase = true)
+                val matchLevel = selectedJlpt == 0 || item.jlptLevel == selectedJlpt
+                matchCat && matchLevel
+            }
         }
     }
 
@@ -141,29 +243,57 @@ fun GrammarListScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Tata Bahasa (文法 JLPT)", fontWeight = FontWeight.Bold, color = palette.textPrimary)
                         Text(
-                            text = "${filteredGrammar.size} Pola Terdaftar ${if (hasActiveFilter) "• Filter Aktif" else ""}",
+                            text = if (searchQuery.isNotBlank()) "Hasil Pencarian"
+                            else activeCategory ?: "Tata Bahasa (文法)",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            color = palette.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = when {
+                                searchQuery.isNotBlank() -> "${searchResults.size} pola ditemukan"
+                                activeCategory != null -> "${currentCategoryGrammar.size} pola dalam kelompok ini"
+                                else -> "${grammarList.size} Pola • 12 Kelompok Tematik"
+                            },
                             fontSize = 11.sp,
                             color = palette.textSecondary
                         )
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = palette.textPrimary)
+                    IconButton(
+                        onClick = {
+                            if (searchQuery.isNotBlank()) {
+                                searchQuery = ""
+                            } else if (activeCategory != null) {
+                                activeCategory = null
+                            } else {
+                                onBack()
+                            }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Kembali",
+                            tint = palette.textPrimary
+                        )
                     }
                 },
                 actions = {
-                    if (hasActiveFilter) {
-                        IconButton(onClick = { resetFilters() }) {
-                            Icon(imageVector = Icons.Default.RestartAlt, contentDescription = "Reset Filter", tint = palette.primary)
+                    if (activeCategory != null && searchQuery.isBlank()) {
+                        IconButton(onClick = { onStartCategoryQuiz(activeCategory ?: "") }) {
+                            Icon(
+                                imageVector = Icons.Default.Quiz,
+                                contentDescription = "Tes Kategori",
+                                tint = palette.primary
+                            )
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = palette.background
-                )
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.background)
             )
         },
         containerColor = palette.background
@@ -173,248 +303,233 @@ fun GrammarListScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
+            // 1. GLOBAL SEARCH BAR
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 4.dp)
+                    .padding(horizontal = 14.dp, vertical = 6.dp)
             ) {
-                // 1. Search Box
                 OutlinedTextField(
                     value = searchQuery,
-                    onValueChange = { updateSearch(it) },
-                    placeholder = { Text("Cari rumus, obrolan, atau nuansa...") },
-                    leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text("Cari rumus, obrolan, atau nuansa...", fontSize = 13.sp) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = null,
+                            tint = palette.textSecondary
+                        )
+                    },
                     trailingIcon = {
                         if (searchQuery.isNotBlank()) {
-                            IconButton(onClick = { updateSearch("") }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Hapus")
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(Icons.Default.Clear, contentDescription = "Hapus", tint = palette.textSecondary)
                             }
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     singleLine = true
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // 2. Filter Level JLPT
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    listOf(0 to "Semua Level", 5 to "JLPT N5", 4 to "JLPT N4", 3 to "JLPT N3").forEach { (level, label) ->
-                        val isSelected = selectedJlpt == level
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = {
-                                updateJlpt(level)
-                                soundManager.playCardTap()
-                            },
-                            label = { Text(label, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) },
-                            shape = RoundedCornerShape(10.dp),
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = palette.primary,
-                                selectedLabelColor = palette.onPrimary,
-                                containerColor = palette.surface,
-                                labelColor = palette.textSecondary
-                            ),
-                            border = BorderStroke(1.dp, if (isSelected) palette.primary else palette.outline)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                // 3. Filter Kategori Tematik Santai
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RELATABLE_CATEGORIES.forEach { categoryName ->
-                        val isSelected = selectedCategory == categoryName
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = {
-                                selectedCategory = categoryName
-                                soundManager.playCardTap()
-                            },
-                            label = {
-                                Text(
-                                    text = categoryName,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                                )
-                            },
-                            shape = RoundedCornerShape(10.dp),
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = palette.accent,
-                                selectedLabelColor = palette.onPrimary,
-                                containerColor = palette.surfaceVariant.copy(alpha = 0.6f),
-                                labelColor = palette.textPrimary
-                            ),
-                            border = BorderStroke(1.dp, if (isSelected) palette.accent else palette.outline.copy(alpha = 0.5f))
-                        )
-                    }
-                }
-            }
-
-            if (filteredGrammar.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Tidak ada tata bahasa yang cocok.", color = palette.textSecondary, fontSize = 13.sp)
-                        if (hasActiveFilter) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "Ketuk untuk reset filter",
-                                color = palette.primary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier
-                                    .clickable { resetFilters() }
-                                    .padding(8.dp)
+                // 2. JLPT LEVEL FILTER CHIPS (Tampil jika di Category Hub atau Kategori Sub-list)
+                if (searchQuery.isBlank()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        listOf(0 to "Semua Level", 5 to "JLPT N5", 4 to "JLPT N4", 3 to "JLPT N3").forEach { (level, label) ->
+                            val isSelected = selectedJlpt == level
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = {
+                                    updateJlpt(level)
+                                    soundManager.playCardTap()
+                                },
+                                label = {
+                                    Text(
+                                        text = label,
+                                        fontSize = 11.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = palette.primary,
+                                    selectedLabelColor = palette.onPrimary,
+                                    containerColor = palette.surface,
+                                    labelColor = palette.textSecondary
+                                ),
+                                border = BorderStroke(1.dp, if (isSelected) palette.primary else palette.outline)
                             )
                         }
                     }
                 }
-            } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    items(filteredGrammar, key = { it.id }) { item ->
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .bounce()
-                                .clickable {
-                                    soundManager.playCardTap()
-                                    selectedGrammarForDetail = item
-                                },
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = palette.surface),
-                            border = BorderStroke(1.dp, palette.outline)
-                        ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = item.title,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 16.sp,
-                                        color = palette.primary,
-                                        modifier = Modifier.weight(1f)
+            }
+
+            // 3. MAIN CONTENT: Switch between Search Results, Category Hub, and Category Sub-list
+            AnimatedContent(
+                targetState = when {
+                    searchQuery.isNotBlank() -> "SEARCH"
+                    activeCategory != null -> "CATEGORY_DETAIL"
+                    else -> "CATEGORY_HUB"
+                },
+                transitionSpec = {
+                    (slideInHorizontally(
+                        initialOffsetX = { fullWidth -> if (targetState == "CATEGORY_DETAIL") fullWidth else -fullWidth },
+                        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+                    ) + fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing))) togetherWith
+                            (slideOutHorizontally(
+                                targetOffsetX = { fullWidth -> if (targetState == "CATEGORY_DETAIL") -fullWidth else fullWidth },
+                                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+                            ) + fadeOut(animationSpec = tween(180, easing = FastOutSlowInEasing)))
+                },
+                label = "grammar_hub_transition"
+            ) { mode ->
+                when (mode) {
+                    "SEARCH" -> {
+                        // Tampilan Hasil Pencarian Global
+                        if (searchResults.isEmpty()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(32.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Tidak ditemukan pola tata bahasa dengan kata kunci \"$searchQuery\"",
+                                    fontSize = 13.sp,
+                                    color = palette.textSecondary
+                                )
+                            }
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                items(searchResults, key = { it.id }) { grammar ->
+                                    GrammarItemCard(
+                                        grammar = grammar,
+                                        palette = palette,
+                                        onClick = {
+                                            soundManager.playCardTap()
+                                            onGrammarSelected(grammar.id)
+                                        }
                                     )
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(palette.primary.copy(alpha = 0.12f))
-                                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                                    ) {
+                                }
+                            }
+                        }
+                    }
+
+                    "CATEGORY_DETAIL" -> {
+                        // Sub-List: Pola-pola dalam Kategori Terpilih
+                        val meta = CATEGORY_METADATA_LIST.firstOrNull { it.name.equals(activeCategory, ignoreCase = true) }
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            // Header Banner Kategori
+                            item {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = palette.surfaceVariant.copy(alpha = 0.7f),
+                                    border = BorderStroke(1.dp, palette.outline)
+                                ) {
+                                    Column(modifier = Modifier.padding(16.dp)) {
                                         Text(
-                                            text = "N${item.jlptLevel}",
+                                            text = meta?.subtitle ?: activeCategory ?: "",
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 11.sp,
-                                            color = palette.primary
+                                            color = palette.accent
                                         )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = meta?.description ?: "",
+                                            fontSize = 13.sp,
+                                            color = palette.textPrimary,
+                                            lineHeight = 19.sp
+                                        )
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                        Button(
+                                            onClick = { onStartCategoryQuiz(activeCategory ?: "") },
+                                            shape = RoundedCornerShape(10.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Quiz,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text("Uji Kategori Ini (${currentCategoryGrammar.size} Pola)", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        }
                                     }
                                 }
+                            }
 
-                                Spacer(modifier = Modifier.height(2.dp))
-
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (currentCategoryGrammar.isEmpty()) {
+                                item {
                                     Box(
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(4.dp))
-                                            .background(palette.surfaceVariant)
-                                            .padding(horizontal = 6.dp, vertical = 1.dp)
+                                            .fillMaxWidth()
+                                            .padding(32.dp),
+                                        contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = item.category,
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Medium,
+                                            text = "Tidak ada pola untuk level N$selectedJlpt dalam kategori ini.",
+                                            fontSize = 13.sp,
                                             color = palette.textSecondary
                                         )
                                     }
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = item.meaningId,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = palette.kunyomiColor
+                                }
+                            } else {
+                                items(currentCategoryGrammar, key = { it.id }) { grammar ->
+                                    GrammarItemCard(
+                                        grammar = grammar,
+                                        palette = palette,
+                                        onClick = {
+                                            soundManager.playCardTap()
+                                            onGrammarSelected(grammar.id)
+                                        }
                                     )
                                 }
+                            }
+                        }
+                    }
 
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = "Rumus: ${item.formula}",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = palette.textSecondary
-                                )
-
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = item.explanationId,
-                                    fontSize = 12.sp,
-                                    color = palette.textPrimary,
-                                    lineHeight = 17.sp,
-                                    maxLines = 2
-                                )
-
-                                Spacer(modifier = Modifier.height(10.dp))
-
-                                // Footer petunjuk interaksi & cuplikan dialog
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    if (item.dialogueJa.isNotBlank()) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(
-                                                imageVector = Icons.Default.Forum,
-                                                contentDescription = null,
-                                                tint = palette.accent,
-                                                modifier = Modifier.size(14.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text(
-                                                text = "Ada obrolan nyata",
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = palette.accent
-                                            )
-                                        }
-                                    } else {
-                                        Spacer(modifier = Modifier.width(1.dp))
-                                    }
-
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            text = "Ketuk untuk obrolan & tanya AI",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = palette.primary
-                                        )
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                            contentDescription = null,
-                                            tint = palette.primary,
-                                            modifier = Modifier.size(16.dp)
-                                        )
+                    else -> {
+                        // PINTU UTAMA: 12 KARTU KATEGORI TEMATIK (CATEGORY HUB)
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            items(CATEGORY_METADATA_LIST, key = { it.name }) { catMeta ->
+                                val itemsInCat = remember(grammarList, catMeta.name, selectedJlpt) {
+                                    grammarList.filter { item ->
+                                        val matchCat = item.category.equals(catMeta.name, ignoreCase = true)
+                                        val matchLvl = selectedJlpt == 0 || item.jlptLevel == selectedJlpt
+                                        matchCat && matchLvl
                                     }
                                 }
+
+                                CategoryBentoCard(
+                                    meta = catMeta,
+                                    itemCount = itemsInCat.size,
+                                    palette = palette,
+                                    onClick = {
+                                        soundManager.playCardTap()
+                                        activeCategory = catMeta.name
+                                    }
+                                )
                             }
                         }
                     }
@@ -422,27 +537,225 @@ fun GrammarListScreen(
             }
         }
     }
+}
 
-    // Detail Dialog
-    selectedGrammarForDetail?.let { grammar ->
-        GrammarDetailDialog(
-            grammar = grammar,
-            onAskAiSensei = {
-                aiSenseiTargetItem = grammar.title
-                aiSenseiTargetDetail = "Rumus: ${grammar.formula}. Makna: ${grammar.meaningId}. Kategori: ${grammar.category}. Nuansa: ${grammar.explanationId}"
-                showAiSenseiModal = true
-            },
-            onDismiss = { selectedGrammarForDetail = null }
-        )
+/**
+ * Kartu Utama Kategori (Bento-style Category Card)
+ */
+@Composable
+fun CategoryBentoCard(
+    meta: RelatableCategoryMeta,
+    itemCount: Int,
+    palette: com.obenkyou.pro.ui.theme.ObenkyouThemePalette,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .bounceClick(onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = palette.surface),
+        border = BorderStroke(1.2.dp, palette.outline),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .background(palette.primary.copy(alpha = 0.12f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = meta.icon,
+                            contentDescription = null,
+                            tint = palette.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column {
+                        Text(
+                            text = meta.name,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = meta.subtitle,
+                            fontSize = 11.sp,
+                            color = palette.accent,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = palette.surfaceVariant
+                ) {
+                    Text(
+                        text = "$itemCount Pola",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = palette.primary,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = meta.description,
+                fontSize = 12.sp,
+                color = palette.textSecondary,
+                lineHeight = 17.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Chip preview pola di dalam kategori
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                meta.previewPatterns.take(4).forEach { pattern ->
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = palette.surfaceVariant.copy(alpha = 0.6f),
+                        border = BorderStroke(0.8.dp, palette.outline.copy(alpha = 0.5f))
+                    ) {
+                        Text(
+                            text = pattern,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.textPrimary,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = "Buka",
+                    tint = palette.textSecondary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
     }
+}
 
-    // AI Sensei Modal
-    if (showAiSenseiModal) {
-        AiSenseiModal(
-            contextItem = aiSenseiTargetItem,
-            contextType = "GRAMMAR",
-            contextDetail = aiSenseiTargetDetail,
-            onDismiss = { showAiSenseiModal = false }
-        )
+/**
+ * Kartu Ringkas Per-Item Pola Tata Bahasa
+ */
+@Composable
+fun GrammarItemCard(
+    grammar: GrammarEntity,
+    palette: com.obenkyou.pro.ui.theme.ObenkyouThemePalette,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .bounceClick(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = palette.surface),
+        border = BorderStroke(1.dp, palette.outline),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = palette.primary.copy(alpha = 0.12f)
+                    ) {
+                        Text(
+                            text = "N${grammar.jlptLevel}",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.primary,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    Text(
+                        text = grammar.category,
+                        fontSize = 10.sp,
+                        color = palette.accent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = grammar.title,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.textPrimary
+                )
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+                Text(
+                    text = grammar.meaningId,
+                    fontSize = 12.sp,
+                    color = palette.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = "Rumus: ${grammar.formula}",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = palette.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = "Detail",
+                tint = palette.textSecondary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
     }
 }

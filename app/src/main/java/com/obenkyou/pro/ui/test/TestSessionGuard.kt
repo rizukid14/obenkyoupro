@@ -284,7 +284,8 @@ fun LeaveTestSessionDialog(
         confirmButton = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Button(
                     onClick = onSaveProgress,
@@ -324,18 +325,21 @@ fun LeaveTestSessionDialog(
                         color = palette.danger
                     )
                 }
+
+                TextButton(
+                    onClick = onCancel,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Batal",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = palette.textSecondary
+                    )
+                }
             }
         },
-        dismissButton = {
-            TextButton(onClick = onCancel) {
-                Text(
-                    text = "Batal",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    color = palette.textSecondary
-                )
-            }
-        }
+        dismissButton = null
     )
 }
 
