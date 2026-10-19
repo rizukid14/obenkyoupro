@@ -1,6 +1,8 @@
 package com.obenkyou.pro.data
 
 import android.content.Context
+import com.google.gson.Gson
+import com.obenkyou.pro.ui.test.TestedItemResult
 
 /** Snapshot sesi tes untuk fitur resume. */
 data class SessionState(
@@ -18,6 +20,7 @@ data class SessionState(
 object SessionStore {
 
     private const val PREFS = "obenkyou_sessions"
+    private val gson = Gson()
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -42,8 +45,27 @@ object SessionStore {
         ).apply()
     }
 
+    fun saveTestedItems(context: Context, category: String, mode: String, items: List<TestedItemResult>) {
+        prefs(context).edit().putString(
+            "${key(category, mode)}|items",
+            gson.toJson(items)
+        ).apply()
+    }
+
+    fun loadTestedItems(context: Context, category: String, mode: String): List<TestedItemResult> {
+        val raw = prefs(context).getString("${key(category, mode)}|items", null) ?: return emptyList()
+        return runCatching {
+            gson.fromJson(raw, Array<TestedItemResult>::class.java)?.toList() ?: emptyList()
+        }.getOrDefault(emptyList())
+    }
+
     fun clear(context: Context, category: String, mode: String) {
-        prefs(context).edit().remove(key(category, mode)).apply()
+        prefs(context).edit()
+            .remove(key(category, mode))
+            .remove("${key(category, mode)}|items")
+            .apply()
+        clearFinishedInProcess(category, mode)
+        clearFanfarePlayed(category, mode)
     }
 
     /**
@@ -65,5 +87,19 @@ object SessionStore {
 
     fun clearFinishedInProcess(category: String, mode: String) {
         finishedInProcess.remove(key(category, mode))
+    }
+
+    /** Pelacak pemutaran audio fanfare kemenangan agar tidak berbunyi ulang saat kembali dari sub-layar. */
+    private val fanfarePlayed = mutableSetOf<String>()
+
+    fun markFanfarePlayed(category: String, mode: String) {
+        fanfarePlayed.add(key(category, mode))
+    }
+
+    fun hasFanfarePlayed(category: String, mode: String): Boolean =
+        key(category, mode) in fanfarePlayed
+
+    fun clearFanfarePlayed(category: String, mode: String) {
+        fanfarePlayed.remove(key(category, mode))
     }
 }

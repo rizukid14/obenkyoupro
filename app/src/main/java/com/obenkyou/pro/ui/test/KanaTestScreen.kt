@@ -186,7 +186,9 @@ fun KanaTestScreen(
                 testedItems = session.testedItems,
                 inputSessionBonus = session.sessionBonus,
                 onRestart = { session.restart(); loadNewQuestion() },
-                onFinish = { session.restart(); onBack() }
+                onFinish = { session.restart(); onBack() },
+                sessionCategory = session.category,
+                sessionMode = session.mode
             )
             return@Scaffold
         }

@@ -52,9 +52,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obenkyou.pro.ObenkyouApp
+import com.obenkyou.pro.data.SessionStore
 import com.obenkyou.pro.domain.engine.MasteryColorMapper
 import com.obenkyou.pro.ui.animations.EntranceAnimation
 import com.obenkyou.pro.ui.animations.entrance
+import com.obenkyou.pro.ui.components.AnimatedCelebrationPopper
+import com.obenkyou.pro.ui.components.AnimatedPerfectClearBadge
 import com.obenkyou.pro.ui.components.ColoredDot
 import com.obenkyou.pro.ui.components.bounce
 import com.obenkyou.pro.ui.components.masteryColorForWeight
@@ -76,6 +79,8 @@ fun TestResultScreen(
     onRestart: () -> Unit,
     onFinish: () -> Unit,
     onItemClick: ((String) -> Unit)? = null,
+    sessionCategory: String? = null,
+    sessionMode: String? = null,
     modifier: Modifier = Modifier
 ) {
     val palette = LocalObenkyouPalette.current
@@ -94,6 +99,12 @@ fun TestResultScreen(
     // Skor 0 mendapatkan Thud
     LaunchedEffect(Unit) {
         val soundManager = ObenkyouApp.instance.soundEffectManager
+        if (sessionCategory != null && sessionMode != null) {
+            if (SessionStore.hasFanfarePlayed(sessionCategory, sessionMode)) {
+                return@LaunchedEffect
+            }
+            SessionStore.markFanfarePlayed(sessionCategory, sessionMode)
+        }
         if (score > 0 && (accuracy >= 60 || sessionBonus.perfectClearBonus > 0)) {
             soundManager.playVictoryFanfare()
         } else if (score > 0) {
@@ -138,11 +149,8 @@ fun TestResultScreen(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.entrance(EntranceAnimation.FADE_IN_DOWN, durationMillis = 400, delayMillis = 0)
         ) {
-            Icon(
-                imageVector = Icons.Filled.Celebration,
-                contentDescription = null,
-                tint = Color(0xFFFFB300),
-                modifier = Modifier.size(22.dp)
+            AnimatedCelebrationPopper(
+                size = 24.dp
             )
             Text(
                 text = "Sesi Tes Selesai",
@@ -216,11 +224,8 @@ fun TestResultScreen(
                             .background(Color(0xFFFFB300).copy(alpha = 0.20f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Stars,
-                            contentDescription = "Perfect Clear",
-                            tint = Color(0xFFFFB300),
-                            modifier = Modifier.size(26.dp)
+                        AnimatedPerfectClearBadge(
+                            size = 30.dp
                         )
                     }
                     Spacer(modifier = Modifier.width(12.dp))

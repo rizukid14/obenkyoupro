@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import com.obenkyou.pro.data.AppPreferences
 import com.obenkyou.pro.ui.animations.EntranceAnimation
 import com.obenkyou.pro.ui.animations.entrance
+import com.obenkyou.pro.ui.components.AnimatedStreakFlame
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -188,11 +189,10 @@ fun StreakScreen(
                                 .border(2.dp, Color(0xFFFF5722).copy(alpha = 0.5f), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.LocalFireDepartment,
-                                contentDescription = "Api Streak",
-                                tint = Color(0xFFFF5722),
-                                modifier = Modifier.size(54.dp)
+                            AnimatedStreakFlame(
+                                size = 58.dp,
+                                isBlazing = streakDays > 0,
+                                showEmbers = true
                             )
                         }
 
@@ -457,11 +457,9 @@ private fun DayStreakPill(
                     )
                 }
                 info.isActive -> {
-                    Icon(
-                        imageVector = Icons.Default.LocalFireDepartment,
-                        contentDescription = "Aktif",
-                        tint = Color(0xFFFF5722),
-                        modifier = Modifier.size(20.dp)
+                    AnimatedStreakFlame(
+                        size = 20.dp,
+                        isBlazing = true
                     )
                 }
                 else -> {

@@ -298,7 +298,9 @@ fun RecogniseKanjiTestScreen(
                 inputSessionBonus = session.sessionBonus,
                 onRestart = { session.restart(); loadNewQuestion() },
                 onFinish = { session.restart(); onBack() },
-                onItemClick = { onNavigateToLearnKanji(it) }
+                onItemClick = { onNavigateToLearnKanji(it) },
+                sessionCategory = session.category,
+                sessionMode = session.mode
             )
             return@Scaffold
         }

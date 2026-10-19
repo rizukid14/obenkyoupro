@@ -138,11 +138,9 @@ fun ModernHeaderHUD(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.LocalFireDepartment,
-                            contentDescription = "Streak",
-                            tint = Color(0xFFFF5722),
-                            modifier = Modifier.size(15.dp)
+                        AnimatedStreakFlame(
+                            size = 17.dp,
+                            isBlazing = streak > 0
                         )
                         Text(
                             text = "$streak Hari",

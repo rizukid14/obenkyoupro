@@ -290,7 +290,9 @@ fun VocabTestScreen(
                 inputSessionBonus = session.sessionBonus,
                 onRestart = { session.restart(); loadNewQuestion() },
                 onFinish = { session.restart(); onBack() },
-                onItemClick = { onNavigateToLearnVocab(it) }
+                onItemClick = { onNavigateToLearnVocab(it) },
+                sessionCategory = session.category,
+                sessionMode = session.mode
             )
             return@Scaffold
         }

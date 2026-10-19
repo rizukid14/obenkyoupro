@@ -43,8 +43,8 @@ data class TestedItemResult(
 @Stable
 class TestSessionState(
     private val context: Context,
-    private val category: String,
-    private val mode: String,
+    val category: String,
+    val mode: String,
     val customTotal: Int? = null
 ) {
     private var indexState by mutableIntStateOf(0)
@@ -76,6 +76,11 @@ class TestSessionState(
                 scoreState = saved.score
                 errorsState = saved.errors
                 finishedState = saved.finished
+                val restoredItems = SessionStore.loadTestedItems(context, category, mode)
+                if (restoredItems.isNotEmpty()) {
+                    testedItems.clear()
+                    testedItems.addAll(restoredItems)
+                }
                 if (saved.finished) {
                     val answered = saved.score + saved.errors
                     sessionBonus = ObenkyouApp.instance.calculateSessionCompletionXp(answered, saved.score)
@@ -118,6 +123,7 @@ class TestSessionState(
         } else {
             testedItems.add(item)
         }
+        SessionStore.saveTestedItems(context, category, mode, testedItems)
     }
 
     /**
@@ -145,6 +151,8 @@ class TestSessionState(
         sessionBonus = null
         testedItems.clear()
         SessionStore.clearFinishedInProcess(category, mode)
+        SessionStore.clearFanfarePlayed(category, mode)
+        SessionStore.clear(context, category, mode)
         persist()
     }
 
@@ -153,6 +161,9 @@ class TestSessionState(
             context, category, mode,
             SessionState(indexState, scoreState, errorsState, total, finishedState)
         )
+        if (testedItems.isNotEmpty()) {
+            SessionStore.saveTestedItems(context, category, mode, testedItems)
+        }
     }
 }
 
