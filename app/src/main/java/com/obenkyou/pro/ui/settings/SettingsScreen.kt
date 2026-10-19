@@ -51,7 +51,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -59,7 +58,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import kotlin.math.roundToInt
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -91,7 +89,6 @@ fun SettingsScreen(onBack: () -> Unit) {
     var isLockedForTomorrow by remember { mutableStateOf(AppPreferences.isTodayGoalLockedForTomorrow(context)) }
 
     var configuredTestQuestionCount by remember { mutableStateOf(AppPreferences.getTestQuestionCount(context)) }
-    var testSliderValue by remember(configuredTestQuestionCount) { mutableFloatStateOf(configuredTestQuestionCount.toFloat()) }
 
     Scaffold(
         topBar = {
@@ -261,7 +258,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = "Batas soal per hari (minimal 20, maksimal 100).",
+                                    text = "Tentukan ritme latihan harian agar progres belajarmu tetap konsisten.",
                                     fontSize = 12.sp,
                                     color = palette.textSecondary
                                 )
@@ -302,7 +299,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Target hari ini ($effectiveTodayGoal soal) sudah tercapai! Target baru ($configuredDailyGoal soal) akan aktif otomatis mulai besok.",
+                                text = "Target hari ini sebanyak $effectiveTodayGoal soal sudah tercapai! Target baru $configuredDailyGoal soal akan aktif otomatis mulai besok.",
                                 fontSize = 11.sp,
                                 color = palette.textPrimary,
                                 lineHeight = 16.sp
@@ -371,7 +368,7 @@ fun SettingsScreen(onBack: () -> Unit) {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // ---- Jumlah Soal per Sesi Tes (20 - 50 Soal) ----
+            // ---- Jumlah Soal per Sesi Tes ----
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = palette.surface),
@@ -379,13 +376,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                 border = BorderStroke(1.dp, palette.accent.copy(alpha = 0.45f))
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    val updateQuestionCount: (Int) -> Unit = { count ->
-                        val clamped = count.coerceIn(20, 50)
-                        configuredTestQuestionCount = clamped
-                        testSliderValue = clamped.toFloat()
-                        AppPreferences.setTestQuestionCount(context, clamped)
-                    }
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -411,106 +401,38 @@ fun SettingsScreen(onBack: () -> Unit) {
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = "Semua modul tes (20 - 50 soal).",
+                                    text = "Porsi latihan tiap sesi tes untuk semua materi kuis.",
                                     fontSize = 12.sp,
                                     color = palette.textSecondary
                                 )
                             }
                         }
 
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
 
-                        // Stepper Counter: [-] XX Soal [+]
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = palette.accent.copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, palette.accent.copy(alpha = 0.35f))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(palette.accent.copy(alpha = 0.15f))
+                                .border(BorderStroke(1.dp, palette.accent.copy(alpha = 0.35f)), RoundedCornerShape(10.dp))
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
-                            ) {
-                                IconButton(
-                                    onClick = {
-                                        soundManager.playCardTap()
-                                        updateQuestionCount(configuredTestQuestionCount - 5)
-                                    },
-                                    enabled = configuredTestQuestionCount > 20,
-                                    modifier = Modifier.size(28.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Remove,
-                                        contentDescription = "Kurang 5",
-                                        tint = if (configuredTestQuestionCount > 20) palette.accent else palette.textSecondary.copy(alpha = 0.3f),
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                }
-
-                                Text(
-                                    text = "$configuredTestQuestionCount Soal",
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = palette.accent,
-                                    modifier = Modifier.padding(horizontal = 4.dp)
-                                )
-
-                                IconButton(
-                                    onClick = {
-                                        soundManager.playCardTap()
-                                        updateQuestionCount(configuredTestQuestionCount + 5)
-                                    },
-                                    enabled = configuredTestQuestionCount < 50,
-                                    modifier = Modifier.size(28.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Add,
-                                        contentDescription = "Tambah 5",
-                                        tint = if (configuredTestQuestionCount < 50) palette.accent else palette.textSecondary.copy(alpha = 0.3f),
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                }
-                            }
+                            Text(
+                                text = "$configuredTestQuestionCount Soal",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.accent
+                            )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
 
-                    // Smooth full-width Slider with accent palette (100% accurate drag tracking)
-                    Slider(
-                        value = testSliderValue,
-                        onValueChange = {
-                            testSliderValue = it
-                            configuredTestQuestionCount = it.roundToInt().coerceIn(20, 50)
-                        },
-                        onValueChangeFinished = {
-                            AppPreferences.setTestQuestionCount(context, configuredTestQuestionCount)
-                        },
-                        valueRange = 20f..50f,
-                        colors = SliderDefaults.colors(
-                            thumbColor = palette.accent,
-                            activeTrackColor = palette.accent,
-                            inactiveTrackColor = palette.outline.copy(alpha = 0.35f)
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("Min 20", fontSize = 11.sp, color = palette.textSecondary)
-                        Text("Max 50", fontSize = 11.sp, color = palette.textSecondary)
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Preset Chips bergaya Pill Terformat (Equal weight, responsive, no overflow)
-                    val testPresets = listOf(20, 25, 30, 40, 50)
+                    // Preset Buttons: 20, 30, 40, 50 (Tanpa slider, tanpa stepper, tanpa kurung)
+                    val testPresets = listOf(20, 30, 40, 50)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         testPresets.forEach { preset ->
@@ -518,25 +440,26 @@ fun SettingsScreen(onBack: () -> Unit) {
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(20.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(if (isSelected) palette.accent else palette.surfaceVariant)
                                     .border(
                                         BorderStroke(
                                             1.dp,
                                             if (isSelected) palette.accent else palette.outline.copy(alpha = 0.45f)
                                         ),
-                                        RoundedCornerShape(20.dp)
+                                        RoundedCornerShape(12.dp)
                                     )
                                     .clickable {
                                         soundManager.playCardTap()
-                                        updateQuestionCount(preset)
+                                        configuredTestQuestionCount = preset
+                                        AppPreferences.setTestQuestionCount(context, preset)
                                     }
-                                    .padding(vertical = 7.dp),
+                                    .padding(vertical = 11.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = "$preset",
-                                    fontSize = 12.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (isSelected) palette.background else palette.textPrimary
                                 )
