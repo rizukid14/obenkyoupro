@@ -176,16 +176,26 @@ Instead of rigid textbook grammar categories, the app uses 11 emotionally resona
   - *"Trik Menghafal Rumus"*
 - Offline template fallback in `GeminiSenseiService` updated with comprehensive grammar explanation rules.
 
-### 5.4 `GrammarTestScreen.kt` (Mulai Tes)
-- **Header**: `QuizTopBar` with exit confirmation and progress counter.
-- **Streak HUD**: `ComboStreakBadge` and `FloatingStreakPopup`.
-- **Question Card**:
-  - Sentence prompt with blank spot (`[ _____ ]`).
-  - Context/situation translation in Indonesian as guidance.
-- **Options**: 4 selectable choices with bounce animation.
-- **Feedback**: `BottomAnswerDrawer` explaining the right conjugation rule and why other choices were incorrect.
-- **Error Assist**: One-tap button to ask Kyoben AI *"Kenapa Jawabanku Salah?"*.
-- **Scoring**: Integrates with `AppDatabase.recordAnswer("GRAMMAR", id, isCorrect)`, `XpEngine`, and updates mastery distribution.
+### 5.4 `TestModeSelectScreen.kt` & `GrammarTestScreen.kt` (Menu Tes Cerdas)
+
+Saat tombol kanan Bento Card Grammar ("Mulai Tes") diklik, pengguna diarahkan ke **`TestModeSelectScreen(category = "GRAMMAR")`**:
+
+1. **Target Level & Progres Penguasaan**:
+   - Filter Level JLPT: `Semua`, `N5`, `N4`, `N3`.
+   - Visual `MasteryBar` dan distribusi 5 warna penguasaan khusus Grammar (Mahir, Lancar, Review, Sulit, Belum Diuji) yang dihitung dari tabel `user_stats`.
+2. **Pilihan Cakupan Soal (Per Kelompok vs Acak/Semua)**:
+   - Opsi **"Semua Kelompok (Campur / Acak)"**: Menguji pola tata bahasa dari seluruh kategori secara merata dan dinamis.
+   - Opsi **"Pilih Per Kelompok Tematik"**: Pengguna dapat memilih kelompok spesifik yang ingin dilatih (misal: *"Lagi Pengen & Mau Minta Tolong"*, *"Bisa Apa Aja Nih? (Kemampuan)"*, *"Mau Nggak Mau Harus Dikerjain"*, dll.).
+3. **Pilihan Mode Kuis**:
+   - **Mode 1: Kuis Tata Bahasa Cerdas (Data Nyata Terkurasi)**:
+     - 100% data nyata berkualitas tinggi (bukan dummy/placeholder).
+     - Soal berupa kalimat percakapan situasional dengan bagian pola/konjugasi rumpang (` _____ `).
+     - 4 pilihan jawaban tombol interaktif dengan animasi pantul (*bounce click*).
+     - `BottomAnswerDrawer` menampilkan pembahasan instan dan nuansa kalimatnya.
+     - Terhubung langsung dengan sistem penguasaan `user_stats`, combo streak, dan XP engine.
+   - **Mode 2: Tantangan Kyoben Generative AI (Live Gemini AI)**:
+     - Menggunakan `GeminiSenseiService.generateQuizQuestions` (Gemini 3.5 Flash-Lite) untuk meracik soal-soal percakapan baru secara *live* sesuai tema/level yang dipilih.
+     - Memberikan variasi soal tak terbatas dengan konteks cerita budaya atau percakapan nyata di Jepang.
 
 ---
 
