@@ -75,7 +75,6 @@ import com.obenkyou.pro.data.AppDatabase
 import com.obenkyou.pro.data.AppPreferences
 import com.obenkyou.pro.domain.engine.XpEngine
 import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
-import com.obenkyou.pro.domain.engine.WeakItemSelector
 import com.obenkyou.pro.ui.animations.EntranceAnimation
 import com.obenkyou.pro.ui.animations.entrance
 import com.obenkyou.pro.ui.components.AiQuestionType
@@ -166,34 +165,15 @@ fun CustomAiTestScreen(
         }
 
         scope.launch {
-            // Daftar item lemah sesuai level pilihan, diurut bobot statistik tertinggi
-            // (paling sering salah), lalu dikirim ke AI sebagai bahan soal. AI tetap yang
-            // menulis pertanyaannya, tetapi materinya tepat sasaran.
-            val focusItems = when (questionType) {
-                AiQuestionType.VOCAB.code ->
-                    WeakItemSelector.selectWeakItems(database, "VOCAB", jlptInt)
-                AiQuestionType.KANJI.code ->
-                    WeakItemSelector.selectWeakItems(database, "KANJI", jlptInt)
-                AiQuestionType.GRAMMAR.code ->
-                    WeakItemSelector.selectWeakItems(database, "GRAMMAR", jlptInt)
-                AiQuestionType.FILL_IN_BLANK.code ->
-                    WeakItemSelector.selectWeakItems(database, "PARTICLE", jlptInt)
-                AiQuestionType.SENTENCE.code, AiQuestionType.STORY.code ->
-                    WeakItemSelector.selectWeakItems(database, "VOCAB", jlptInt, limit = 8) +
-                        WeakItemSelector.selectWeakItems(database, "KANJI", jlptInt, limit = 8)
-                else -> emptyList()
-            }
-
             var liveQuestions: List<AiGeneratedQuestion> = emptyList()
 
-            // Semua tipe soal diracik oleh Kyoben AI (Gemini 3.5 Flash-Lite) secara live
+            // Semua tipe soal diracik oleh Kyoben AI (Gemini 3.5 Flash-Lite) secara bebas penuh
             try {
                 liveQuestions = GeminiSenseiService.generateQuizQuestions(
                     jlptLevel = jlptLevel,
                     questionType = questionType,
                     topic = safeTopic,
-                    count = targetCount,
-                    focusItems = focusItems
+                    count = targetCount
                 )
             } catch (_: Exception) {
                 liveQuestions = emptyList()

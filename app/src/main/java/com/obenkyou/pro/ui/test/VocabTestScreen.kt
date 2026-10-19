@@ -75,6 +75,7 @@ import com.obenkyou.pro.ObenkyouApp
 import com.obenkyou.pro.data.AppDatabase
 import com.obenkyou.pro.data.HistoryEntry
 import com.obenkyou.pro.data.HistoryStore
+import com.obenkyou.pro.data.entity.QuizQuestionEntity
 import com.obenkyou.pro.data.entity.VocabEntity
 import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
 import com.obenkyou.pro.domain.engine.XpEngine
@@ -120,8 +121,10 @@ fun VocabTestScreen(
     var selectedLevelValue by remember { mutableIntStateOf(ModuleFilterStore.getTestKanjiLevelValue(context)) }
 
     val vocabList by database.vocabDao().getAllVocab().collectAsState(initial = emptyList())
+    val clozeQuestions by database.quizQuestionDao().getQuestionsByModuleAndLevel("VOCAB", selectedLevelValue).collectAsState(initial = emptyList())
     val kanjiList by database.kanjiDao().getAllKanji().collectAsState(initial = emptyList())
     val kanjiMap = remember(kanjiList) { kanjiList.associateBy { it.kanji } }
+    val vocabMap = remember(vocabList) { vocabList.associateBy { it.word } }
     val userStats by database.userStatDao().getStatsByCategory("VOCAB").collectAsState(initial = emptyList())
     val statsMap = remember(userStats) { userStats.associateBy({ it.itemId }, { it.statisticalWeight }) }
 
@@ -131,12 +134,6 @@ fun VocabTestScreen(
         base.filter { !isBadMeaning(it.meaningId) && !isBadMeaning(it.meaningEn) }
     }
 
-    val vocabLevelCounts = remember(activeVocabList, statsMap) {
-        MasteryColorMapper.calculateItemDistribution(
-            itemKeys = activeVocabList.map { AppDatabase.statKey("VOCAB", it.word) },
-            statsMap = statsMap
-        )
-    }
 
     val targetTotalQuestions = remember(activeVocabList, vocabList) {
         val pool = if (activeVocabList.isNotEmpty()) activeVocabList else vocabList
@@ -148,6 +145,8 @@ fun VocabTestScreen(
     var streak by remember { mutableIntStateOf(0) }
 
     var currentTargetVocab by remember { mutableStateOf<VocabEntity?>(null) }
+    var currentClozeQuestion by remember { mutableStateOf<QuizQuestionEntity?>(null) }
+    var testedClozeIds by remember { mutableStateOf(setOf<String>()) }
     var choices by remember { mutableStateOf<List<VocabEntity>>(emptyList()) }
     var selectedChoice by remember { mutableStateOf<VocabEntity?>(null) }
     var activeFeedback by remember { mutableStateOf<AnswerFeedbackData?>(null) }
@@ -177,31 +176,71 @@ fun VocabTestScreen(
 
     fun loadNewQuestion() {
         val rawPool = if (activeVocabList.isNotEmpty()) activeVocabList else vocabList
-        if (rawPool.isEmpty()) return
+        if (rawPool.isEmpty() && clozeQuestions.isEmpty()) return
         selectedChoice = null
         activeFeedback = null
         showConfetti = false
 
-        // Sampling tanpa pengembalian: saring kata yang sudah diuji pada sesi ini
         val testedWords = session.testedItems.map { it.itemId }.toSet()
         val availableList = rawPool.filter { it.word !in testedWords }
         val pool = if (availableList.isNotEmpty()) availableList else rawPool
 
-        val target = StatisticalWeightEngine.selectWeightedItem(pool) { item ->
-            statsMap[AppDatabase.statKey("VOCAB", item.word)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
-        } ?: pool.random()
+        // Pada mode VOCAB_FIND, variasikan antara soal isian rumpang kontekstual dan tebak arti klasik
+        val availableCloze = clozeQuestions.filter { it.id !in testedClozeIds }
+        val shouldPickCloze = submode == "VOCAB_FIND" && availableCloze.isNotEmpty() && (Math.random() < 0.5 || pool.isEmpty())
 
-        currentTargetVocab = target
-        choices = StatisticalWeightEngine.generateChoices(
-            correctItem = target,
-            pool = if (pool.size >= 4) pool else (if (activeVocabList.isNotEmpty()) activeVocabList else vocabList),
-            totalChoices = 4,
-            idProvider = { it.id }
-        )
+        if (shouldPickCloze) {
+            val chosenCloze = StatisticalWeightEngine.selectWeightedItem(availableCloze) { q ->
+                statsMap[AppDatabase.statKey("VOCAB", q.targetItemId)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
+            } ?: availableCloze.random()
+
+            currentClozeQuestion = chosenCloze
+            testedClozeIds = testedClozeIds + chosenCloze.id
+
+            val targetWord = chosenCloze.targetItemId
+            val targetEntity = vocabMap[targetWord] ?: VocabEntity(
+                id = targetWord.hashCode(),
+                word = targetWord,
+                readingKana = chosenCloze.questionKana,
+                readingRomaji = "",
+                meaningId = chosenCloze.translationId,
+                meaningEn = chosenCloze.explanation,
+                jlptLevel = chosenCloze.jlptLevel,
+                kanjiComponents = ""
+            )
+            currentTargetVocab = targetEntity
+
+            val optionsWords = chosenCloze.getOptionsList()
+            choices = optionsWords.map { w ->
+                vocabMap[w] ?: VocabEntity(
+                    id = w.hashCode(),
+                    word = w,
+                    readingKana = "",
+                    readingRomaji = "",
+                    meaningId = "",
+                    meaningEn = "",
+                    jlptLevel = chosenCloze.jlptLevel,
+                    kanjiComponents = ""
+                )
+            }
+        } else {
+            currentClozeQuestion = null
+            val target = StatisticalWeightEngine.selectWeightedItem(pool) { item ->
+                statsMap[AppDatabase.statKey("VOCAB", item.word)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
+            } ?: pool.random()
+
+            currentTargetVocab = target
+            choices = StatisticalWeightEngine.generateChoices(
+                correctItem = target,
+                pool = if (pool.size >= 4) pool else (if (activeVocabList.isNotEmpty()) activeVocabList else vocabList),
+                totalChoices = 4,
+                idProvider = { it.id }
+            )
+        }
     }
 
-    LaunchedEffect(activeVocabList) {
-        if (activeVocabList.isNotEmpty() && (currentTargetVocab == null || !activeVocabList.contains(currentTargetVocab))) {
+    LaunchedEffect(activeVocabList, clozeQuestions) {
+        if ((activeVocabList.isNotEmpty() || clozeQuestions.isNotEmpty()) && currentTargetVocab == null) {
             loadNewQuestion()
         }
     }
@@ -282,7 +321,11 @@ fun VocabTestScreen(
                             }
                         },
                         onAskAi = {
-                            aiTargetItem = it
+                            aiTargetItem = if (currentClozeQuestion != null) {
+                                "${currentClozeQuestion?.targetItemId} (Soal: ${currentClozeQuestion?.questionJa} - Makna: ${currentClozeQuestion?.translationId} - Pembahasan: ${currentClozeQuestion?.explanation})"
+                            } else {
+                                it
+                            }
                             showAiSensei = true
                         }
                     )
@@ -300,7 +343,7 @@ fun VocabTestScreen(
                 total = session.total,
                 testedItems = session.testedItems,
                 inputSessionBonus = session.sessionBonus,
-                onRestart = { session.restart(); loadNewQuestion() },
+                onRestart = { testedClozeIds = emptySet(); session.restart(); loadNewQuestion() },
                 onFinish = { session.restart(); onBack() },
                 onItemClick = { onNavigateToLearnVocab(it) },
                 sessionCategory = session.category,
@@ -322,40 +365,7 @@ fun VocabTestScreen(
                         .padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Card Ringkasan Statistical Weight & Penguasaan Level Aktif
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 12.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = palette.surface),
-                        border = BorderStroke(1.dp, palette.outline.copy(alpha = 0.35f))
-                    ) {
-                        Column(modifier = Modifier.padding(10.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Penguasaan: ${vocabLevelCounts.masteredCount}/${vocabLevelCounts.totalCount} Mahir",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = palette.textPrimary
-                                )
-                                Text(
-                                    text = "${vocabLevelCounts.progressPercentage}%",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = palette.masteryMastered
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            MasteryBar(counts = vocabLevelCounts, height = 8)
-                            Spacer(modifier = Modifier.height(6.dp))
-                            MasteryCountsRow(counts = vocabLevelCounts, compact = true)
-                        }
-                    }
+
 
                     Box(
                         modifier = Modifier
@@ -399,7 +409,43 @@ fun VocabTestScreen(
                                     .padding(20.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                if (submode == "VOCAB_FIND") {
+                                if (currentClozeQuestion != null) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = currentClozeQuestion?.category ?: "Konteks Kalimat",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = palette.accent
+                                        )
+                                        Text(
+                                            text = "JLPT N${currentClozeQuestion?.jlptLevel ?: currentTarget.jlptLevel} • Konteks",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = palette.primary
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Text(
+                                        text = currentClozeQuestion?.questionJa ?: "",
+                                        fontSize = 20.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = palette.textPrimary,
+                                        textAlign = TextAlign.Center,
+                                        lineHeight = 28.sp
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        text = currentClozeQuestion?.translationId ?: "",
+                                        fontSize = 13.sp,
+                                        color = palette.textSecondary,
+                                        textAlign = TextAlign.Center,
+                                        lineHeight = 18.sp
+                                    )
+                                } else if (submode == "VOCAB_FIND") {
                                     Text(
                                         text = "PILIH KOSAKATA JEPANG YANG TEPAT:",
                                         fontSize = 11.sp,
@@ -455,8 +501,16 @@ fun VocabTestScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         choices.forEach { choice ->
-                            val isSelected = selectedChoice?.id == choice.id
-                            val isTarget = choice.id == target.id
+                            val isSelected = if (currentClozeQuestion != null) {
+                                selectedChoice?.word == choice.word
+                            } else {
+                                selectedChoice?.id == choice.id
+                            }
+                            val isTarget = if (currentClozeQuestion != null) {
+                                choice.word == currentClozeQuestion?.correctAnswer
+                            } else {
+                                choice.id == target.id
+                            }
 
                             val targetBg = when {
                                 selectedChoice != null && isTarget -> palette.success.copy(alpha = 0.15f)
@@ -510,7 +564,22 @@ fun VocabTestScreen(
                                         }
                                     ) {
                                         selectedChoice = choice
-                                        val isCorrect = choice.id == target.id
+                                        val isCorrect = if (currentClozeQuestion != null) {
+                                            choice.word == currentClozeQuestion?.correctAnswer
+                                        } else {
+                                            choice.id == target.id
+                                        }
+                                        val targetWord = currentClozeQuestion?.targetItemId ?: target.word
+                                        val targetSubtext = if (currentClozeQuestion != null) {
+                                            currentClozeQuestion?.translationId ?: ""
+                                        } else {
+                                            "${target.readingKana} • ${target.meaningId}"
+                                        }
+                                        val targetCorrectAnswer = if (currentClozeQuestion != null) {
+                                            currentClozeQuestion?.correctAnswer ?: target.word
+                                        } else {
+                                            target.word
+                                        }
 
                                         session.record(isCorrect)
                                         if (isCorrect) {
@@ -523,10 +592,10 @@ fun VocabTestScreen(
                                             showConfetti = true
                                             val baseXp = XpEngine.getBaseXp(
                                                 module = XpEngine.Module.VOCAB,
-                                                jlptLevel = target.jlptLevel
+                                                jlptLevel = currentClozeQuestion?.jlptLevel ?: target.jlptLevel
                                             )
                                             ObenkyouApp.instance.appScope.launch {
-                                                val res = database.recordAnswer("VOCAB", target.word, true)
+                                                val res = database.recordAnswer("VOCAB", targetWord, true)
                                                 val isMastered = res.oldWeight < 20
                                                 val awardedXp = ObenkyouApp.instance.onCorrectAnswer(baseXp = baseXp, isAlreadyMastered = isMastered)
                                                 floatingText = when {
@@ -535,12 +604,14 @@ fun VocabTestScreen(
                                                     else -> "+${awardedXp} XP"
                                                 }
                                                 session.recordItemResult(
-                                                    itemId = target.word,
-                                                    displayName = target.word,
-                                                    subtext = "${target.readingKana} • ${target.meaningId}",
+                                                    itemId = targetWord,
+                                                    displayName = targetWord,
+                                                    subtext = targetSubtext,
                                                     wasCorrect = true,
                                                     oldWeight = res.oldWeight,
                                                     newWeight = res.newWeight,
+                                                    correctAnswer = targetCorrectAnswer,
+                                                    selectedAnswer = choice.word,
                                                     earnedXp = awardedXp
                                                 )
                                             }
@@ -549,15 +620,18 @@ fun VocabTestScreen(
                                             showConfetti = false
                                             soundManager.playWrongThud()
                                             ObenkyouApp.instance.onWrongAnswer()
-                                                ObenkyouApp.instance.appScope.launch {
-                                                val res = database.recordAnswer("VOCAB", target.word, false)
+                                            ObenkyouApp.instance.appScope.launch {
+                                                val res = database.recordAnswer("VOCAB", targetWord, false)
                                                 session.recordItemResult(
-                                                    itemId = target.word,
-                                                    displayName = target.word,
-                                                    subtext = "${target.readingKana} • ${target.meaningId}",
+                                                    itemId = targetWord,
+                                                    displayName = targetWord,
+                                                    subtext = targetSubtext,
                                                     wasCorrect = false,
                                                     oldWeight = res.oldWeight,
-                                                    newWeight = res.newWeight
+                                                    newWeight = res.newWeight,
+                                                    correctAnswer = targetCorrectAnswer,
+                                                    selectedAnswer = choice.word,
+                                                    earnedXp = 0
                                                 )
                                             }
                                         }
@@ -565,15 +639,15 @@ fun VocabTestScreen(
                                         activeFeedback = AnswerFeedbackData(
                                             isCorrect = isCorrect,
                                             selectedItem = choice.word,
-                                            readingKana = choice.readingKana,
+                                            readingKana = if (currentClozeQuestion != null) currentClozeQuestion?.questionKana ?: choice.readingKana else choice.readingKana,
                                             readingRomaji = choice.readingRomaji,
-                                            meaningId = choice.meaningId,
-                                            meaningEn = choice.meaningEn,
+                                            meaningId = if (currentClozeQuestion != null) currentClozeQuestion?.translationId ?: choice.meaningId else choice.meaningId,
+                                            meaningEn = if (currentClozeQuestion != null) currentClozeQuestion?.explanation ?: choice.meaningEn else choice.meaningEn,
                                             kanjiComponents = choice.getKanjiList(),
-                                            correctItem = if (!isCorrect) target.word else null,
-                                            correctMeaningId = if (!isCorrect) target.meaningId else null,
-                                            correctMeaningEn = if (!isCorrect) target.meaningEn else null,
-                                            correctReadingKana = if (!isCorrect) target.readingKana else null,
+                                            correctItem = if (!isCorrect) targetCorrectAnswer else null,
+                                            correctMeaningId = if (!isCorrect) (if (currentClozeQuestion != null) currentClozeQuestion?.translationId else target.meaningId) else null,
+                                            correctMeaningEn = if (!isCorrect) (if (currentClozeQuestion != null) currentClozeQuestion?.explanation else target.meaningEn) else null,
+                                            correctReadingKana = if (!isCorrect) (if (currentClozeQuestion != null) currentClozeQuestion?.questionKana else target.readingKana) else null,
                                             correctReadingRomaji = if (!isCorrect) target.readingRomaji else null
                                         )
                                     }
