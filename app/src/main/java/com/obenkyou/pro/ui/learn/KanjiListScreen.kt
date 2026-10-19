@@ -66,6 +66,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -442,7 +444,7 @@ fun KanjiListScreen(
                 }
             } else if (isGridView) {
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 75.dp),
+                    columns = GridCells.Adaptive(minSize = 76.dp),
                     contentPadding = PaddingValues(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -508,9 +510,9 @@ fun KanjiGridItem(
         modifier = Modifier
             .entrance(EntranceAnimation.ZOOM_IN, durationMillis = 180, enabled = playEntrance)
             .fillMaxWidth()
-            .height(86.dp)
+            .height(76.dp)
             .bounceClick { onClick() },
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(10.dp),
         colors = CardDefaults.cardColors(containerColor = palette.surface),
         border = BorderStroke(1.dp, palette.outline)
     ) {
@@ -520,13 +522,13 @@ fun KanjiGridItem(
                 hasTested = hasTested,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(5.dp),
-                size = 7.dp
+                    .padding(4.dp),
+                size = 6.dp
             )
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -535,28 +537,31 @@ fun KanjiGridItem(
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = palette.textPrimary,
-                    lineHeight = 26.sp
+                    lineHeight = 22.sp,
+                    style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
                 )
                 if (readingText.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = readingText,
-                        fontSize = 10.sp,
+                        fontSize = 9.5.sp,
                         fontWeight = FontWeight.Medium,
                         color = palette.onyomiColor,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        lineHeight = 11.sp,
+                        style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
                     )
                 }
                 if (cleanMeaning.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(1.dp))
                     Text(
                         text = cleanMeaning,
-                        fontSize = 10.sp,
+                        fontSize = 9.5.sp,
                         fontWeight = FontWeight.Normal,
                         color = palette.textSecondary,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        lineHeight = 11.sp,
+                        style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
                     )
                 }
             }
