@@ -42,8 +42,8 @@ class ObenkyouApp : Application() {
         // Sinkronisasi dataset master dan pulihkan otomatis progres jika diperlukan
         appScope.launch {
             try {
-                // Auto-sync dataset referensi (partikel & tata bahasa) dari asset ke database lokal
-                val currentVersion = 4
+                // Auto-sync dataset referensi (partikel, tata bahasa & perbaikan kosakata) dari asset ke database lokal
+                val currentVersion = 5
                 val lastVersion = AppPreferences.getCatalogSyncVersion(this@ObenkyouApp)
                 val grammarCount = database.grammarDao().getGrammarCount()
                 val particleCount = database.particleDao().getParticlesCount()

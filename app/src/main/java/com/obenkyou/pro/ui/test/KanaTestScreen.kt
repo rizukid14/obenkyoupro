@@ -127,9 +127,15 @@ fun KanaTestScreen(
         if (kanaList.size < 2) return
         chosenId = null
         showConfetti = false
-        val t = StatisticalWeightEngine.selectWeightedItem(kanaList) { item ->
+
+        // Sampling tanpa pengembalian: saring karakter yang sudah diuji pada sesi ini
+        val testedChars = session.testedItems.map { it.itemId }.toSet()
+        val availableList = kanaList.filter { it.character !in testedChars }
+        val pool = if (availableList.isNotEmpty()) availableList else kanaList
+
+        val t = StatisticalWeightEngine.selectWeightedItem(pool) { item ->
             statsMap[AppDatabase.statKey("KANA", item.character)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
-        } ?: kanaList.random()
+        } ?: pool.random()
         target = t
         choices = StatisticalWeightEngine.generateChoices(
             correctItem = t,

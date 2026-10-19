@@ -138,7 +138,13 @@ fun VocabTestScreen(
         )
     }
 
-    val session = rememberTestSession("VOCAB", submode)
+    val targetTotalQuestions = remember(activeVocabList, vocabList) {
+        val pool = if (activeVocabList.isNotEmpty()) activeVocabList else vocabList
+        val prefCount = com.obenkyou.pro.data.AppPreferences.getTestQuestionCount(context)
+        if (pool.isNotEmpty()) minOf(prefCount, pool.size) else prefCount
+    }
+
+    val session = rememberTestSession("VOCAB", submode, customTotal = targetTotalQuestions)
     var streak by remember { mutableIntStateOf(0) }
 
     var currentTargetVocab by remember { mutableStateOf<VocabEntity?>(null) }
@@ -170,11 +176,16 @@ fun VocabTestScreen(
     }
 
     fun loadNewQuestion() {
-        val pool = if (activeVocabList.isNotEmpty()) activeVocabList else vocabList
-        if (pool.isEmpty()) return
+        val rawPool = if (activeVocabList.isNotEmpty()) activeVocabList else vocabList
+        if (rawPool.isEmpty()) return
         selectedChoice = null
         activeFeedback = null
         showConfetti = false
+
+        // Sampling tanpa pengembalian: saring kata yang sudah diuji pada sesi ini
+        val testedWords = session.testedItems.map { it.itemId }.toSet()
+        val availableList = rawPool.filter { it.word !in testedWords }
+        val pool = if (availableList.isNotEmpty()) availableList else rawPool
 
         val target = StatisticalWeightEngine.selectWeightedItem(pool) { item ->
             statsMap[AppDatabase.statKey("VOCAB", item.word)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
@@ -183,7 +194,7 @@ fun VocabTestScreen(
         currentTargetVocab = target
         choices = StatisticalWeightEngine.generateChoices(
             correctItem = target,
-            pool = if (pool.size >= 4) pool else vocabList,
+            pool = if (pool.size >= 4) pool else (if (activeVocabList.isNotEmpty()) activeVocabList else vocabList),
             totalChoices = 4,
             idProvider = { it.id }
         )

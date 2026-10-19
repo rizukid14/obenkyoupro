@@ -103,7 +103,12 @@ fun ParticleTestScreen(
     val userStats by database.userStatDao().getStatsByCategory("PARTICLE").collectAsState(initial = emptyList())
     val statsMap = remember(userStats) { userStats.associateBy({ it.itemId }, { it.statisticalWeight }) }
 
-    val session = rememberTestSession("PARTICLE", "QUIZ")
+    val targetTotalQuestions = remember(particleList) {
+        val prefCount = com.obenkyou.pro.data.AppPreferences.getTestQuestionCount(context)
+        if (particleList.isNotEmpty()) minOf(prefCount, particleList.size) else prefCount
+    }
+
+    val session = rememberTestSession("PARTICLE", "QUIZ", customTotal = targetTotalQuestions)
     var streak by remember { mutableIntStateOf(0) }
 
     var currentTarget by remember { mutableStateOf<ParticleEntity?>(null) }
@@ -135,9 +140,14 @@ fun ParticleTestScreen(
         activeFeedback = null
         showConfetti = false
 
-        val target = StatisticalWeightEngine.selectWeightedItem(particleList) { item ->
+        // Sampling tanpa pengembalian: saring partikel yang sudah diuji pada sesi ini
+        val testedParticles = session.testedItems.map { it.itemId }.toSet()
+        val availableList = particleList.filter { it.particle !in testedParticles }
+        val pool = if (availableList.isNotEmpty()) availableList else particleList
+
+        val target = StatisticalWeightEngine.selectWeightedItem(pool) { item ->
             statsMap[AppDatabase.statKey("PARTICLE", item.particle)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
-        } ?: particleList.random()
+        } ?: pool.random()
 
         currentTarget = target
         choices = target.getOptionsList().shuffled()

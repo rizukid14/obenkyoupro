@@ -112,7 +112,12 @@ fun GrammarTestScreen(
         "${lvl}_$cat"
     }
 
-    val session = rememberTestSession("GRAMMAR", sessionModeLabel)
+    val targetTotalQuestions = remember(scopedGrammarList) {
+        val prefCount = com.obenkyou.pro.data.AppPreferences.getTestQuestionCount(context)
+        if (scopedGrammarList.isNotEmpty()) minOf(prefCount, scopedGrammarList.size) else prefCount
+    }
+
+    val session = rememberTestSession("GRAMMAR", sessionModeLabel, customTotal = targetTotalQuestions)
     var streak by remember { mutableIntStateOf(0) }
 
     var currentTarget by remember { mutableStateOf<GrammarEntity?>(null) }
@@ -136,9 +141,14 @@ fun GrammarTestScreen(
         activeFeedback = null
         showConfetti = false
 
-        val target = StatisticalWeightEngine.selectWeightedItem(scopedGrammarList) { item ->
+        // Sampling tanpa pengembalian: saring item yang sudah diuji pada sesi ini agar 0% duplikasi
+        val testedIds = session.testedItems.map { it.itemId }.toSet()
+        val availableList = scopedGrammarList.filter { it.id !in testedIds }
+        val pool = if (availableList.isNotEmpty()) availableList else scopedGrammarList
+
+        val target = StatisticalWeightEngine.selectWeightedItem(pool) { item ->
             statsMap[AppDatabase.statKey("GRAMMAR", item.id)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
-        } ?: scopedGrammarList.random()
+        } ?: pool.random()
 
         currentTarget = target
         val options = target.getOptionsList()

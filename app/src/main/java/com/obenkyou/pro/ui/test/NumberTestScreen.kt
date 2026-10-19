@@ -126,9 +126,15 @@ fun NumberTestScreen(
         if (numberList.size < 2) return
         chosenId = null
         showConfetti = false
-        val t = StatisticalWeightEngine.selectWeightedItem(numberList) { item ->
+
+        // Sampling tanpa pengembalian: saring angka yang sudah diuji pada sesi ini
+        val testedIds = session.testedItems.map { it.itemId }.toSet()
+        val availableList = numberList.filter { it.id !in testedIds }
+        val pool = if (availableList.isNotEmpty()) availableList else numberList
+
+        val t = StatisticalWeightEngine.selectWeightedItem(pool) { item ->
             statsMap[AppDatabase.statKey("NUMBER", item.id)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
-        } ?: numberList.random()
+        } ?: pool.random()
         target = t
         choices = StatisticalWeightEngine.generateChoices(
             correctItem = t,
