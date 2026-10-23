@@ -7,11 +7,10 @@
 -dontwarn android.annotation.**
 
 # ---- App Specific Models & Entities ----
--keep class com.obenkyou.pro.data.entity.** { *; }
--keep class com.obenkyou.pro.data.dao.** { *; }
+-keep class com.obenkyou.pro.data.** { *; }
+-keep class com.obenkyou.pro.ui.test.TestedItemResult { *; }
 -keep class com.obenkyou.pro.domain.engine.** { *; }
 -keep class com.obenkyou.pro.domain.model.** { *; }
--keep class com.obenkyou.pro.data.SessionState { *; }
 
 # ---- Room SQLite Database ----
 -keep class androidx.room.** { *; }
