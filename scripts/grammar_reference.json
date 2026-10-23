@@ -1,0 +1,658 @@
+[
+  {
+    "id": "g_n5_01",
+    "title": "〜たいです (~tai desu)",
+    "formula": "Kata Kerja Stem (Masu-cut) + たいです",
+    "meaningId": "Pengen... (Keinginan pribadi)",
+    "jlptLevel": 5,
+    "category": "Lagi Pengen & Mau Minta Tolong"
+  },
+  {
+    "id": "g_n5_02",
+    "title": "〜たくないです (~takunai desu)",
+    "formula": "Kata Kerja Stem (Masu-cut) + たくないです",
+    "meaningId": "Lagi gak pengen... (Menolak keinginan)",
+    "jlptLevel": 5,
+    "category": "Lagi Pengen & Mau Minta Tolong"
+  },
+  {
+    "id": "g_n5_03",
+    "title": "〜ほしいです (~hoshii desu)",
+    "formula": "Kata Benda + がほしいです",
+    "meaningId": "Pengen punya... (Menginginkan barang/benda)",
+    "jlptLevel": 5,
+    "category": "Lagi Pengen & Mau Minta Tolong"
+  },
+  {
+    "id": "g_n5_04",
+    "title": "〜てください (~te kudasai)",
+    "formula": "Kata Kerja Bentuk-Te + ください",
+    "meaningId": "Tolong... / Silakan... (Permintaan sopan)",
+    "jlptLevel": 5,
+    "category": "Lagi Pengen & Mau Minta Tolong"
+  },
+  {
+    "id": "g_n5_05",
+    "title": "〜ないでください (~naide kudasai)",
+    "formula": "Kata Kerja Bentuk-Nai + でください",
+    "meaningId": "Tolong jangan... (Larangan halus & sopan)",
+    "jlptLevel": 5,
+    "category": "Lagi Pengen & Mau Minta Tolong"
+  },
+  {
+    "id": "g_n5_06",
+    "title": "〜ことができます (~koto ga dekimasu)",
+    "formula": "Kata Kerja Bentuk Kamus (Kihonkei) + ことができます",
+    "meaningId": "Bisa... / Mampu... (Kemampuan umum)",
+    "jlptLevel": 5,
+    "category": "Bisa Apa Aja Nih? (Kemampuan)"
+  },
+  {
+    "id": "g_n5_07",
+    "title": "〜てもいいです (~te mo ii desu)",
+    "formula": "Kata Kerja Bentuk-Te + もいいです",
+    "meaningId": "Boleh... (Minta izin atau memberi izin)",
+    "jlptLevel": 5,
+    "category": "Boleh Nggak Ya? (Izin & Larangan)"
+  },
+  {
+    "id": "g_n5_08",
+    "title": "〜てはいけません (~te wa ikemasen)",
+    "formula": "Kata Kerja Bentuk-Te + はいけません",
+    "meaningId": "Tidak boleh... (Larangan resmi / formal)",
+    "jlptLevel": 5,
+    "category": "Boleh Nggak Ya? (Izin & Larangan)"
+  },
+  {
+    "id": "g_n5_09",
+    "title": "〜から (~kara)",
+    "formula": "Kalimat Biasa / Bentuk Desu + から",
+    "meaningId": "Karena / Soalnya kan... (Alasan subjektif)",
+    "jlptLevel": 5,
+    "category": "Gara-gara Apa & Kenapa Sih?"
+  },
+  {
+    "id": "g_n5_10",
+    "title": "〜ので (~node)",
+    "formula": "Kata Kerja/Sifat Kasual (Kata Benda/Na-adj + な) + ので",
+    "meaningId": "Berhubung... / Karena... (Alasan objektif & sopan)",
+    "jlptLevel": 5,
+    "category": "Gara-gara Apa & Kenapa Sih?"
+  },
+  {
+    "id": "g_n5_11",
+    "title": "〜より〜のほうが (~yori ~no hou ga)",
+    "formula": "Benda A より Benda B のほうが + Kata Sifat",
+    "meaningId": "Lebih... daripada... (Membandingkan 2 hal)",
+    "jlptLevel": 5,
+    "category": "Pernah Gak Sih? & Banding-Bandingan"
+  },
+  {
+    "id": "g_n5_12",
+    "title": "〜の中で〜が一番 (~no naka de ~ga ichiban)",
+    "formula": "Kategori + の中で + Benda + が一番 + Kata Sifat",
+    "meaningId": "Paling... di antara semua... (Superlatif)",
+    "jlptLevel": 5,
+    "category": "Pernah Gak Sih? & Banding-Bandingan"
+  },
+  {
+    "id": "g_n5_13",
+    "title": "〜とき (~toki)",
+    "formula": "Kata Kerja (Bentuk Kamus / -Ta) / Kata Sifat / Kata Benda + の + とき",
+    "meaningId": "Ketika / Waktu / Saat...",
+    "jlptLevel": 5,
+    "category": "Waktu, Sambil & Saat Ini"
+  },
+  {
+    "id": "g_n4_01",
+    "title": "〜てほしい (~te hoshii)",
+    "formula": "Kata Kerja Bentuk-Te + ほしい",
+    "meaningId": "Pengen kamu lakuin... (Harapan aksi orang lain)",
+    "jlptLevel": 4,
+    "category": "Lagi Pengen & Mau Minta Tolong"
+  },
+  {
+    "id": "g_n4_02",
+    "title": "〜可能形 (Bentuk Potensial / Bisa)",
+    "formula": "Grup 1: -u -> -eru | Grup 2: -ru -> -rareru | Grup 3: できる / こられる",
+    "meaningId": "Bisa... (Secara lisan & alami)",
+    "jlptLevel": 4,
+    "category": "Bisa Apa Aja Nih? (Kemampuan)"
+  },
+  {
+    "id": "g_n4_03",
+    "title": "〜が見える / 聞こえる (~ga mieru / kikoeru)",
+    "formula": "Kata Benda + が見える / が聞こえる",
+    "meaningId": "Kelihatan / Kedengaran (Spontan tanpa usaha)",
+    "jlptLevel": 4,
+    "category": "Bisa Apa Aja Nih? (Kemampuan)"
+  },
+  {
+    "id": "g_n4_04",
+    "title": "〜ちゃだめ / 〜てはだめ (~cha dame / ~te wa dame)",
+    "formula": "Kata Kerja Bentuk-Te + はだめ (Lisan: 〜ちゃだめ / 〜じゃだめ)",
+    "meaningId": "Gak boleh! (Larangan santai / akrab)",
+    "jlptLevel": 4,
+    "category": "Boleh Nggak Ya? (Izin & Larangan)"
+  },
+  {
+    "id": "g_n4_05",
+    "title": "〜なければなりません (~nakereba narimasen)",
+    "formula": "Kata Kerja Bentuk-Nai (buang -i) + ければなりません",
+    "meaningId": "Harus... (Kewajiban resmi / mutlak)",
+    "jlptLevel": 4,
+    "category": "Mau Nggak Mau Harus Dikerjain"
+  },
+  {
+    "id": "g_n4_06",
+    "title": "〜なくてもいいです (~nakute mo ii desu)",
+    "formula": "Kata Kerja Bentuk-Nai (buang -i) + くてもいいです",
+    "meaningId": "Gak harus... / Gak perlu repot... (Bebas dari kewajiban)",
+    "jlptLevel": 4,
+    "category": "Mau Nggak Mau Harus Dikerjain"
+  },
+  {
+    "id": "g_n4_07",
+    "title": "〜なくちゃ / 〜なきゃ (~nakucha / ~nakya)",
+    "formula": "Kata Kerja Bentuk-Nai (buang -i) + なくちゃ / なきゃ",
+    "meaningId": "Harus... nih! (Gumam / Obrolan santai)",
+    "jlptLevel": 4,
+    "category": "Mau Nggak Mau Harus Dikerjain"
+  },
+  {
+    "id": "g_n4_08",
+    "title": "〜つもりです (~tsumori desu)",
+    "formula": "Kata Kerja Kamus (atau Bentuk-Nai) + つもりです",
+    "meaningId": "Berencana / Berniat... (Niat kuat)",
+    "jlptLevel": 4,
+    "category": "Udah Ada Rencana Apa?"
+  },
+  {
+    "id": "g_n4_09",
+    "title": "〜ようと思います (~you to omoimasu)",
+    "formula": "Kata Kerja Bentuk Ajakan (Volitional) + と思います",
+    "meaningId": "Ada kepikiran mau... (Niat yang baru muncul / fleksibel)",
+    "jlptLevel": 4,
+    "category": "Udah Ada Rencana Apa?"
+  },
+  {
+    "id": "g_n4_10",
+    "title": "〜予定です (~yotei desu)",
+    "formula": "Kata Kerja Kamus / Kata Benda + の + 予定です",
+    "meaningId": "Dijadwalkan untuk... (Agenda terjadwal resmi)",
+    "jlptLevel": 4,
+    "category": "Udah Ada Rencana Apa?"
+  },
+  {
+    "id": "g_n4_11",
+    "title": "〜ことにする (~koto ni suru)",
+    "formula": "Kata Kerja Kamus / Bentuk-Nai + ことにする",
+    "meaningId": "Memutuskan untuk... (Keputusan sendiri)",
+    "jlptLevel": 4,
+    "category": "Udah Ada Rencana Apa?"
+  },
+  {
+    "id": "g_n4_12",
+    "title": "〜のに (~noni)",
+    "formula": "Kata Kerja Kasual (Kata Benda/Na-adj + な) + のに",
+    "meaningId": "Padahal... (Rasa nyesek / heran / kecewa)",
+    "jlptLevel": 4,
+    "category": "Gara-gara Apa & Kenapa Sih?"
+  },
+  {
+    "id": "g_n4_13",
+    "title": "〜ために (~tame ni)",
+    "formula": "Kata Kerja Kamus / Kata Benda + の + ために",
+    "meaningId": "Demi... / Untuk... (Tujuan tekad)",
+    "jlptLevel": 4,
+    "category": "Gara-gara Apa & Kenapa Sih?"
+  },
+  {
+    "id": "g_n4_14",
+    "title": "〜たら (~tara)",
+    "formula": "Kata Kerja Bentuk-Ta + ら",
+    "meaningId": "Kalau... / Nanti pas... (Paling santai serbaguna)",
+    "jlptLevel": 4,
+    "category": "Kalau Seandainya..."
+  },
+  {
+    "id": "g_n4_15",
+    "title": "〜ば (~ba)",
+    "formula": "Grup 1: -u -> -eba | Grup 2: -reba | Sifat-i: -kereba",
+    "meaningId": "Bila mana... (Syarat logis esensial)",
+    "jlptLevel": 4,
+    "category": "Kalau Seandainya..."
+  },
+  {
+    "id": "g_n4_16",
+    "title": "〜なら (~nara)",
+    "formula": "Kata Benda / Kata Sifat / Kata Kerja Kasual + なら",
+    "meaningId": "Kalau soal... / Kalau emang begitu...",
+    "jlptLevel": 4,
+    "category": "Kalau Seandainya..."
+  },
+  {
+    "id": "g_n4_17",
+    "title": "〜と (~to kondisional)",
+    "formula": "Kata Kerja Kamus (Bentuk Kasual) + と",
+    "meaningId": "Pasti otomatis... (Hukum alam / rute jalan)",
+    "jlptLevel": 4,
+    "category": "Kalau Seandainya..."
+  },
+  {
+    "id": "g_n4_18",
+    "title": "〜ても (~temo)",
+    "formula": "Kata Kerja Bentuk-Te + も (Sifat-i: 〜くても / Kata Benda: 〜でも)",
+    "meaningId": "Meskipun... / Walaupun...",
+    "jlptLevel": 4,
+    "category": "Kalau Seandainya..."
+  },
+  {
+    "id": "g_n4_19",
+    "title": "〜たことがあります (~ta koto ga arimasu)",
+    "formula": "Kata Kerja Bentuk-Ta + ことがあります",
+    "meaningId": "Pernah... (Rekam jejak pengalaman)",
+    "jlptLevel": 4,
+    "category": "Pernah Gak Sih? & Banding-Bandingan"
+  },
+  {
+    "id": "g_n4_20",
+    "title": "〜たり〜たりします (~tari ~tari shimasu)",
+    "formula": "Kata Kerja Bentuk-Ta + り、... + します",
+    "meaningId": "Kadang lakuin A, kadang lakuin B",
+    "jlptLevel": 4,
+    "category": "Pernah Gak Sih? & Banding-Bandingan"
+  },
+  {
+    "id": "g_n4_21",
+    "title": "〜すぎます (~sugimasu)",
+    "formula": "Kata Kerja Stem / Kata Sifat buang -i/-na + すぎます",
+    "meaningId": "Terlalu... (Berlebihan melampaui batas wajar)",
+    "jlptLevel": 4,
+    "category": "Pernah Gak Sih? & Banding-Bandingan"
+  },
+  {
+    "id": "g_n4_22",
+    "title": "〜てあげます (~te agemasu)",
+    "formula": "Kata Kerja Bentuk-Te + あげます",
+    "meaningId": "Kukerjakan buat dia / Sini kubantu (Memberi kebaikan)",
+    "jlptLevel": 4,
+    "category": "Saling Bantu & Budi Baik"
+  },
+  {
+    "id": "g_n4_23",
+    "title": "〜てくれます (~te kuremasu)",
+    "formula": "Kata Kerja Bentuk-Te + くれます",
+    "meaningId": "Dia bantuin aku / Makasih udah dibantu (Menerima kebaikan)",
+    "jlptLevel": 4,
+    "category": "Saling Bantu & Budi Baik"
+  },
+  {
+    "id": "g_n4_24",
+    "title": "〜てもらいます (~te moraimasu)",
+    "formula": "Kata Kerja Bentuk-Te + もらいます",
+    "meaningId": "Minta tolong dikerjakan oleh... (Menerima jasa)",
+    "jlptLevel": 4,
+    "category": "Saling Bantu & Budi Baik"
+  },
+  {
+    "id": "g_n4_25",
+    "title": "〜ていただけませんか (~te itadakemasen ka)",
+    "formula": "Kata Kerja Bentuk-Te + いただけませんか",
+    "meaningId": "Sudikah kiranya tolong... (Permintaan super sopan)",
+    "jlptLevel": 4,
+    "category": "Saling Bantu & Budi Baik"
+  },
+  {
+    "id": "g_n4_26",
+    "title": "〜そうです (tampak visual / kelihatannya)",
+    "formula": "Kata Kerja Stem / Sifat buang -i/-na + そうです",
+    "meaningId": "Kayaknya mau... / Kelihatannya... (Dilihat mata sendiri)",
+    "jlptLevel": 4,
+    "category": "Kelihatannya vs Katanya Sih"
+  },
+  {
+    "id": "g_n4_27",
+    "title": "〜そうです (katanya / dengar kabar)",
+    "formula": "Kalimat Bentuk Kasual Lengkap (Kihonkei) + そうです",
+    "meaningId": "Katanya sih... (Kabar angin / Hearsay)",
+    "jlptLevel": 4,
+    "category": "Kelihatannya vs Katanya Sih"
+  },
+  {
+    "id": "g_n4_28",
+    "title": "〜らしいです (~rashii desu)",
+    "formula": "Bentuk Kasual / Kata Benda Langsung + らしいです",
+    "meaningId": "Kabarnya begitu / Khas banget...",
+    "jlptLevel": 4,
+    "category": "Kelihatannya vs Katanya Sih"
+  },
+  {
+    "id": "g_n4_29",
+    "title": "〜かもしれません (~kamoshiremasen)",
+    "formula": "Bentuk Kasual (Kata Benda & Sifat-na tanpa Da) + かもしれません",
+    "meaningId": "Bisa jadi / Mungkin saja... (Spekulasi)",
+    "jlptLevel": 4,
+    "category": "Kelihatannya vs Katanya Sih"
+  },
+  {
+    "id": "g_n4_30",
+    "title": "〜てしまいます (~te shimaimasu)",
+    "formula": "Kata Kerja Bentuk-Te + しまいます",
+    "meaningId": "Waduh kelepasan... (Nyesel) atau Beres tuntas!",
+    "jlptLevel": 4,
+    "category": "Waduh Kelepasan!"
+  },
+  {
+    "id": "g_n4_31",
+    "title": "〜ちゃう / 〜じゃう (~chau / ~jau)",
+    "formula": "Kata Kerja Bentuk-Te (Te -> Chau, De -> Jau)",
+    "meaningId": "Kebablasan... deh! (Singkatan kasual te-shimau)",
+    "jlptLevel": 4,
+    "category": "Waduh Kelepasan!"
+  },
+  {
+    "id": "g_n4_32",
+    "title": "〜ておく (~te oku)",
+    "formula": "Kata Kerja Bentuk-Te + おく (Lisan: 〜とく)",
+    "meaningId": "Siapin dulu sebelumnya... (Persiapan matang)",
+    "jlptLevel": 4,
+    "category": "Waduh Kelepasan!"
+  },
+  {
+    "id": "g_n4_33",
+    "title": "〜が得意 / 苦手 (~ga tokui / nigate)",
+    "formula": "Kata Benda / Kata Kerja (Bentuk Kamus + こと) + が得意 / が苦手",
+    "meaningId": "Jago / Mahir vs Kurang bisa / Canggung dalam hal...",
+    "jlptLevel": 4,
+    "category": "Bisa Apa Aja Nih? (Kemampuan)"
+  },
+  {
+    "id": "g_n4_34",
+    "title": "〜てもかまいません (~te mo kamaimasen)",
+    "formula": "Kata Kerja Bentuk -Te / Kata Sifat Bentuk -Te + もかまいません",
+    "meaningId": "Boleh kok / Gak apa-apa / Gak masalah jika...",
+    "jlptLevel": 4,
+    "category": "Boleh Nggak Ya? (Izin & Larangan)"
+  },
+  {
+    "id": "g_n4_35",
+    "title": "〜なければいけない (~nakereba ikenai)",
+    "formula": "Kata Kerja Bentuk -Nai (buang i) + ければいけない",
+    "meaningId": "Harus / Wajib dikerjakan (tanggung jawab sehari-hari)",
+    "jlptLevel": 4,
+    "category": "Mau Nggak Mau Harus Dikerjain"
+  },
+  {
+    "id": "g_n4_36",
+    "title": "〜てある (~te aru)",
+    "formula": "Kata Kerja Transitif Bentuk -Te + ある",
+    "meaningId": "Sudah sengaja dipersiapkan / Sudah dalam keadaan siap",
+    "jlptLevel": 4,
+    "category": "Waduh Kelepasan!"
+  },
+  {
+    "id": "g_n4_37",
+    "title": "〜てくれませんか (~te kuremasen ka)",
+    "formula": "Kata Kerja Bentuk -Te + くれませんか",
+    "meaningId": "Bisa tolongin gak? / Maukah kamu membantu...",
+    "jlptLevel": 4,
+    "category": "Lagi Pengen & Mau Minta Tolong"
+  },
+  {
+    "id": "g_n4_38",
+    "title": "〜ほど〜ない (~hodo ~nai)",
+    "formula": "Kata Benda / Kata Kerja Bentuk Kamus + ほど + Bentuk Negatif (~ない)",
+    "meaningId": "Tidak se-... / Gak sebanding dengan...",
+    "jlptLevel": 4,
+    "category": "Pernah Gak Sih? & Banding-Bandingan"
+  },
+  {
+    "id": "g_n4_39",
+    "title": "〜みたいです (~mitai desu)",
+    "formula": "Kata Benda / Kata Sifat / Kata Kerja Bentuk Biasa + みたいだ",
+    "meaningId": "Kayaknya... / Mirip seperti (bahasa lisan santai)",
+    "jlptLevel": 4,
+    "category": "Kelihatannya vs Katanya Sih"
+  },
+  {
+    "id": "g_n4_40",
+    "title": "〜ながら (~nagara)",
+    "formula": "Kata Kerja Bentuk Masu (buang masu) + ながら",
+    "meaningId": "Sambil melakukan dua hal sekaligus",
+    "jlptLevel": 4,
+    "category": "Waktu, Sambil & Saat Ini"
+  },
+  {
+    "id": "g_n4_41",
+    "title": "〜あいだに (~aida ni)",
+    "formula": "Kata Benda + の / Kata Kerja Bentuk Kamus + あいだに",
+    "meaningId": "Di sela-sela / Di tengah periode waktu...",
+    "jlptLevel": 4,
+    "category": "Waktu, Sambil & Saat Ini"
+  },
+  {
+    "id": "g_n3_01",
+    "title": "〜ことになる (~koto ni naru)",
+    "formula": "Kata Kerja Kamus / Bentuk-Nai + ことになる",
+    "meaningId": "Diputuskan bahwa... (Keputusan pihak lain / situasi luar)",
+    "jlptLevel": 3,
+    "category": "Udah Ada Rencana Apa?"
+  },
+  {
+    "id": "g_n3_02",
+    "title": "〜せいで (~sei de)",
+    "formula": "Bentuk Kasual (Kata Benda + の / Na-adj + な) + せいで",
+    "meaningId": "Gara-gara... (Menyalahkan penyebab negatif)",
+    "jlptLevel": 3,
+    "category": "Gara-gara Apa & Kenapa Sih?"
+  },
+  {
+    "id": "g_n3_03",
+    "title": "〜おかげで (~okage de)",
+    "formula": "Bentuk Kasual (Kata Benda + の / Na-adj + な) + おかげで",
+    "meaningId": "Berkat... (Rasa syukur penyebab positif)",
+    "jlptLevel": 3,
+    "category": "Gara-gara Apa & Kenapa Sih?"
+  },
+  {
+    "id": "g_n3_04",
+    "title": "〜ようです (~you desu)",
+    "formula": "Bentuk Kasual (Sifat-na + な / Kata Benda + の) + ようです",
+    "meaningId": "Tampaknya... (Analisis kesimpulan sendiri)",
+    "jlptLevel": 3,
+    "category": "Kelihatannya vs Katanya Sih"
+  },
+  {
+    "id": "g_n3_05",
+    "title": "〜はずです (~hazu desu)",
+    "formula": "Bentuk Kasual (Sifat-na + な / Kata Benda + の) + はずです",
+    "meaningId": "Harusnya sih gitu... (Ekspektasi logis berdasar)",
+    "jlptLevel": 3,
+    "category": "Kelihatannya vs Katanya Sih"
+  },
+  {
+    "id": "g_n3_06",
+    "title": "〜わけがない (~wake ga nai)",
+    "formula": "Bentuk Biasa (Futsuukei) + わけがない (Kata Sifat-na + な / Kata Benda + の)",
+    "meaningId": "Mustahil banget! / Mana mungkin!",
+    "jlptLevel": 3,
+    "category": "Bisa Apa Aja Nih? (Kemampuan)"
+  },
+  {
+    "id": "g_n3_07",
+    "title": "〜っこない (~kkonai)",
+    "formula": "Kata Kerja Bentuk Masu (buang masu) + っこない",
+    "meaningId": "Gak bakal bisa deh! / Mustahil terlaksana!",
+    "jlptLevel": 3,
+    "category": "Bisa Apa Aja Nih? (Kemampuan)"
+  },
+  {
+    "id": "g_n3_08",
+    "title": "〜てはならない (~te wa naranai)",
+    "formula": "Kata Kerja Bentuk -Te + はならない",
+    "meaningId": "Sangat dilarang / Tidak boleh sekali-kali...",
+    "jlptLevel": 3,
+    "category": "Boleh Nggak Ya? (Izin & Larangan)"
+  },
+  {
+    "id": "g_n3_09",
+    "title": "〜べきだ / 〜べきではない (~beki da / ~beki dewa nai)",
+    "formula": "Kata Kerja Bentuk Kamus + べきだ (Khusus する -> すべきだ / するべきだ)",
+    "meaningId": "Seharusnya / Sudah semestinya (kewajiban moral)",
+    "jlptLevel": 3,
+    "category": "Boleh Nggak Ya? (Izin & Larangan)"
+  },
+  {
+    "id": "g_n3_10",
+    "title": "〜ざるを得ない (~zaru o enai)",
+    "formula": "Kata Kerja Bentuk -Nai (buang nai) + ざるを得ない (Khusus する -> せざるを得ない)",
+    "meaningId": "Mau gak mau terpaksa harus... (Gak ada opsi lain)",
+    "jlptLevel": 3,
+    "category": "Mau Nggak Mau Harus Dikerjain"
+  },
+  {
+    "id": "g_n3_11",
+    "title": "〜ないわけにはいかない (~nai wake ni wa ikanai)",
+    "formula": "Kata Kerja Bentuk -Nai + わけにはいかない",
+    "meaningId": "Gak bisa kalau gak... / Wajib dikerjakan demi rasa tanggung jawab",
+    "jlptLevel": 3,
+    "category": "Mau Nggak Mau Harus Dikerjain"
+  },
+  {
+    "id": "g_n3_12",
+    "title": "〜てさしあげます (~te sashiagemasu)",
+    "formula": "Kata Kerja Bentuk -Te + さしあげます",
+    "meaningId": "Membantu / Memberikan kebaikan dengan sangat hormat (Kenjougo)",
+    "jlptLevel": 3,
+    "category": "Saling Bantu & Budi Baik"
+  },
+  {
+    "id": "g_n3_13",
+    "title": "〜てくださいます (~te kudasaimasu)",
+    "formula": "Kata Kerja Bentuk -Te + くださいます",
+    "meaningId": "Beliau berbaik hati membantu kami (Sonkeigo)",
+    "jlptLevel": 3,
+    "category": "Saling Bantu & Budi Baik"
+  },
+  {
+    "id": "g_n3_14",
+    "title": "〜ていただきます (~te itadakimasu)",
+    "formula": "Kata Kerja Bentuk -Te + いただきます",
+    "meaningId": "Mendapat kehormatan dibantu oleh... (Kenjougo)",
+    "jlptLevel": 3,
+    "category": "Saling Bantu & Budi Baik"
+  },
+  {
+    "id": "g_n3_15",
+    "title": "〜っぱなし (~ppanashi)",
+    "formula": "Kata Kerja Bentuk Masu (buang masu) + っぱなし",
+    "meaningId": "Dibiarkan menyala/terbuka terus (lupa bereskan)",
+    "jlptLevel": 3,
+    "category": "Waduh Kelepasan!"
+  },
+  {
+    "id": "g_n3_16",
+    "title": "〜たきり (~ta kiri)",
+    "formula": "Kata Kerja Bentuk -Ta + きり",
+    "meaningId": "Sejak saat itu gak pernah lagi / Ditinggal begitu saja",
+    "jlptLevel": 3,
+    "category": "Waduh Kelepasan!"
+  },
+  {
+    "id": "g_n3_17",
+    "title": "〜てもらいたい (~te moraitai)",
+    "formula": "Kata Kerja Bentuk -Te + もらいたい / ほしい",
+    "meaningId": "Pengen kamu ngelakuin hal itu buatku",
+    "jlptLevel": 3,
+    "category": "Lagi Pengen & Mau Minta Tolong"
+  },
+  {
+    "id": "g_n3_18",
+    "title": "〜ようとする (~you to suru)",
+    "formula": "Kata Kerja Bentuk Ajakan (Volitional / -ou/-you) + とする",
+    "meaningId": "Baru mau mencoba / Pas lagi bersiap melakukan...",
+    "jlptLevel": 3,
+    "category": "Udah Ada Rencana Apa?"
+  },
+  {
+    "id": "g_n3_19",
+    "title": "〜ことにしている (~koto ni shite iru)",
+    "formula": "Kata Kerja Bentuk Kamus / Bentuk Nai + ことにしている",
+    "meaningId": "Sudah jadi kebiasaan rutin / Berprinsip selalu...",
+    "jlptLevel": 3,
+    "category": "Udah Ada Rencana Apa?"
+  },
+  {
+    "id": "g_n3_20",
+    "title": "〜に比べて (~ni kurabete)",
+    "formula": "Kata Benda + に比べて / に比べ",
+    "meaningId": "Dibandingkan dengan...",
+    "jlptLevel": 3,
+    "category": "Pernah Gak Sih? & Banding-Bandingan"
+  },
+  {
+    "id": "g_n3_21",
+    "title": "〜としても (~to shitemo)",
+    "formula": "Bentuk Biasa (Futsuukei) + としても",
+    "meaningId": "Meskipun seandainya begitu... / Sekalipun demikian",
+    "jlptLevel": 3,
+    "category": "Kalau Seandainya..."
+  },
+  {
+    "id": "g_n3_22",
+    "title": "〜さえ〜ば (~sae ~ba)",
+    "formula": "Kata Benda + さえ + Bentuk Pengandaian (-ba / tara)",
+    "meaningId": "Asalkan... saja, semuanya beres",
+    "jlptLevel": 3,
+    "category": "Kalau Seandainya..."
+  },
+  {
+    "id": "g_n3_23",
+    "title": "〜によって (~ni yotte)",
+    "formula": "Kata Benda + によって / によると",
+    "meaningId": "Oleh / Berdasarkan / Bergantung pada...",
+    "jlptLevel": 3,
+    "category": "Gara-gara Apa & Kenapa Sih?"
+  },
+  {
+    "id": "g_n3_24",
+    "title": "〜ばかりに (~bakari ni)",
+    "formula": "Bentuk Biasa (Futsuukei) + ばかりに",
+    "meaningId": "Hanya gara-gara satu hal sepele, jadi berantakan...",
+    "jlptLevel": 3,
+    "category": "Gara-gara Apa & Kenapa Sih?"
+  },
+  {
+    "id": "g_n3_25",
+    "title": "〜に違いない (~ni chigainai)",
+    "formula": "Bentuk Biasa (Futsuukei) + に違いない (Kata Sifat-na & Kata Benda tanpa だ)",
+    "meaningId": "Pasti begitu! / Gak salah lagi!",
+    "jlptLevel": 3,
+    "category": "Kelihatannya vs Katanya Sih"
+  },
+  {
+    "id": "g_n3_26",
+    "title": "〜うちに (~uchi ni)",
+    "formula": "Kata Kerja Bentuk Kamus / Bentuk -Te iru / Bentuk -Nai / Kata Sifat / Kata Benda + の + うちに",
+    "meaningId": "Selagi masih... / Sebelum kondisinya terlanjur berubah",
+    "jlptLevel": 3,
+    "category": "Waktu, Sambil & Saat Ini"
+  },
+  {
+    "id": "g_n3_27",
+    "title": "〜たびに (~tabi ni)",
+    "formula": "Kata Benda + の / Kata Kerja Bentuk Kamus + たびに",
+    "meaningId": "Setiap kali / Tiap kali peristiwa itu berulang...",
+    "jlptLevel": 3,
+    "category": "Waktu, Sambil & Saat Ini"
+  },
+  {
+    "id": "g_n3_28",
+    "title": "〜ところ (~tokoro)",
+    "formula": "Kata Kerja (Bentuk Kamus: baru mau / -Te iru: sedang / -Ta: baru tuntas) + ところ",
+    "meaningId": "Baru mau... / Sedang asyik... / Baru saja kelar...",
+    "jlptLevel": 3,
+    "category": "Waktu, Sambil & Saat Ini"
+  }
+]

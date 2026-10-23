@@ -53,3 +53,9 @@ keystore.properties
 # External native build folder
 .externalNativeBuild
 .cxx/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+

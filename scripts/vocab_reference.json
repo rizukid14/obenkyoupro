@@ -1,0 +1,908 @@
+{
+  "n5": [
+    {
+      "id": 7554,
+      "word": "会う",
+      "kana": "あう",
+      "meaning": "To Meet, To Encounter, To See"
+    },
+    {
+      "id": 7555,
+      "word": "青",
+      "kana": "あお",
+      "meaning": "biru biru langit; hijau"
+    },
+    {
+      "id": 7556,
+      "word": "青い",
+      "kana": "あおい",
+      "meaning": "biru biru langit; hijau"
+    },
+    {
+      "id": 7557,
+      "word": "赤",
+      "kana": "あか",
+      "meaning": "merah merah tua merah menyala; warna bernuansa merah (misalnya cokelat, merah muda, jingga)"
+    },
+    {
+      "id": 7558,
+      "word": "赤い",
+      "kana": "あかい",
+      "meaning": "Red, Crimson, Scarlet"
+    },
+    {
+      "id": 7559,
+      "word": "明い",
+      "kana": "あかるい",
+      "meaning": "bright"
+    },
+    {
+      "id": 7560,
+      "word": "秋",
+      "kana": "あき",
+      "meaning": "Autumn, Fall"
+    },
+    {
+      "id": 7561,
+      "word": "開ける",
+      "kana": "あける",
+      "meaning": "membuka (pintu dan sebagainya) membuka bungkus (misalnya paket) membuka kunci; membuka (untuk usaha dan sebagainya)"
+    },
+    {
+      "id": 7562,
+      "word": "上げる",
+      "kana": "あげる",
+      "meaning": "mengangkat menaikkan; memindahkan sesuatu ke tempat yang lebih tinggi meletakkan di atas (misalnya rak)"
+    },
+    {
+      "id": 7563,
+      "word": "朝",
+      "kana": "あさ",
+      "meaning": "Morning, Breakfast"
+    },
+    {
+      "id": 7564,
+      "word": "朝御飯",
+      "kana": "あさごはん",
+      "meaning": "breakfast"
+    },
+    {
+      "id": 7565,
+      "word": "あさって",
+      "kana": "あさって",
+      "meaning": "day after tomorrow"
+    },
+    {
+      "id": 7566,
+      "word": "足",
+      "kana": "あし",
+      "meaning": "kaki telapak kaki tentakel (gurita, cumi-cumi, dan sebagainya); tungkai"
+    },
+    {
+      "id": 7567,
+      "word": "あそこ",
+      "kana": "あそこ",
+      "meaning": "di sana di sebelah sana tempat itu nun di sana tempat yang kamu tahu; alat kelamin bagian pribadi daerah kemaluan"
+    },
+    {
+      "id": 7568,
+      "word": "遊ぶ",
+      "kana": "あそぶ",
+      "meaning": "bermain (permainan, olahraga) bersenang-senang bergembira; berfoya-foya (dengan alkohol, judi, dan sebagainya)"
+    },
+    {
+      "id": 7569,
+      "word": "暖かい",
+      "kana": "あたたかい",
+      "meaning": "hangat sejuk panas yang nyaman; penuh perhatian baik hati ramah"
+    },
+    {
+      "id": 7570,
+      "word": "頭",
+      "kana": "あたま",
+      "meaning": "kepala; rambut"
+    },
+    {
+      "id": 7571,
+      "word": "新しい",
+      "kana": "あたらしい",
+      "meaning": "baru inovatif segar baru-baru ini terbaru mutakhir modern"
+    },
+    {
+      "id": 7572,
+      "word": "あちら",
+      "kana": "あちら",
+      "meaning": "ke arah sana arah itu di sana jauh di sana; itu (yang di sana)"
+    },
+    {
+      "id": 7573,
+      "word": "暑い",
+      "kana": "あつい",
+      "meaning": "panas hangat gerah berapi-api; bersemangat penuh gairah membara (hasrat dan sebagainya)"
+    },
+    {
+      "id": 7574,
+      "word": "熱い",
+      "kana": "あつい",
+      "meaning": "panas saat disentuh; bergairah (perasaan dan sebagainya) berapi-api panas (misalnya tatapan)"
+    },
+    {
+      "id": 7575,
+      "word": "厚い",
+      "kana": "あつい",
+      "meaning": "tebal dalam berat; baik hati ramah suka menerima tamu hangat setia"
+    },
+    {
+      "id": 7576,
+      "word": "あっち",
+      "kana": "あっち",
+      "meaning": "ke arah sana arah itu di sana nun di sana; yang itu"
+    },
+    {
+      "id": 7577,
+      "word": "あなた",
+      "kana": "あなた",
+      "meaning": "you"
+    },
+    {
+      "id": 7578,
+      "word": "兄",
+      "kana": "あに",
+      "meaning": "kakak laki-laki kakak; kakak ipar (kakak laki-laki pasangan atau suami kakak perempuan)"
+    },
+    {
+      "id": 7579,
+      "word": "姉",
+      "kana": "あね",
+      "meaning": "Older Sister, Elder Sister"
+    },
+    {
+      "id": 7580,
+      "word": "あの",
+      "kana": "あの",
+      "meaning": "itu mereka tersebut"
+    },
+    {
+      "id": 7581,
+      "word": "アパート",
+      "kana": "アパート",
+      "meaning": "apartment"
+    },
+    {
+      "id": 7582,
+      "word": "あびる",
+      "kana": "あびる",
+      "meaning": "to bathe, to shower"
+    },
+    {
+      "id": 7583,
+      "word": "危ない",
+      "kana": "あぶない",
+      "meaning": "berbahaya berisiko berbahaya berbahaya rawan; dalam bahaya terancam gawat serius berisiko"
+    },
+    {
+      "id": 7584,
+      "word": "あまり",
+      "kana": "あまり",
+      "meaning": "not very"
+    },
+    {
+      "id": 7585,
+      "word": "雨",
+      "kana": "あめ",
+      "meaning": "hujan; hari hujan cuaca hujan"
+    },
+    {
+      "id": 7586,
+      "word": "飴",
+      "kana": "あめ",
+      "meaning": "permen keras tofi; gula beras gula yang dibuat dari pati beras, kentang, dan sebagainya"
+    },
+    {
+      "id": 7587,
+      "word": "洗う",
+      "kana": "あらう",
+      "meaning": "To Wash, To Cleanse, To Rinse"
+    },
+    {
+      "id": 7588,
+      "word": "ある",
+      "kana": "ある",
+      "meaning": "to be, to have (used for inanimate objects)"
+    },
+    {
+      "id": 7589,
+      "word": "歩く",
+      "kana": "あるく",
+      "meaning": "To Walk"
+    },
+    {
+      "id": 7590,
+      "word": "あれ",
+      "kana": "あれ",
+      "meaning": "itu benda itu; orang itu"
+    },
+    {
+      "id": 7591,
+      "word": "いいえ",
+      "kana": "いいえ",
+      "meaning": "tidak; sama-sama sama sekali tidak jangan sungkan"
+    },
+    {
+      "id": 7592,
+      "word": "家",
+      "kana": "いえ",
+      "meaning": "Rumah"
+    },
+    {
+      "id": 7593,
+      "word": "いかが",
+      "kana": "いかが",
+      "meaning": "how"
+    },
+    {
+      "id": 7594,
+      "word": "行く",
+      "kana": "いく",
+      "meaning": "pergi bergerak menuju menuju berangkat untuk; bergerak melewati melintasi berjalan menyusuri (misalnya jalan)"
+    },
+    {
+      "id": 7595,
+      "word": "いくつ",
+      "kana": "いくつ",
+      "meaning": "how many?,how old?"
+    },
+    {
+      "id": 7596,
+      "word": "いくら",
+      "kana": "いくら",
+      "meaning": "telur ikan salmon yang diasinkan"
+    },
+    {
+      "id": 7597,
+      "word": "池",
+      "kana": "いけ",
+      "meaning": "Pond"
+    },
+    {
+      "id": 7598,
+      "word": "医者",
+      "kana": "いしゃ",
+      "meaning": "Doctor, Physician"
+    },
+    {
+      "id": 7599,
+      "word": "いす",
+      "kana": "いす",
+      "meaning": "chair"
+    },
+    {
+      "id": 7600,
+      "word": "忙しい",
+      "kana": "いそがしい",
+      "meaning": "Busy, Occupied, Hectic"
+    },
+    {
+      "id": 7601,
+      "word": "痛い",
+      "kana": "いたい",
+      "meaning": "Painful, Sore, Cringy"
+    },
+    {
+      "id": 7602,
+      "word": "一",
+      "kana": "いち",
+      "meaning": "satu 1; terbaik"
+    },
+    {
+      "id": 7603,
+      "word": "いちばん",
+      "kana": "いちばん",
+      "meaning": "best, first"
+    }
+  ],
+  "n4": [
+    {
+      "id": 6981,
+      "word": "あ",
+      "kana": "あ",
+      "meaning": "Ah"
+    },
+    {
+      "id": 6982,
+      "word": "ああ",
+      "kana": "ああ",
+      "meaning": "seperti itu begitu"
+    },
+    {
+      "id": 6983,
+      "word": "あいさつ",
+      "kana": "あいさつ",
+      "meaning": "salam, menyapa; sapaan, salam perkenalan"
+    },
+    {
+      "id": 6984,
+      "word": "合う",
+      "kana": "あう",
+      "meaning": "bertemu bergabung bersatu bertemu; pas cocok sesuai sejalan dengan benar"
+    },
+    {
+      "id": 6985,
+      "word": "あかちゃん",
+      "kana": "あかちゃん",
+      "meaning": "infant"
+    },
+    {
+      "id": 6986,
+      "word": "赤ん坊",
+      "kana": "あかんぼう",
+      "meaning": "bayi, bayi"
+    },
+    {
+      "id": 6987,
+      "word": "アクセサリー",
+      "kana": "アクセサリー",
+      "meaning": "aksesori (mode) perhiasan; aksesori (audio, mobil, kamera, dan sebagainya)"
+    },
+    {
+      "id": 6988,
+      "word": "あげる",
+      "kana": "あげる",
+      "meaning": "to give"
+    },
+    {
+      "id": 6989,
+      "word": "浅い",
+      "kana": "あさい",
+      "meaning": "Shallow, Superficial, Slight (Wound)"
+    },
+    {
+      "id": 6990,
+      "word": "味",
+      "kana": "あじ",
+      "meaning": "Flavor, Flavour, Taste"
+    },
+    {
+      "id": 6991,
+      "word": "アジア",
+      "kana": "アジア",
+      "meaning": "Asia"
+    },
+    {
+      "id": 6992,
+      "word": "明日",
+      "kana": "あす",
+      "meaning": "besok; dalam waktu dekat"
+    },
+    {
+      "id": 6993,
+      "word": "遊び",
+      "kana": "あそび",
+      "meaning": "permainan bermain permainan; kesenangan hiburan kegiatan pengisi waktu rekreasi selingan"
+    },
+    {
+      "id": 6994,
+      "word": "集る",
+      "kana": "あつまる",
+      "meaning": "To Gather, To Crowd Round, To Swarm"
+    },
+    {
+      "id": 6995,
+      "word": "集める",
+      "kana": "あつめる",
+      "meaning": "To Collect, To Assemble, To Gather"
+    },
+    {
+      "id": 6996,
+      "word": "アナウンサー",
+      "kana": "アナウンサー",
+      "meaning": "penyiar presenter penyiar reporter; talenta televisi internal yang membawakan segmen ringan di lokasi untuk acara…"
+    },
+    {
+      "id": 6997,
+      "word": "アフリカ",
+      "kana": "アフリカ",
+      "meaning": "Africa"
+    },
+    {
+      "id": 6998,
+      "word": "アメリカ",
+      "kana": "アメリカ",
+      "meaning": "America"
+    },
+    {
+      "id": 6999,
+      "word": "謝る",
+      "kana": "あやまる",
+      "meaning": "meminta maaf; menolak (kuno) menampik (kuno)"
+    },
+    {
+      "id": 7000,
+      "word": "アルコール",
+      "kana": "アルコール",
+      "meaning": "alcohol"
+    },
+    {
+      "id": 7001,
+      "word": "アルバイト",
+      "kana": "アルバイト",
+      "meaning": "part-time job"
+    },
+    {
+      "id": 7002,
+      "word": "安心",
+      "kana": "あんしん",
+      "meaning": "Peace Of Mind, Relief, (Sense Of) Security"
+    },
+    {
+      "id": 7003,
+      "word": "安全",
+      "kana": "あんぜん",
+      "meaning": "Safety, Security"
+    },
+    {
+      "id": 7004,
+      "word": "あんな",
+      "kana": "あんな",
+      "meaning": "seperti itu jenis seperti itu seperti itu semacam itu begitu"
+    },
+    {
+      "id": 7005,
+      "word": "以下",
+      "kana": "いか",
+      "meaning": "tidak melebihi ... tidak lebih dari ... ... ke bawah ... atau kurang ... atau di bawah; di bawah (standar, tingkat,…"
+    },
+    {
+      "id": 7006,
+      "word": "以外",
+      "kana": "いがい",
+      "meaning": "tidak termasuk kecuali selain selain daripada selain itu di samping; di luar (batas, lingkup, dan sebagainya)"
+    },
+    {
+      "id": 7007,
+      "word": "医学",
+      "kana": "いがく",
+      "meaning": "Medicine, Medical Science"
+    },
+    {
+      "id": 7008,
+      "word": "生きる",
+      "kana": "いきる",
+      "meaning": "hidup ada; mencari nafkah bertahan hidup"
+    },
+    {
+      "id": 7009,
+      "word": "意見",
+      "kana": "いけん",
+      "meaning": "Opinion, View, Comment"
+    },
+    {
+      "id": 7010,
+      "word": "石",
+      "kana": "いし",
+      "meaning": "batu batuan kerikil; permata batu mulia"
+    },
+    {
+      "id": 7011,
+      "word": "いじめる",
+      "kana": "いじめる",
+      "meaning": "to tease"
+    },
+    {
+      "id": 7012,
+      "word": "以上",
+      "kana": "いじょう",
+      "meaning": "tidak kurang dari ... ... ke atas ... dan lebih ... ke atas ... atau lebih; melampaui (misalnya harapan seseorang) di…"
+    },
+    {
+      "id": 7013,
+      "word": "急ぐ",
+      "kana": "いそぐ",
+      "meaning": "bergegas terburu-buru mempercepat membuat sesuatu terjadi lebih cepat"
+    },
+    {
+      "id": 7014,
+      "word": "致す",
+      "kana": "いたす",
+      "meaning": "melakukan"
+    },
+    {
+      "id": 7015,
+      "word": "いただく",
+      "kana": "いただく",
+      "meaning": "(humble) to receive"
+    },
+    {
+      "id": 7016,
+      "word": "一度",
+      "kana": "いちど",
+      "meaning": "sekali satu kali pada satu kesempatan; sementara sesaat"
+    },
+    {
+      "id": 7017,
+      "word": "一生懸命",
+      "kana": "いっしょうけんめい",
+      "meaning": "dengan sangat tekun dengan segenap usaha sekuat tenaga dengan seluruh kekuatan mati-matian dengan penuh semangat dengan…"
+    },
+    {
+      "id": 7018,
+      "word": "いっぱい",
+      "kana": "いっぱい",
+      "meaning": "full"
+    },
+    {
+      "id": 7019,
+      "word": "糸",
+      "kana": "いと",
+      "meaning": "Thread, Yarn, String"
+    },
+    {
+      "id": 7020,
+      "word": "以内",
+      "kana": "いない",
+      "meaning": "dalam batas di dalam kurang dari"
+    },
+    {
+      "id": 7021,
+      "word": "田舎",
+      "kana": "いなか",
+      "meaning": "Rural Area, Countryside, The Sticks"
+    },
+    {
+      "id": 7022,
+      "word": "祈る",
+      "kana": "いのる",
+      "meaning": "To Pray, To Say A Prayer, To Say Grace"
+    },
+    {
+      "id": 7023,
+      "word": "いらっしゃる",
+      "kana": "いらっしゃる",
+      "meaning": "datang (honorifik) pergi (honorifik) berada (di suatu tempat); sedang (melakukan)"
+    },
+    {
+      "id": 7024,
+      "word": "植える",
+      "kana": "うえる",
+      "meaning": "menanam menumbuhkan memelihara; memasukkan mencangkok menanamkan menata huruf"
+    },
+    {
+      "id": 7025,
+      "word": "うかがう",
+      "kana": "うかがう",
+      "meaning": "to visit"
+    },
+    {
+      "id": 7026,
+      "word": "受付",
+      "kana": "うけつけ",
+      "meaning": "Reception (Desk), Information Desk, Receptionist"
+    },
+    {
+      "id": 7027,
+      "word": "受ける",
+      "kana": "うける",
+      "meaning": "menerima mendapatkan; menangkap (misalnya bola)"
+    },
+    {
+      "id": 7028,
+      "word": "動く",
+      "kana": "うごく",
+      "meaning": "To Move, To Stir, To Shift"
+    },
+    {
+      "id": 7029,
+      "word": "うそ",
+      "kana": "うそ",
+      "meaning": "a lie"
+    },
+    {
+      "id": 7030,
+      "word": "うち",
+      "kana": "うち",
+      "meaning": "memberi penekanan pada kata kerja berikutnya atau menunjukkan bahwa tindakannya dilakukan dengan kuat atau kasar"
+    }
+  ],
+  "n3": [
+    {
+      "id": 5259,
+      "word": "あっ",
+      "kana": "あっ",
+      "meaning": "Ah!,Oh!"
+    },
+    {
+      "id": 5260,
+      "word": "愛",
+      "kana": "あい",
+      "meaning": "Love, Affection, Care"
+    },
+    {
+      "id": 5261,
+      "word": "挨拶",
+      "kana": "あいさつ",
+      "meaning": "sapaan salam ucapan salam salam; pidato (ucapan selamat atau penghargaan) sambutan"
+    },
+    {
+      "id": 5262,
+      "word": "愛情",
+      "kana": "あいじょう",
+      "meaning": "Love, Affection"
+    },
+    {
+      "id": 5263,
+      "word": "合図",
+      "kana": "あいず",
+      "meaning": "Sign, Signal, Cue"
+    },
+    {
+      "id": 5264,
+      "word": "アイスクリーム",
+      "kana": "アイスクリーム",
+      "meaning": "ice cream"
+    },
+    {
+      "id": 5265,
+      "word": "愛する",
+      "kana": "あいする",
+      "meaning": "To Love"
+    },
+    {
+      "id": 5266,
+      "word": "相手",
+      "kana": "あいて",
+      "meaning": "teman rekan rombongan; pihak lain lawan bicara pihak lawan"
+    },
+    {
+      "id": 5267,
+      "word": "あいにく",
+      "kana": "あいにく",
+      "meaning": "unfortunately,Sorry, but...."
+    },
+    {
+      "id": 5268,
+      "word": "アイロン",
+      "kana": "アイロン",
+      "meaning": "(electric) iron"
+    },
+    {
+      "id": 5269,
+      "word": "アウト",
+      "kana": "アウト",
+      "meaning": "keluar (bola, dalam tenis, dll.) di luar garis; out"
+    },
+    {
+      "id": 5270,
+      "word": "明かり",
+      "kana": "あかり",
+      "meaning": "cahaya cahaya redup kilau; sebuah lampu lampu-lampu lampu"
+    },
+    {
+      "id": 5271,
+      "word": "空き",
+      "kana": "あき",
+      "meaning": "ruang tempat celah kekosongan; lowongan posisi kosong kursi kosong"
+    },
+    {
+      "id": 5272,
+      "word": "明らか",
+      "kana": "あきらか",
+      "meaning": "Clear, Obvious, Evident"
+    },
+    {
+      "id": 5273,
+      "word": "諦める",
+      "kana": "あきらめる",
+      "meaning": "menyerah mengubur harapan atau rencana pasrah pada"
+    },
+    {
+      "id": 5274,
+      "word": "飽きる",
+      "kana": "あきる",
+      "meaning": "bosan dengan jenuh akan kehilangan minat pada merasa letih terhadap muak dengan jijik terhadap bosan akan; menjadi…"
+    },
+    {
+      "id": 5275,
+      "word": "握手",
+      "kana": "あくしゅ",
+      "meaning": "Handshake, Reconciliation, Joining Hands"
+    },
+    {
+      "id": 5276,
+      "word": "悪魔",
+      "kana": "あくま",
+      "meaning": "Devil, Demon, Fiend"
+    },
+    {
+      "id": 5277,
+      "word": "明ける",
+      "kana": "あける",
+      "meaning": "membuka (pintu dan sebagainya) membuka bungkus (misalnya paket) membuka kunci; buka (untuk usaha dan sebagainya)"
+    },
+    {
+      "id": 5278,
+      "word": "あした",
+      "kana": "あした",
+      "meaning": "tomorrow"
+    },
+    {
+      "id": 5279,
+      "word": "預ける",
+      "kana": "あずける",
+      "meaning": "menitipkan (dalam penjagaan seseorang) menaruh dalam perawatan seseorang menyerahkan ke dalam pengawasan seseorang…"
+    },
+    {
+      "id": 5280,
+      "word": "汗",
+      "kana": "あせ",
+      "meaning": "Sweat, Perspiration, Moisture"
+    },
+    {
+      "id": 5281,
+      "word": "与える",
+      "kana": "あたえる",
+      "meaning": "memberikan (terutama kepada orang yang kedudukannya lebih rendah) menganugerahkan mengabulkan memberikan menyajikan…"
+    },
+    {
+      "id": 5282,
+      "word": "当たる",
+      "kana": "あたる",
+      "meaning": "terkena memukul; menyentuh bersentuhan melekat"
+    },
+    {
+      "id": 5283,
+      "word": "あちこち",
+      "kana": "あちこち",
+      "meaning": "di sana-sini berbagai tempat di sekeliling di mana-mana di seluruh tempat di sepanjang; kacau bingung dalam urutan yang…"
+    },
+    {
+      "id": 5284,
+      "word": "扱う",
+      "kana": "あつかう",
+      "meaning": "menangani (seseorang) memperlakukan mengurus merawat menjamu; menangani (masalah) mengurus mengelola"
+    },
+    {
+      "id": 5285,
+      "word": "集まり",
+      "kana": "あつまり",
+      "meaning": "Gathering, Meeting, Assembly"
+    },
+    {
+      "id": 5286,
+      "word": "当てる",
+      "kana": "あてる",
+      "meaning": "memukul; memaparkan"
+    },
+    {
+      "id": 5287,
+      "word": "跡",
+      "kana": "あと",
+      "meaning": "Trace, Tracks, Mark"
+    },
+    {
+      "id": 5288,
+      "word": "あと",
+      "kana": "あと",
+      "meaning": "afterwards"
+    },
+    {
+      "id": 5289,
+      "word": "穴",
+      "kana": "あな",
+      "meaning": "lubang bukaan lubang perforasi; lubang besar cekungan rongga lubang (misalnya di tanah)"
+    },
+    {
+      "id": 5290,
+      "word": "浴びる",
+      "kana": "あびる",
+      "meaning": "mengguyurkan pada diri sendiri (misalnya air) mandi (misalnya mandi pancuran) berjemur (misalnya di bawah sinar…"
+    },
+    {
+      "id": 5291,
+      "word": "油",
+      "kana": "あぶら",
+      "meaning": "Oil"
+    },
+    {
+      "id": 5292,
+      "word": "誤り",
+      "kana": "あやまり",
+      "meaning": "Error, Mistake, Slip"
+    },
+    {
+      "id": 5293,
+      "word": "粗",
+      "kana": "あら",
+      "meaning": "sisa bagian bertulang ikan setelah dagingnya diiris; kekurangan (terutama pada seseorang) kesalahan cacat"
+    },
+    {
+      "id": 5294,
+      "word": "嵐",
+      "kana": "あらし",
+      "meaning": "badai badai besar; geger keributan gelombang protes angin perubahan"
+    },
+    {
+      "id": 5295,
+      "word": "新た",
+      "kana": "あらた",
+      "meaning": "Baru"
+    },
+    {
+      "id": 5296,
+      "word": "あらゆる",
+      "kana": "あらゆる",
+      "meaning": "all,every"
+    },
+    {
+      "id": 5297,
+      "word": "表す",
+      "kana": "あらわす",
+      "meaning": "mewakili menandakan melambangkan; mengungkapkan menunjukkan menampilkan"
+    },
+    {
+      "id": 5298,
+      "word": "現す",
+      "kana": "あらわす",
+      "meaning": "to show,to indicate,to display"
+    },
+    {
+      "id": 5299,
+      "word": "現れ",
+      "kana": "あらわれ",
+      "meaning": "Embodiment, Manifestation, Materialization"
+    },
+    {
+      "id": 5300,
+      "word": "現れる",
+      "kana": "あらわれる",
+      "meaning": "muncul tampak menjadi terlihat keluar mewujudkan menjadi nyata menjadi nyata; terungkap (misalnya emosi) menjadi jelas…"
+    },
+    {
+      "id": 5301,
+      "word": "ありがとう",
+      "kana": "ありがとう",
+      "meaning": "(conj,exp,int) Thank you"
+    },
+    {
+      "id": 5302,
+      "word": "有る",
+      "kana": "ある",
+      "meaning": "ada berada hidup; memiliki"
+    },
+    {
+      "id": 5303,
+      "word": "或",
+      "kana": "ある",
+      "meaning": "a certain...,some..."
+    },
+    {
+      "id": 5304,
+      "word": "あるいは",
+      "kana": "あるいは",
+      "meaning": "or,possibly"
+    },
+    {
+      "id": 5305,
+      "word": "アルバム",
+      "kana": "アルバム",
+      "meaning": "album"
+    },
+    {
+      "id": 5306,
+      "word": "泡",
+      "kana": "あわ",
+      "meaning": "gelembung busa buih busa sabun busa buih (di atas bir)"
+    },
+    {
+      "id": 5307,
+      "word": "合わせる",
+      "kana": "あわせる",
+      "meaning": "menyesuaikan (irama, kecepatan, dan sebagainya); menggabungkan menyatukan memadukan menjumlahkan"
+    },
+    {
+      "id": 5308,
+      "word": "哀れ",
+      "kana": "あわれ",
+      "meaning": "Pity, Sorrow, Grief"
+    }
+  ]
+}

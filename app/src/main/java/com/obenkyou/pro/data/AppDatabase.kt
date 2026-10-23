@@ -14,6 +14,7 @@ import com.obenkyou.pro.data.dao.KanaDao
 import com.obenkyou.pro.data.dao.KanjiDao
 import com.obenkyou.pro.data.dao.NumberDao
 import com.obenkyou.pro.data.dao.ParticleDao
+import com.obenkyou.pro.data.dao.QuizQuestionDao
 import com.obenkyou.pro.data.dao.UserStatDao
 import com.obenkyou.pro.data.dao.VocabDao
 import com.obenkyou.pro.data.entity.CompoundEntity
@@ -22,6 +23,7 @@ import com.obenkyou.pro.data.entity.KanaEntity
 import com.obenkyou.pro.data.entity.KanjiEntity
 import com.obenkyou.pro.data.entity.NumberEntity
 import com.obenkyou.pro.data.entity.ParticleEntity
+import com.obenkyou.pro.data.entity.QuizQuestionEntity
 import com.obenkyou.pro.data.entity.UserStatEntity
 import com.obenkyou.pro.data.entity.VocabEntity
 import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
@@ -35,9 +37,10 @@ import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
         NumberEntity::class,
         ParticleEntity::class,
         GrammarEntity::class,
+        QuizQuestionEntity::class,
         UserStatEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -48,6 +51,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun numberDao(): NumberDao
     abstract fun particleDao(): ParticleDao
     abstract fun grammarDao(): GrammarDao
+    abstract fun quizQuestionDao(): QuizQuestionDao
     abstract fun userStatDao(): UserStatDao
 
     companion object {
@@ -68,7 +72,7 @@ abstract class AppDatabase : RoomDatabase() {
                     "obenkyou_pro.db"
                 )
                     .createFromAsset("databases/obenkyou_pro.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                 INSTANCE = instance
                 instance
@@ -110,6 +114,35 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE `grammar` ADD COLUMN `testQuestionJa` TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE `grammar` ADD COLUMN `testOptions` TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE `grammar` ADD COLUMN `testExplanation` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        /**
+         * v4 → v5: menambahkan tabel `quiz_questions` sebagai bank soal kuis komprehensif
+         * (Grammar, Particles, Vocabulary) dengan ratusan soal kontekstual rumpang.
+         * Progres user (user_stats) tetap aman 100%.
+         */
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `quiz_questions` (
+                        `id` TEXT NOT NULL,
+                        `module` TEXT NOT NULL,
+                        `targetItemId` TEXT NOT NULL,
+                        `category` TEXT NOT NULL,
+                        `jlptLevel` INTEGER NOT NULL,
+                        `questionJa` TEXT NOT NULL,
+                        `questionKana` TEXT NOT NULL,
+                        `translationId` TEXT NOT NULL,
+                        `correctAnswer` TEXT NOT NULL,
+                        `options` TEXT NOT NULL,
+                        `explanation` TEXT NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_quiz_questions_module_jlptLevel` ON `quiz_questions` (`module`, `jlptLevel`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_quiz_questions_targetItemId` ON `quiz_questions` (`targetItemId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_quiz_questions_module_category` ON `quiz_questions` (`module`, `category`)")
             }
         }
     }
@@ -176,6 +209,42 @@ data class StatUpdateResult(
             wrongCount = newWrong,
             isCorrect = correct
         )
+    }
+
+    /**
+     * Menyimpan hasil jawaban seluruh sesi tes ke Room database SQLite HANYA saat
+     * sesi tes benar-benar selesai (tuntas). Menjamin bahwa bila sesi di-discard atau
+     * di-save di tengah jalan sebelum selesai, status penguasaan belum bertambah.
+     */
+    suspend fun commitSessionAnswers(
+        category: String,
+        items: List<com.obenkyou.pro.ui.test.TestedItemResult>
+    ) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val dao = userStatDao()
+        for (item in items) {
+            val key = statKey(category, item.itemId)
+            val existing = dao.getStat(key)
+            val prevCorrect = existing?.correctCount ?: 0
+            val prevWrong = existing?.wrongCount ?: 0
+            val currentWeight = existing?.statisticalWeight ?: StatisticalWeightEngine.INITIAL_WEIGHT
+            val newWeight = if (item.wasCorrect) {
+                StatisticalWeightEngine.calculateCorrectWeight(currentWeight, prevCorrect, prevWrong)
+            } else {
+                StatisticalWeightEngine.calculateWrongWeight(currentWeight, prevCorrect, prevWrong)
+            }
+            val newCorrect = prevCorrect + if (item.wasCorrect) 1 else 0
+            val newWrong = prevWrong + if (item.wasCorrect) 0 else 1
+            dao.insertOrUpdate(
+                UserStatEntity(
+                    itemId = key,
+                    category = category,
+                    statisticalWeight = newWeight,
+                    correctCount = newCorrect,
+                    wrongCount = newWrong,
+                    lastTestedAt = System.currentTimeMillis()
+                )
+            )
+        }
     }
 
     suspend fun updateItemMastery(
@@ -325,7 +394,36 @@ data class StatUpdateResult(
                     vocabDao().insertVocabList(vocabFixList)
                 }
 
-                Log.d("ObenkyouPro", "Catalog sync success: ${particleList.size} particles, ${grammarList.size} grammar, ${vocabFixList.size} vocab fixes loaded into Room")
+                // 4. Sync Quiz Questions Bank (536 soal: Grammar, Particles, Vocabulary)
+                val quizQuestionList = mutableListOf<QuizQuestionEntity>()
+                val quizCursor = seedDb.rawQuery(
+                    "SELECT id, module, targetItemId, category, jlptLevel, questionJa, questionKana, translationId, correctAnswer, options, explanation FROM quiz_questions",
+                    null
+                )
+                quizCursor.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        quizQuestionList.add(
+                            QuizQuestionEntity(
+                                id = cursor.getString(0) ?: "",
+                                module = cursor.getString(1) ?: "",
+                                targetItemId = cursor.getString(2) ?: "",
+                                category = cursor.getString(3) ?: "",
+                                jlptLevel = cursor.getInt(4),
+                                questionJa = cursor.getString(5) ?: "",
+                                questionKana = cursor.getString(6) ?: "",
+                                translationId = cursor.getString(7) ?: "",
+                                correctAnswer = cursor.getString(8) ?: "",
+                                options = cursor.getString(9) ?: "",
+                                explanation = cursor.getString(10) ?: ""
+                            )
+                        )
+                    }
+                }
+                if (quizQuestionList.isNotEmpty()) {
+                    quizQuestionDao().insertQuestions(quizQuestionList)
+                }
+
+                Log.d("ObenkyouPro", "Catalog sync success: ${particleList.size} particles, ${grammarList.size} grammar, ${vocabFixList.size} vocab fixes, ${quizQuestionList.size} quiz questions loaded into Room")
             } finally {
                 seedDb.close()
             }
