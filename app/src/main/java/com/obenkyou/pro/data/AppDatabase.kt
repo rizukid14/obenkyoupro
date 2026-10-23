@@ -17,6 +17,7 @@ import com.obenkyou.pro.data.dao.ParticleDao
 import com.obenkyou.pro.data.dao.QuizQuestionDao
 import com.obenkyou.pro.data.dao.UserStatDao
 import com.obenkyou.pro.data.dao.VocabDao
+import com.obenkyou.pro.data.dao.VocabSentenceDao
 import com.obenkyou.pro.data.entity.CompoundEntity
 import com.obenkyou.pro.data.entity.GrammarEntity
 import com.obenkyou.pro.data.entity.KanaEntity
@@ -26,6 +27,7 @@ import com.obenkyou.pro.data.entity.ParticleEntity
 import com.obenkyou.pro.data.entity.QuizQuestionEntity
 import com.obenkyou.pro.data.entity.UserStatEntity
 import com.obenkyou.pro.data.entity.VocabEntity
+import com.obenkyou.pro.data.entity.VocabSentenceEntity
 import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
 
 @Database(
@@ -38,15 +40,17 @@ import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
         ParticleEntity::class,
         GrammarEntity::class,
         QuizQuestionEntity::class,
-        UserStatEntity::class
+        UserStatEntity::class,
+        VocabSentenceEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun kanjiDao(): KanjiDao
     abstract fun vocabDao(): VocabDao
+    abstract fun vocabSentenceDao(): VocabSentenceDao
     abstract fun kanaDao(): KanaDao
     abstract fun numberDao(): NumberDao
     abstract fun particleDao(): ParticleDao
@@ -72,7 +76,7 @@ abstract class AppDatabase : RoomDatabase() {
                     "obenkyou_pro.db"
                 )
                     .createFromAsset("databases/obenkyou_pro.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                 INSTANCE = instance
                 instance
@@ -143,6 +147,32 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_quiz_questions_module_jlptLevel` ON `quiz_questions` (`module`, `jlptLevel`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_quiz_questions_targetItemId` ON `quiz_questions` (`targetItemId`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_quiz_questions_module_category` ON `quiz_questions` (`module`, `category`)")
+            }
+        }
+
+        /**
+         * v5 → v6: menambahkan tabel `vocab_sentences` untuk menyimpan contoh kalimat
+         * kontekstual lengkap dengan penjelasan situasi, romaji, dan terjemahan Indonesia.
+         * Progres user (user_stats) tetap aman 100%.
+         */
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `vocab_sentences` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `vocabId` INTEGER NOT NULL,
+                        `word` TEXT NOT NULL,
+                        `situation` TEXT NOT NULL,
+                        `sentenceJa` TEXT NOT NULL,
+                        `sentenceKana` TEXT NOT NULL,
+                        `sentenceRomaji` TEXT NOT NULL,
+                        `translationId` TEXT NOT NULL,
+                        `orderIndex` INTEGER NOT NULL,
+                        FOREIGN KEY(`vocabId`) REFERENCES `vocabulary`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_vocab_sentences_vocabId` ON `vocab_sentences` (`vocabId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_vocab_sentences_word` ON `vocab_sentences` (`word`)")
             }
         }
     }
@@ -423,7 +453,60 @@ data class StatUpdateResult(
                     quizQuestionDao().insertQuestions(quizQuestionList)
                 }
 
-                Log.d("ObenkyouPro", "Catalog sync success: ${particleList.size} particles, ${grammarList.size} grammar, ${vocabFixList.size} vocab fixes, ${quizQuestionList.size} quiz questions loaded into Room")
+                // 5. Sync Vocab Sentences (3474 contoh kalimat kontekstual)
+                val sentenceList = mutableListOf<VocabSentenceEntity>()
+                val sentenceCursor = seedDb.rawQuery(
+                    "SELECT id, vocabId, word, situation, sentenceJa, sentenceKana, sentenceRomaji, translationId, orderIndex FROM vocab_sentences",
+                    null
+                )
+                sentenceCursor.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        sentenceList.add(
+                            VocabSentenceEntity(
+                                id = cursor.getInt(0),
+                                vocabId = cursor.getInt(1),
+                                word = cursor.getString(2) ?: "",
+                                situation = cursor.getString(3) ?: "",
+                                sentenceJa = cursor.getString(4) ?: "",
+                                sentenceKana = cursor.getString(5) ?: "",
+                                sentenceRomaji = cursor.getString(6) ?: "",
+                                translationId = cursor.getString(7) ?: "",
+                                orderIndex = cursor.getInt(8)
+                            )
+                        )
+                    }
+                }
+                if (sentenceList.isNotEmpty()) {
+                    vocabSentenceDao().insertSentences(sentenceList)
+                }
+
+                // 6. Sync updated N5 & N4 vocabulary meanings
+                val n5n4VocabList = mutableListOf<VocabEntity>()
+                val n5n4Cursor = seedDb.rawQuery(
+                    "SELECT id, word, readingKana, readingRomaji, meaningId, meaningEn, jlptLevel, kanjiComponents FROM vocabulary WHERE jlptLevel >= 4",
+                    null
+                )
+                n5n4Cursor.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        n5n4VocabList.add(
+                            VocabEntity(
+                                id = cursor.getInt(0),
+                                word = cursor.getString(1) ?: "",
+                                readingKana = cursor.getString(2) ?: "",
+                                readingRomaji = cursor.getString(3) ?: "",
+                                meaningId = cursor.getString(4) ?: "",
+                                meaningEn = cursor.getString(5) ?: "",
+                                jlptLevel = cursor.getInt(6),
+                                kanjiComponents = cursor.getString(7) ?: ""
+                            )
+                        )
+                    }
+                }
+                if (n5n4VocabList.isNotEmpty()) {
+                    vocabDao().insertVocabList(n5n4VocabList)
+                }
+
+                Log.d("ObenkyouPro", "Catalog sync success: ${particleList.size} particles, ${grammarList.size} grammar, ${sentenceList.size} sentences, ${n5n4VocabList.size} vocab updated into Room")
             } finally {
                 seedDb.close()
             }

@@ -67,7 +67,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -128,6 +131,9 @@ fun VocabDetailScreen(
     }
 
     var currentId by remember(vocabId) { mutableIntStateOf(vocabId) }
+    val sentences by remember(currentId) {
+        database.vocabSentenceDao().getSentencesForVocab(currentId)
+    }.collectAsState(initial = emptyList())
     var prevId by remember { mutableStateOf<Int?>(null) }
     var nextId by remember { mutableStateOf<Int?>(null) }
     val scrollState = rememberScrollState()
@@ -495,6 +501,196 @@ fun VocabDetailScreen(
                                 ) {
                                     Icon(Icons.Default.Refresh, contentDescription = null, tint = palette.textSecondary, modifier = Modifier.size(14.dp))
                                     Text("Reset", fontSize = 12.sp, color = palette.textSecondary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Bagian Contoh Kalimat & Konteks Situasi
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = palette.surfaceVariant),
+                border = BorderStroke(1.dp, palette.outline)
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                                contentDescription = null,
+                                tint = palette.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Contoh Kalimat & Konteks Situasi",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.textPrimary
+                            )
+                        }
+                        if (sentences.isNotEmpty()) {
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = palette.primary.copy(alpha = 0.12f),
+                                border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.35f))
+                            ) {
+                                Text(
+                                    text = "${sentences.size} Contoh",
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.primary
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    if (sentences.isEmpty()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "Belum ada contoh kalimat tersimpan untuk kata ini.",
+                                fontSize = 12.sp,
+                                color = palette.textSecondary
+                            )
+                            if (aiEnabled) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                OutlinedButton(
+                                    onClick = {
+                                        soundManager.playCardTap()
+                                        showAiSensei = true
+                                    },
+                                    shape = RoundedCornerShape(8.dp),
+                                    border = BorderStroke(1.dp, AiPurple)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = AiPurple,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "Minta Contoh ke Kyoben-sensei",
+                                        fontSize = 12.sp,
+                                        color = AiPurple,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            sentences.forEachIndexed { index, sentence ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = CardDefaults.cardColors(containerColor = palette.surface),
+                                    border = BorderStroke(1.dp, palette.outline.copy(alpha = 0.5f))
+                                ) {
+                                    Column(modifier = Modifier.padding(12.dp)) {
+                                        // Tag Penjelasan Situasi Konteks
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.weight(1f),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.School,
+                                                    contentDescription = null,
+                                                    tint = palette.onyomiColor,
+                                                    modifier = Modifier.size(13.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Text(
+                                                    text = sentence.situation,
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    color = palette.textSecondary,
+                                                    lineHeight = 15.sp
+                                                )
+                                            }
+                                            IconButton(
+                                                onClick = {
+                                                    soundManager.playCardTap()
+                                                    tts?.speak(sentence.sentenceJa, TextToSpeech.QUEUE_FLUSH, null, "sentence_tts_$index")
+                                                },
+                                                modifier = Modifier.size(28.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                                    contentDescription = "Dengarkan kalimat",
+                                                    tint = palette.primary,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        }
+
+                                        Spacer(modifier = Modifier.height(6.dp))
+
+                                        // Highlight kata target dalam kalimat Jepang
+                                        val annotatedJa = buildAnnotatedString {
+                                            val targetWord = item.word
+                                            val text = sentence.sentenceJa
+                                            val startIdx = text.indexOf(targetWord)
+                                            if (startIdx != -1) {
+                                                append(text.substring(0, startIdx))
+                                                withStyle(SpanStyle(color = palette.primary, fontWeight = FontWeight.Bold)) {
+                                                    append(targetWord)
+                                                }
+                                                append(text.substring(startIdx + targetWord.length))
+                                            } else {
+                                                append(text)
+                                            }
+                                        }
+
+                                        Text(
+                                            text = annotatedJa,
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = palette.textPrimary,
+                                            lineHeight = 22.sp
+                                        )
+
+                                        Spacer(modifier = Modifier.height(2.dp))
+
+                                        Text(
+                                            text = "${sentence.sentenceKana} (${sentence.sentenceRomaji})",
+                                            fontSize = 12.sp,
+                                            color = palette.kunyomiColor,
+                                            lineHeight = 16.sp
+                                        )
+
+                                        Spacer(modifier = Modifier.height(4.dp))
+
+                                        Text(
+                                            text = sentence.translationId,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = palette.textPrimary,
+                                            lineHeight = 18.sp
+                                        )
+                                    }
                                 }
                             }
                         }
