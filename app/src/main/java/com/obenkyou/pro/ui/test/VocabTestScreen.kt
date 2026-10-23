@@ -97,12 +97,24 @@ import com.obenkyou.pro.ui.learn.KanjiDetailScreen
 import com.obenkyou.pro.ui.learn.VocabDetailScreen
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 private fun isBadMeaning(meaning: String): Boolean {
     val lower = meaning.trim().lowercase()
     if (lower.isBlank()) return true
     if (lower.startsWith("jlpt n") && (lower.contains("vocab") || lower.contains("kosakata"))) return true
     return false
+}
+
+private fun formatStandardMeaning(text: String): String {
+    val trimmed = text.trim()
+    if (trimmed.isEmpty()) return ""
+    val cleaned = trimmed.split(",")
+        .map { it.trim() }
+        .filter { it.isNotBlank() }
+        .distinct()
+        .joinToString(", ")
+    return cleaned.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -285,7 +297,9 @@ fun VocabTestScreen(
                             onAskAi = {
                                 val cur = currentTargetVocab
                                 aiTargetItem = if (cur != null) {
-                                    "${cur.word} (${cur.readingKana}) - Arti: ${cur.meaningId.ifBlank { cur.meaningEn }}"
+                                    val curEn = formatStandardMeaning(cur.meaningEn)
+                                    val curId = formatStandardMeaning(cur.meaningId)
+                                    "${cur.word} (${cur.readingKana}) - Meaning: $curEn / $curId"
                                 } else {
                                     it
                                 }
@@ -388,21 +402,28 @@ fun VocabTestScreen(
                                             color = palette.primary
                                         )
                                         Spacer(modifier = Modifier.height(8.dp))
-                                        val primaryMeaning = currentTarget.meaningId.ifBlank { currentTarget.meaningEn }
+                                        val formattedEn = formatStandardMeaning(currentTarget.meaningEn)
+                                        val formattedId = formatStandardMeaning(currentTarget.meaningId)
+                                        val primaryMeaning = formattedEn.ifBlank { formattedId }
+                                        val secondaryMeaning = if (formattedId.isNotBlank() && formattedId != primaryMeaning) formattedId else ""
+
                                         Text(
                                             text = primaryMeaning,
                                             fontSize = 22.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = palette.textPrimary,
-                                            textAlign = TextAlign.Center
+                                            textAlign = TextAlign.Center,
+                                            lineHeight = 28.sp
                                         )
-                                        if (currentTarget.meaningEn.isNotBlank() && currentTarget.meaningEn != primaryMeaning) {
-                                            Spacer(modifier = Modifier.height(4.dp))
+                                        if (secondaryMeaning.isNotBlank()) {
+                                            Spacer(modifier = Modifier.height(6.dp))
                                             Text(
-                                                text = currentTarget.meaningEn,
-                                                fontSize = 13.sp,
+                                                text = secondaryMeaning,
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.Medium,
                                                 color = palette.textSecondary,
-                                                textAlign = TextAlign.Center
+                                                textAlign = TextAlign.Center,
+                                                lineHeight = 19.sp
                                             )
                                         }
                                     } else {
@@ -495,20 +516,29 @@ fun VocabTestScreen(
                                                 enabled = selectedChoice == null,
                                                 longClickEnabled = selectedChoice != null,
                                                 onLongClick = {
+                                                    val choiceEn = formatStandardMeaning(choice.meaningEn)
+                                                    val choiceId = formatStandardMeaning(choice.meaningId)
                                                     fullTextDetail = FullTextDetailData(
                                                         title = choice.word,
                                                         subtitle = "${choice.readingKana}${if (choice.readingRomaji.isNotBlank()) " (${choice.readingRomaji})" else ""}",
-                                                        meaningId = choice.meaningId,
-                                                        meaningEn = choice.meaningEn
+                                                        meaningId = choiceId,
+                                                        meaningEn = choiceEn
                                                     )
                                                 }
                                             ) {
                                                 selectedChoice = choice
                                                 val isCorrect = choice.id == target.id
                                                 val targetWord = target.word
-                                                val targetSubtext = "${target.readingKana} • ${target.meaningId.ifBlank { target.meaningEn }}"
-                                                val targetCorrectAnswer = if (submode == "VOCAB_FIND") target.word else target.meaningId.ifBlank { target.meaningEn }
-                                                val selectedAnswerText = if (submode == "VOCAB_FIND") choice.word else choice.meaningId.ifBlank { choice.meaningEn }
+                                                val targetEn = formatStandardMeaning(target.meaningEn)
+                                                val targetId = formatStandardMeaning(target.meaningId)
+                                                val targetPrimaryMeaning = targetEn.ifBlank { targetId }
+                                                val choiceEn = formatStandardMeaning(choice.meaningEn)
+                                                val choiceId = formatStandardMeaning(choice.meaningId)
+                                                val choicePrimaryMeaning = choiceEn.ifBlank { choiceId }
+
+                                                val targetSubtext = "${target.readingKana} • $targetPrimaryMeaning"
+                                                val targetCorrectAnswer = if (submode == "VOCAB_FIND") target.word else targetPrimaryMeaning
+                                                val selectedAnswerText = if (submode == "VOCAB_FIND") choice.word else choicePrimaryMeaning
 
                                                 val statKey = AppDatabase.statKey("VOCAB", target.word)
                                                 val stat = statsEntityMap[statKey]
@@ -575,12 +605,12 @@ fun VocabTestScreen(
                                                     selectedItem = choice.word,
                                                     readingKana = choice.readingKana,
                                                     readingRomaji = choice.readingRomaji,
-                                                    meaningId = choice.meaningId.ifBlank { choice.meaningEn },
-                                                    meaningEn = choice.meaningEn,
+                                                    meaningId = choiceId,
+                                                    meaningEn = choiceEn,
                                                     kanjiComponents = choice.getKanjiList(),
                                                     correctItem = if (!isCorrect) target.word else null,
-                                                    correctMeaningId = if (!isCorrect) target.meaningId.ifBlank { target.meaningEn } else null,
-                                                    correctMeaningEn = if (!isCorrect) target.meaningEn else null,
+                                                    correctMeaningId = if (!isCorrect) targetId else null,
+                                                    correctMeaningEn = if (!isCorrect) targetEn else null,
                                                     correctReadingKana = if (!isCorrect) target.readingKana else null,
                                                     correctReadingRomaji = if (!isCorrect) target.readingRomaji else null
                                                 )
@@ -614,23 +644,29 @@ fun VocabTestScreen(
                                                     overflow = TextOverflow.Ellipsis
                                                 )
                                             } else {
-                                                Column {
-                                                    val primary = choice.meaningId.ifBlank { choice.meaningEn }
+                                                Column(modifier = Modifier.fillMaxWidth()) {
+                                                    val formattedEn = formatStandardMeaning(choice.meaningEn)
+                                                    val formattedId = formatStandardMeaning(choice.meaningId)
+                                                    val primary = formattedEn.ifBlank { formattedId }
+                                                    val secondary = if (formattedId.isNotBlank() && formattedId != primary) formattedId else ""
+
                                                     Text(
                                                         text = primary,
                                                         fontSize = 15.sp,
                                                         fontWeight = FontWeight.Bold,
                                                         color = palette.textPrimary,
-                                                        maxLines = 1,
+                                                        maxLines = 2,
+                                                        lineHeight = 20.sp,
                                                         overflow = TextOverflow.Ellipsis
                                                     )
-                                                    if (choice.meaningEn.isNotBlank() && choice.meaningEn != primary) {
-                                                        Spacer(modifier = Modifier.height(2.dp))
+                                                    if (secondary.isNotBlank()) {
+                                                        Spacer(modifier = Modifier.height(3.dp))
                                                         Text(
-                                                            text = choice.meaningEn,
+                                                            text = secondary,
                                                             fontSize = 12.sp,
                                                             color = palette.textSecondary,
-                                                            maxLines = 1,
+                                                            maxLines = 2,
+                                                            lineHeight = 16.sp,
                                                             overflow = TextOverflow.Ellipsis
                                                         )
                                                     }
