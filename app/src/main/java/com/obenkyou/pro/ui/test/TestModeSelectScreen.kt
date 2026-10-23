@@ -99,7 +99,12 @@ fun TestModeSelectScreen(
 
     // State pemilihan level (persisten)
     var levelType by remember { mutableStateOf(ModuleFilterStore.getTestKanjiLevelType(context)) } // "JLPT" or "GRADE"
-    var selectedLevelValue by remember { mutableIntStateOf(ModuleFilterStore.getTestKanjiLevelValue(context)) }
+    var selectedLevelValue by remember {
+        mutableIntStateOf(
+            if (category == "VOCAB") ModuleFilterStore.getVocabJlpt(context)
+            else ModuleFilterStore.getTestKanjiLevelValue(context)
+        )
+    }
     var selectedGrammarCategory by remember { mutableStateOf("ALL") }
 
     // Ambil data kanji & user stats
@@ -349,7 +354,7 @@ fun TestModeSelectScreen(
                                 interactionSource = chipInteraction,
                                 onClick = {
                                     selectedLevelValue = valInt
-                                    ModuleFilterStore.setTestKanjiLevelValue(context, valInt)
+                                    ModuleFilterStore.setVocabJlpt(context, valInt)
                                     soundManager.playCardTap()
                                 },
                                 modifier = Modifier.bounce(interactionSource = chipInteraction, scaleDown = 0.94f),
@@ -592,23 +597,23 @@ fun TestModeSelectScreen(
                 TestModeItem(
                     diagramLeft = "語",
                     diagramRight = "Arti",
-                    title = "Find Word Multiple Choice",
-                    subtitle = "Pilih arti kosakata dari 4 pilihan • Target: $levelName",
+                    title = "Kenali Arti (Recognise Word)",
+                    subtitle = "Tebak arti kosakata dari karakter Jepang yang muncul • Target: $levelName",
                     modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 80),
                     onClick = {
                         soundManager.playCardTap()
-                        onNavigateToTest("VOCAB_FIND")
+                        onNavigateToTest("VOCAB_RECOGNISE")
                     }
                 )
                 TestModeItem(
                     diagramLeft = "Kosakata",
-                    diagramRight = "Flashcard",
-                    title = "Recognise Word Flashcard",
-                    subtitle = "Uji hafalan kosakata dengan kartu cerdas • Target: $levelName",
+                    diagramRight = "語",
+                    title = "Tebak Kata (Find Word)",
+                    subtitle = "Pilih karakter Jepang yang tepat dari arti kosakata • Target: $levelName",
                     modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 140),
                     onClick = {
                         soundManager.playCardTap()
-                        onNavigateToTest("VOCAB_RECOGNISE")
+                        onNavigateToTest("VOCAB_FIND")
                     }
                 )
             } else if (category == "GRAMMAR") {
