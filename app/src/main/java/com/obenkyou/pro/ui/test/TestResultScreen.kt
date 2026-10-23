@@ -17,10 +17,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -68,6 +70,7 @@ import kotlinx.coroutines.delay
  * Layar hasil sesi tes: skor, akurasi, rincian perubahan bobot statistik adaptif per-item,
  * dan aksi ulangi/selesai dengan konfirmasi penyimpanan progres ke database Room.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun TestResultScreen(
     title: String,
@@ -86,8 +89,12 @@ fun TestResultScreen(
     val palette = LocalObenkyouPalette.current
     val answered = score + errors
     val accuracy = if (answered > 0) score * 100 / answered else 0
-    val sessionBonus = remember(score, errors, inputSessionBonus) {
-        inputSessionBonus ?: ObenkyouApp.instance.calculateSessionCompletionXp(answered, score)
+    val sessionBonus = remember(score, errors, inputSessionBonus, testedItems) {
+        inputSessionBonus ?: ObenkyouApp.instance.calculateSessionCompletionXp(
+            answered,
+            score,
+            if (detectSpeedSurge(testedItems)) 25 else 0
+        )
     }
     val totalBaseXpEarned = remember(testedItems) {
         testedItems.sumOf { it.earnedXp }
@@ -327,9 +334,10 @@ fun TestResultScreen(
                     HorizontalDivider(color = palette.outline.copy(alpha = 0.5f))
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         if (totalBaseXpEarned > 0) {
                             Box(
@@ -374,6 +382,32 @@ fun TestResultScreen(
                                     fontWeight = FontWeight.SemiBold,
                                     color = palette.accent
                                 )
+                            }
+                        }
+                        if (sessionBonus.speedBonus > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color(0xFF00E5FF).copy(alpha = 0.15f))
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Bolt,
+                                        contentDescription = null,
+                                        tint = Color(0xFF00E5FF),
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Text(
+                                        text = "Kilat +${sessionBonus.speedBonus} XP",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF00E5FF)
+                                    )
+                                }
                             }
                         }
                         if (sessionBonus.perfectClearBonus > 0) {

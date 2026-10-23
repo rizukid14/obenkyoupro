@@ -41,8 +41,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obenkyou.pro.domain.engine.MasteryColorMapper
+import com.obenkyou.pro.ui.animations.EntranceAnimation
+import com.obenkyou.pro.ui.animations.entrance
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.Surface
@@ -53,18 +63,32 @@ import androidx.compose.ui.text.style.TextAlign
 fun LearnMasteryHeaderCard(
     title: String,
     counts: MasteryColorMapper.MasteryCounts,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    collapsible: Boolean = true,
+    initiallyExpanded: Boolean = false
 ) {
     val palette = LocalObenkyouPalette.current
     var showInfoDialog by remember { mutableStateOf(false) }
+    var isExpanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
 
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .entrance(EntranceAnimation.FADE_IN_DOWN, durationMillis = 350)
+            .fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = palette.surfaceVariant),
         border = BorderStroke(1.dp, palette.outline.copy(alpha = 0.5f))
     ) {
-        Column(modifier = Modifier.padding(10.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (collapsible) {
+                        Modifier.clickable { isExpanded = !isExpanded }
+                    } else Modifier
+                )
+                .padding(10.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -115,49 +139,75 @@ fun LearnMasteryHeaderCard(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                // Sisi Kanan: Tingkat Penguasaan & Jumlah Diuji (Tertata vertikal agar tidak gepeng atau overflow)
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.Center
+                // Sisi Kanan: Tingkat Penguasaan & Jumlah Diuji (dan ikon chevron jika collapsible)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        Text(
-                            text = "Kuasai",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = palette.textSecondary
-                        )
-                        Text(
-                            text = counts.progressFormatted,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = palette.primary
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                text = "Kuasai",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = palette.textSecondary
+                            )
+                            val isFullyMastered = counts.totalCount > 0 && counts.masteredCount == counts.totalCount
+                            Text(
+                                text = counts.progressFormatted,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = if (isFullyMastered) palette.masteryMastered else palette.primary
+                            )
+                        }
+                        if (isExpanded) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(5.dp))
+                                    .background(palette.surface)
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "${counts.activeLearningCount}/${counts.totalCount} Diuji",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.textSecondary
+                                )
+                            }
+                        }
                     }
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(5.dp))
-                            .background(palette.surface)
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = "${counts.activeLearningCount}/${counts.totalCount} Diuji",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = palette.textSecondary
+
+                    if (collapsible) {
+                        Icon(
+                            imageVector = if (isExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                            contentDescription = if (isExpanded) "Tutup Progres" else "Buka Progres",
+                            tint = palette.textSecondary,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
-            MasteryBar(counts = counts, height = 8)
-            Spacer(modifier = Modifier.height(6.dp))
-            MasteryCountsRow(counts = counts, compact = true)
+            // Saat Expanded: tampilkan detail lengkap
+            AnimatedVisibility(
+                visible = !collapsible || isExpanded,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                Column {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    MasteryBar(counts = counts, height = 8)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    MasteryCountsRow(counts = counts, compact = true)
+                }
+            }
         }
     }
 

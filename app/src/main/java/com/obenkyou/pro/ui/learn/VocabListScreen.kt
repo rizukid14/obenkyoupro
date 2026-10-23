@@ -1,8 +1,17 @@
 package com.obenkyou.pro.ui.learn
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,6 +77,7 @@ import com.obenkyou.pro.ui.components.ColoredDot
 import com.obenkyou.pro.ui.components.LearnMasteryHeaderCard
 import com.obenkyou.pro.ui.animations.EntranceAnimation
 import com.obenkyou.pro.ui.animations.entrance
+import com.obenkyou.pro.ui.components.bounce
 import com.obenkyou.pro.ui.components.bounceClick
 import com.obenkyou.pro.ui.components.masteryColorForWeight
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
@@ -94,6 +104,7 @@ fun VocabListScreen(
     var selectedMastery by remember { mutableStateOf(ModuleFilterStore.getVocabMastery(context)) }
     var selectedPos by remember { mutableStateOf<VocabPosType?>(null) }
     var showFilters by remember { mutableStateOf(false) }
+    var showSearchField by remember { mutableStateOf(searchQuery.isNotBlank()) }
 
     val hasActiveFilter = selectedJlpt != 0 || searchQuery.isNotBlank() || selectedMastery != "ALL" || selectedPos != null
 
@@ -116,6 +127,7 @@ fun VocabListScreen(
         soundManager.playCardTap()
         updateJlpt(0)
         updateSearch("")
+        showSearchField = false
         updateMastery("ALL")
         selectedPos = null
         ModuleFilterStore.resetVocabFilters(context)
@@ -187,6 +199,16 @@ fun VocabListScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = {
+                        soundManager.playCardTap()
+                        showSearchField = !showSearchField
+                    }) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Cari Kosakata",
+                            tint = if (showSearchField || searchQuery.isNotBlank()) palette.primary else palette.textPrimary
+                        )
+                    }
                     if (hasActiveFilter) {
                         IconButton(onClick = { resetAllFilters() }) {
                             Icon(
@@ -212,34 +234,59 @@ fun VocabListScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
+                    .padding(horizontal = 14.dp, vertical = 4.dp)
             ) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { updateSearch(it) },
-                    placeholder = { Text("Cari kata, kana, romaji, atau arti...") },
-                    leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (searchQuery.isNotBlank()) {
-                            IconButton(onClick = { updateSearch("") }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Hapus")
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    singleLine = true
+                // Search Bar (Hidden by default, dibuka via ikon search di TopAppBar)
+                AnimatedVisibility(
+                    visible = showSearchField,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically()
+                ) {
+                    Column {
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { updateSearch(it) },
+                            placeholder = { Text("Cari kata, kana, romaji, atau arti...") },
+                            leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
+                            trailingIcon = {
+                                if (searchQuery.isNotBlank()) {
+                                    IconButton(onClick = { updateSearch("") }) {
+                                        Icon(Icons.Default.Clear, contentDescription = "Hapus")
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            singleLine = true
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                    }
+                }
+
+                // 1. Progres Penguasaan Kosakata (Dapat di-collapse/expand agar hemat ruang layar)
+                LearnMasteryHeaderCard(
+                    title = "Penguasaan Kosakata${if (selectedJlpt == 0) " (Semua)" else " (JLPT N$selectedJlpt)"}",
+                    counts = poolMasteryCounts,
+                    collapsible = true,
+                    initiallyExpanded = false
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
-                // Baris toggle panel filter (tertutup default agar list tidak terdorong ke bawah).
+                // 2. Baris toggle panel filter (karena filter > 1: Level JLPT, Status, & Jenis Kata)
+                val chevronRotation by animateFloatAsState(
+                    targetValue = if (showFilters) 180f else 0f,
+                    animationSpec = tween(250),
+                    label = "chevron_rot"
+                )
+
                 Row(
                     modifier = Modifier
+                        .entrance(EntranceAnimation.FADE_IN_DOWN, durationMillis = 300, delayMillis = 40)
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
                         .background(palette.surfaceVariant)
-                        .clickable { showFilters = !showFilters }
+                        .bounceClick { showFilters = !showFilters }
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -253,7 +300,7 @@ fun VocabListScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Filter Level & Progres",
+                            text = "Filter & Opsi",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = palette.textPrimary
@@ -279,109 +326,122 @@ fun VocabListScreen(
                         }
                     }
                     Icon(
-                        imageVector = if (showFilters) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                        imageVector = Icons.Filled.KeyboardArrowDown,
                         contentDescription = null,
                         tint = palette.textSecondary,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier
+                            .size(20.dp)
+                            .graphicsLayer { rotationZ = chevronRotation }
                     )
                 }
 
-                if (showFilters) {
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                // JLPT Filter Chips (Scrollable horizontal & tidak gepeng)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                AnimatedVisibility(
+                    visible = showFilters,
+                    enter = expandVertically(tween(280)) + fadeIn(tween(220)),
+                    exit = shrinkVertically(tween(240)) + fadeOut(tween(180))
                 ) {
-                    listOf(0 to "Semua", 5 to "N5", 4 to "N4", 3 to "N3", 2 to "N2", 1 to "N1").forEach { (level, label) ->
-                        FilterChip(
-                            selected = selectedJlpt == level,
-                            onClick = { updateJlpt(level) },
-                            label = { Text(label, fontSize = 12.sp, fontWeight = if (selectedJlpt == level) FontWeight.Bold else FontWeight.Medium) },
-                            shape = RoundedCornerShape(10.dp)
-                        )
-                    }
-                }
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Spacer(modifier = Modifier.height(8.dp))
 
-                Spacer(modifier = Modifier.height(6.dp))
-
-                // POS Classification Filter Chips (Kata Kerja, Benda, Sifat, dll.)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    FilterChip(
-                        selected = selectedPos == null,
-                        onClick = { selectedPos = null },
-                        label = { Text("Semua Kelas", fontSize = 12.sp, fontWeight = if (selectedPos == null) FontWeight.Bold else FontWeight.Medium) },
-                        shape = RoundedCornerShape(10.dp)
-                    )
-                    VocabPosType.entries.forEach { pos ->
-                        FilterChip(
-                            selected = selectedPos == pos,
-                            onClick = { selectedPos = if (selectedPos == pos) null else pos },
-                            label = {
-                                Text(
-                                    text = "${pos.code} (${pos.indonesianName})",
-                                    fontSize = 12.sp,
-                                    fontWeight = if (selectedPos == pos) FontWeight.Bold else FontWeight.Medium
+                        // JLPT Filter Chips (Scrollable horizontal & tidak gepeng)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            listOf(0 to "Semua", 5 to "N5", 4 to "N4", 3 to "N3", 2 to "N2", 1 to "N1").forEach { (level, label) ->
+                                val chipInteraction = remember { MutableInteractionSource() }
+                                FilterChip(
+                                    selected = selectedJlpt == level,
+                                    onClick = { updateJlpt(level) },
+                                    label = { Text(label, fontSize = 12.sp, fontWeight = if (selectedJlpt == level) FontWeight.Bold else FontWeight.Medium) },
+                                    interactionSource = chipInteraction,
+                                    modifier = Modifier.bounce(interactionSource = chipInteraction, scaleDown = 0.94f),
+                                    shape = RoundedCornerShape(10.dp)
                                 )
-                            },
-                            shape = RoundedCornerShape(10.dp)
-                        )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        // POS Classification Filter Chips (Kata Kerja, Benda, Sifat, dll.)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val allPosInteraction = remember { MutableInteractionSource() }
+                            FilterChip(
+                                selected = selectedPos == null,
+                                onClick = { selectedPos = null },
+                                label = { Text("Semua Kelas", fontSize = 12.sp, fontWeight = if (selectedPos == null) FontWeight.Bold else FontWeight.Medium) },
+                                interactionSource = allPosInteraction,
+                                modifier = Modifier.bounce(interactionSource = allPosInteraction, scaleDown = 0.94f),
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                            VocabPosType.entries.forEach { pos ->
+                                val posInteraction = remember { MutableInteractionSource() }
+                                FilterChip(
+                                    selected = selectedPos == pos,
+                                    onClick = { selectedPos = if (selectedPos == pos) null else pos },
+                                    label = {
+                                        Text(
+                                            text = "${pos.code} (${pos.indonesianName})",
+                                            fontSize = 12.sp,
+                                            fontWeight = if (selectedPos == pos) FontWeight.Bold else FontWeight.Medium
+                                        )
+                                    },
+                                    interactionSource = posInteraction,
+                                    modifier = Modifier.bounce(interactionSource = posInteraction, scaleDown = 0.94f),
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        // Mastery Status Filter Chips (Scrollable horizontal & label ringkas)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            listOf(
+                                Triple("ALL", "Semua Status", null),
+                                Triple("RECENT", "Baru Diuji", Icons.Filled.History to palette.primary),
+                                Triple("MASTERED", "Mahir", Icons.Filled.CheckCircle to palette.masteryMastered),
+                                Triple("LEARNING", "Belajar", Icons.Filled.School to palette.masteryReview),
+                                Triple("HARD", "Sulit", Icons.Filled.PriorityHigh to palette.masteryHard),
+                                Triple("UNSEEN", "Belum Diuji", Icons.Filled.RadioButtonUnchecked to palette.masteryUnseen)
+                            ).forEach { (mKey, label, iconInfo) ->
+                                val chipInteraction = remember { MutableInteractionSource() }
+                                FilterChip(
+                                    selected = selectedMastery == mKey,
+                                    onClick = { updateMastery(mKey) },
+                                    label = { Text(label, fontSize = 12.sp, fontWeight = if (selectedMastery == mKey) FontWeight.Bold else FontWeight.Medium) },
+                                    leadingIcon = if (iconInfo != null) {
+                                        {
+                                            Icon(
+                                                imageVector = iconInfo.first,
+                                                contentDescription = null,
+                                                tint = iconInfo.second,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
+                                    } else null,
+                                    interactionSource = chipInteraction,
+                                    modifier = Modifier.bounce(interactionSource = chipInteraction, scaleDown = 0.94f),
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                            }
+                        }
                     }
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                // Mastery Status Filter Chips (Scrollable horizontal & label ringkas)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    listOf(
-                        Triple("ALL", "Semua Status", null),
-                        Triple("RECENT", "Baru Diuji", Icons.Filled.History to palette.primary),
-                        Triple("MASTERED", "Mahir", Icons.Filled.CheckCircle to palette.masteryMastered),
-                        Triple("LEARNING", "Belajar", Icons.Filled.School to palette.masteryReview),
-                        Triple("HARD", "Sulit", Icons.Filled.PriorityHigh to palette.masteryHard),
-                        Triple("UNSEEN", "Belum Diuji", Icons.Filled.RadioButtonUnchecked to palette.masteryUnseen)
-                    ).forEach { (mKey, label, iconInfo) ->
-                        FilterChip(
-                            selected = selectedMastery == mKey,
-                            onClick = { updateMastery(mKey) },
-                            label = { Text(label, fontSize = 12.sp, fontWeight = if (selectedMastery == mKey) FontWeight.Bold else FontWeight.Medium) },
-                            leadingIcon = if (iconInfo != null) {
-                                {
-                                    Icon(
-                                        imageVector = iconInfo.first,
-                                        contentDescription = null,
-                                        tint = iconInfo.second,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                }
-                            } else null,
-                            shape = RoundedCornerShape(10.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                LearnMasteryHeaderCard(
-                    title = "Progres Penguasaan Kosakata${if (selectedJlpt == 0) " (Semua)" else " (JLPT N$selectedJlpt)"}",
-                    counts = poolMasteryCounts
-                )
                 }
             }
 
@@ -490,12 +550,16 @@ fun VocabListScreen(
                                     )
                                     if (hasTested) {
                                         Spacer(modifier = Modifier.height(2.dp))
-                                        Text(
-                                            text = "Bobot $weight",
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = masteryColorForWeight(weight, hasTested = true)
-                                        )
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            ColoredDot(weight = weight, hasTested = true, size = 7.dp)
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text(
+                                                text = "Bobot $weight",
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = masteryColorForWeight(weight, hasTested = true)
+                                            )
+                                        }
                                     }
                                 }
                             }

@@ -1,5 +1,7 @@
 package com.obenkyou.pro.ui.test
 
+import kotlinx.coroutines.delay
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -91,6 +93,7 @@ fun KanaTestScreen(
     val kanaList by database.kanaDao().getKanaByType(kanaType).collectAsState(initial = emptyList())
     val userStats by database.userStatDao().getStatsByCategory("KANA").collectAsState(initial = emptyList())
     val statsMap = remember(userStats) { userStats.associateBy({ it.itemId }, { it.statisticalWeight }) }
+    val statsEntityMap = remember(userStats) { userStats.associateBy { it.itemId } }
 
     val session = rememberTestSession("KANA", kanaType)
     var streak by remember { mutableIntStateOf(0) }
@@ -99,6 +102,8 @@ fun KanaTestScreen(
     var target by remember { mutableStateOf<KanaEntity?>(null) }
     var choices by remember { mutableStateOf<List<KanaEntity>>(emptyList()) }
     var chosenId by remember { mutableStateOf<String?>(null) }
+    var autoNextSeconds by remember(target) { mutableIntStateOf(0) }
+    var isAutoNextCancelled by remember(target) { mutableStateOf(false) }
 
     val scrollState = rememberScrollState()
 
@@ -143,6 +148,44 @@ fun KanaTestScreen(
             totalChoices = 4,
             idProvider = { it.romaji }
         )
+    }
+
+LaunchedEffect(chosenId, isAutoNextCancelled) {
+        val isCorrect = chosenId != null && chosenId == target?.id
+        if (!isCorrect || isAutoNextCancelled) {
+            autoNextSeconds = 0
+            return@LaunchedEffect
+        }
+        for (remaining in 5 downTo 1) {
+            if (isAutoNextCancelled) break
+            autoNextSeconds = remaining
+            delay(1000)
+        }
+        if (!isAutoNextCancelled && chosenId == target?.id) {
+            autoNextSeconds = 0
+            if (session.isComplete) {
+                session.finish()
+                ObenkyouApp.instance.appScope.launch {
+                    database.commitSessionAnswers("KANA", session.testedItems)
+                }
+                HistoryStore.appendAll(
+                    context,
+                    session.testedItems.map {
+                        HistoryEntry(
+                            itemId = it.itemId,
+                            displayName = it.displayName,
+                            category = "KANA",
+                            correct = it.wasCorrect,
+                            correctAnswer = it.correctAnswer,
+                            selectedAnswer = it.selectedAnswer,
+                            timestamp = it.timestamp
+                        )
+                    }
+                )
+            } else {
+                loadNewQuestion()
+            }
+        }
     }
 
     LaunchedEffect(kanaList) {
@@ -326,42 +369,48 @@ fun KanaTestScreen(
                                             soundManager.playCorrectChime(streak)
                                         }
                                         showConfetti = true
-                                        ObenkyouApp.instance.appScope.launch {
-                                            val res = database.recordAnswer("KANA", t.character, true)
-                                            val isMastered = res.oldWeight < 20
-                                            val awarded = ObenkyouApp.instance.onCorrectAnswer(
-                                                baseXp = XpEngine.getBaseXp(XpEngine.Module.KANA),
-                                                isAlreadyMastered = isMastered
-                                            )
-                                            session.recordItemResult(
-                                                itemId = t.character,
-                                                displayName = t.character,
-                                                subtext = "Romaji: ${t.romaji}",
-                                                wasCorrect = true,
-                                                oldWeight = res.oldWeight,
-                                                newWeight = res.newWeight,
-                                                correctAnswer = t.romaji,
-                                                earnedXp = awarded
-                                            )
-                                        }
+                                        val statKey = AppDatabase.statKey("KANA", t.character)
+                                        val stat = statsEntityMap[statKey]
+                                        val prevCorrect = stat?.correctCount ?: 0
+                                        val prevWrong = stat?.wrongCount ?: 0
+                                        val oldWeight = stat?.statisticalWeight ?: StatisticalWeightEngine.INITIAL_WEIGHT
+                                        val newWeight = StatisticalWeightEngine.calculateCorrectWeight(oldWeight, prevCorrect, prevWrong)
+                                        val isMastered = oldWeight < 20
+                                        val awarded = ObenkyouApp.instance.onCorrectAnswer(
+                                            baseXp = XpEngine.getBaseXp(XpEngine.Module.KANA),
+                                            isAlreadyMastered = isMastered
+                                        )
+                                        session.recordItemResult(
+                                            itemId = t.character,
+                                            displayName = t.character,
+                                            subtext = "Romaji: ${t.romaji}",
+                                            wasCorrect = true,
+                                            oldWeight = oldWeight,
+                                            newWeight = newWeight,
+                                            correctAnswer = t.romaji,
+                                            earnedXp = awarded
+                                        )
                                     } else {
                                         streak = 0
                                         showConfetti = false
                                         soundManager.playWrongThud()
                                         ObenkyouApp.instance.onWrongAnswer()
-                                        ObenkyouApp.instance.appScope.launch {
-                                            val res = database.recordAnswer("KANA", t.character, false)
-                                            session.recordItemResult(
-                                                itemId = t.character,
-                                                displayName = t.character,
-                                                subtext = "Romaji: ${t.romaji}",
-                                                wasCorrect = false,
-                                                oldWeight = res.oldWeight,
-                                                newWeight = res.newWeight,
-                                                correctAnswer = t.romaji,
-                                                selectedAnswer = choice.romaji
-                                            )
-                                        }
+                                        val statKey = AppDatabase.statKey("KANA", t.character)
+                                        val stat = statsEntityMap[statKey]
+                                        val prevCorrect = stat?.correctCount ?: 0
+                                        val prevWrong = stat?.wrongCount ?: 0
+                                        val oldWeight = stat?.statisticalWeight ?: StatisticalWeightEngine.INITIAL_WEIGHT
+                                        val newWeight = StatisticalWeightEngine.calculateWrongWeight(oldWeight, prevCorrect, prevWrong)
+                                        session.recordItemResult(
+                                            itemId = t.character,
+                                            displayName = t.character,
+                                            subtext = "Romaji: ${t.romaji}",
+                                            wasCorrect = false,
+                                            oldWeight = oldWeight,
+                                            newWeight = newWeight,
+                                            correctAnswer = t.romaji,
+                                            selectedAnswer = choice.romaji
+                                        )
                                     }
                                 }
                                 .clip(RoundedCornerShape(14.dp))
@@ -406,6 +455,9 @@ fun KanaTestScreen(
                         soundManager.playCardTap()
                         if (session.isComplete) {
                             session.finish()
+                            ObenkyouApp.instance.appScope.launch {
+                                database.commitSessionAnswers("KANA", session.testedItems)
+                            }
                             HistoryStore.appendAll(
                                 context,
                                 session.testedItems.map {
@@ -433,7 +485,7 @@ fun KanaTestScreen(
                         contentColor = palette.onPrimary
                     )
                 ) {
-                    Text("Lanjut Soal Berikutnya", fontWeight = FontWeight.Bold)
+                    Text(if (chosenId == target?.id && autoNextSeconds > 0) "Lanjut Soal Berikutnya ($autoNextSeconds s) ▶" else "Lanjut Soal Berikutnya ▶", fontWeight = FontWeight.Bold)
                 }
             }
 

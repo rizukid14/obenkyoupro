@@ -80,7 +80,7 @@ fun ModernHeaderHUD(
                     .heightIn(min = 64.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(palette.surfaceVariant)
-                    .clickable {
+                    .bounceClick {
                         soundManager.playCardTap()
                         onXpClick()
                     }
@@ -126,7 +126,7 @@ fun ModernHeaderHUD(
                     .heightIn(min = 64.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(palette.surfaceVariant)
-                    .clickable {
+                    .bounceClick {
                         soundManager.playCardTap()
                         onStreakClick()
                     }
@@ -185,7 +185,7 @@ fun ModernHeaderHUD(
                         if (isTargetReached) Modifier.border(BorderStroke(1.dp, palette.masteryMastered.copy(alpha = 0.4f)), RoundedCornerShape(14.dp))
                         else Modifier
                     )
-                    .clickable {
+                    .bounceClick {
                         soundManager.playCardTap()
                         onGoalClick()
                     }

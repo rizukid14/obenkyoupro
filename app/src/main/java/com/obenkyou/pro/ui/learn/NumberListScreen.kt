@@ -40,6 +40,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import com.obenkyou.pro.domain.engine.MasteryColorMapper
+import com.obenkyou.pro.ui.animations.EntranceAnimation
+import com.obenkyou.pro.ui.animations.entrance
 import com.obenkyou.pro.ui.components.ColoredDot
 import com.obenkyou.pro.ui.components.LearnMasteryHeaderCard
 import com.obenkyou.pro.ui.components.bounceClick
@@ -99,6 +101,8 @@ fun NumberListScreen(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
             )
 
+            val animatedNumbers = remember { mutableSetOf<String>() }
+
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 100.dp),
                 contentPadding = PaddingValues(12.dp),
@@ -113,6 +117,11 @@ fun NumberListScreen(
                     val hasTested = stat != null && (stat.correctCount > 0 || stat.wrongCount > 0)
                     Card(
                         modifier = Modifier
+                            .entrance(
+                                EntranceAnimation.ZOOM_IN,
+                                durationMillis = 180,
+                                enabled = remember(item.id) { animatedNumbers.add(item.id) }
+                            )
                             .size(100.dp)
                             .bounceClick { soundManager.playCardTap() },
                         shape = RoundedCornerShape(12.dp),

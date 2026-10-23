@@ -22,13 +22,15 @@ import androidx.compose.ui.graphics.graphicsLayer
 fun Modifier.bounceClick(
     scaleDown: Float = 0.96f,
     enabled: Boolean = true,
+    longClickEnabled: Boolean = true,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit
 ): Modifier = composed {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    val isAnyInteractionEnabled = enabled || (onLongClick != null && longClickEnabled)
     val scale by animateFloatAsState(
-        targetValue = if (isPressed && enabled) scaleDown else 1f,
+        targetValue = if (isPressed && isAnyInteractionEnabled) scaleDown else 1f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioLowBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -46,9 +48,9 @@ fun Modifier.bounceClick(
                 it.combinedClickable(
                     interactionSource = interactionSource,
                     indication = null,
-                    enabled = enabled,
-                    onLongClick = onLongClick,
-                    onClick = onClick
+                    enabled = isAnyInteractionEnabled,
+                    onLongClick = if (longClickEnabled) onLongClick else null,
+                    onClick = { if (enabled) onClick() }
                 )
             } else {
                 it.clickable(

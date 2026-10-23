@@ -289,10 +289,15 @@ fun StreakScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        weekDays.forEach { dayInfo ->
+                        weekDays.forEachIndexed { index, dayInfo ->
                             DayStreakPill(
                                 info = dayInfo,
-                                palette = palette
+                                palette = palette,
+                                modifier = Modifier.entrance(
+                                    EntranceAnimation.BOUNCE_IN_UP,
+                                    durationMillis = 300,
+                                    delayMillis = 80 + index * 30
+                                )
                             )
                         }
                     }
@@ -413,7 +418,8 @@ private data class DayStreakInfo(
 @Composable
 private fun DayStreakPill(
     info: DayStreakInfo,
-    palette: com.obenkyou.pro.ui.theme.ObenkyouThemePalette
+    palette: com.obenkyou.pro.ui.theme.ObenkyouThemePalette,
+    modifier: Modifier = Modifier
 ) {
     val pillBorder = when {
         info.isToday -> BorderStroke(1.5.dp, palette.primary)
@@ -429,6 +435,7 @@ private fun DayStreakPill(
     }
 
     Column(
+        modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {

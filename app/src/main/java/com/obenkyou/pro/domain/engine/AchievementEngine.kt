@@ -2,6 +2,8 @@ package com.obenkyou.pro.domain.engine
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Flare
@@ -55,7 +57,7 @@ data class AchievementItem(
 object AchievementEngine {
 
     /**
-     * Evaluasi 12 Achievement resmi berdasarkan metrik user.
+     * Evaluasi seluruh Achievement resmi lintas modul berdasarkan metrik user.
      */
     fun evaluateAchievements(
         xp: Int,
@@ -64,7 +66,13 @@ object AchievementEngine {
         dailyGoal: Int,
         masteredCount: Int,
         kanjiMastered: Int,
-        totalAnswers: Int
+        totalAnswers: Int,
+        vocabMastered: Int = 0,
+        grammarMastered: Int = 0,
+        particleMastered: Int = 0,
+        kanaMastered: Int = 0,
+        numberMastered: Int = 0,
+        hasSpeedDemon: Boolean = false
     ): List<AchievementItem> {
         val safeDailyGoal = dailyGoal.coerceAtLeast(1)
 
@@ -369,6 +377,87 @@ object AchievementEngine {
                 isUnlocked = xp >= 250000,
                 currentProgress = xp.coerceAtMost(250000),
                 maxProgress = 250000
+            ),
+            // MODULE & SPEED ACHIEVEMENTS
+            AchievementItem(
+                id = "kana_all",
+                title = "Khatam Kana",
+                description = "Kuasai 46 karakter dasar Kana ke tingkat Mahir (bobot < 20)",
+                rarity = AchievementRarity.COMMON,
+                icon = Icons.Default.AutoAwesome,
+                isUnlocked = kanaMastered >= 46,
+                currentProgress = kanaMastered.coerceAtMost(46),
+                maxProgress = 46
+            ),
+            AchievementItem(
+                id = "number_20",
+                title = "Hitungan Cepat",
+                description = "Kuasai 20 angka & satuan hitungan ke tingkat Mahir (bobot < 20)",
+                rarity = AchievementRarity.COMMON,
+                icon = Icons.Default.Stars,
+                isUnlocked = numberMastered >= 20,
+                currentProgress = numberMastered.coerceAtMost(20),
+                maxProgress = 20
+            ),
+            AchievementItem(
+                id = "speed_demon_5",
+                title = "Kilat Dojo",
+                description = "Jawab 5 soal benar beruntun dalam tempo <= 30 detik di sesi tes",
+                rarity = AchievementRarity.RARE,
+                icon = Icons.Default.Bolt,
+                isUnlocked = hasSpeedDemon,
+                currentProgress = if (hasSpeedDemon) 1 else 0,
+                maxProgress = 1
+            ),
+            AchievementItem(
+                id = "particle_15",
+                title = "Penjinak Partikel",
+                description = "Kuasai 15 partikel ke tingkat Mahir (bobot < 20)",
+                rarity = AchievementRarity.RARE,
+                icon = Icons.Default.CheckCircle,
+                isUnlocked = particleMastered >= 15,
+                currentProgress = particleMastered.coerceAtMost(15),
+                maxProgress = 15
+            ),
+            AchievementItem(
+                id = "vocab_25",
+                title = "Kolektor Kata",
+                description = "Kuasai 25 kosakata ke tingkat Mahir (bobot < 20)",
+                rarity = AchievementRarity.RARE,
+                icon = Icons.Default.AutoStories,
+                isUnlocked = vocabMastered >= 25,
+                currentProgress = vocabMastered.coerceAtMost(25),
+                maxProgress = 25
+            ),
+            AchievementItem(
+                id = "grammar_15",
+                title = "Paham Pola",
+                description = "Kuasai 15 pola tata bahasa ke tingkat Mahir (bobot < 20)",
+                rarity = AchievementRarity.RARE,
+                icon = Icons.Default.School,
+                isUnlocked = grammarMastered >= 15,
+                currentProgress = grammarMastered.coerceAtMost(15),
+                maxProgress = 15
+            ),
+            AchievementItem(
+                id = "vocab_100",
+                title = "Leksikon Berjalan",
+                description = "Kuasai 100 kosakata ke tingkat Mahir (bobot < 20)",
+                rarity = AchievementRarity.EPIC,
+                icon = Icons.Default.WorkspacePremium,
+                isUnlocked = vocabMastered >= 100,
+                currentProgress = vocabMastered.coerceAtMost(100),
+                maxProgress = 100
+            ),
+            AchievementItem(
+                id = "grammar_40",
+                title = "Ahli Tata Bahasa",
+                description = "Kuasai 40 pola tata bahasa ke tingkat Mahir (bobot < 20)",
+                rarity = AchievementRarity.EPIC,
+                icon = Icons.Default.MilitaryTech,
+                isUnlocked = grammarMastered >= 40,
+                currentProgress = grammarMastered.coerceAtMost(40),
+                maxProgress = 40
             )
         )
 
@@ -390,32 +479,40 @@ private val ACHIEVEMENT_ORDER: Map<String, Int> = mapOf(
     "streak_3" to 4,
     "xp_500" to 5,
     "answers_100" to 6,
-    "mastery_10" to 7,
+    "kana_all" to 7,
+    "mastery_10" to 8,
+    "number_20" to 9,
     // Menengah
-    "streak_7" to 8,
-    "xp_1k" to 9,
-    "mastery_25" to 10,
-    "kanji_10" to 11,
-    "answers_500" to 12,
-    "streak_14" to 13,
-    "xp_5k" to 14,
-    "mastery_50" to 15,
-    "kanji_50" to 16,
+    "speed_demon_5" to 10,
+    "streak_7" to 11,
+    "xp_1k" to 12,
+    "particle_15" to 13,
+    "vocab_25" to 14,
+    "grammar_15" to 15,
+    "mastery_25" to 16,
+    "kanji_10" to 17,
+    "answers_500" to 18,
+    "streak_14" to 19,
+    "xp_5k" to 20,
+    "vocab_100" to 21,
+    "mastery_50" to 22,
+    "kanji_50" to 23,
+    "grammar_40" to 24,
     // Mahir
-    "xp_15k" to 17,
-    "mastery_100" to 18,
-    "streak_30" to 19,
-    "kanji_100" to 20,
-    "xp_40k" to 21,
-    "answers_2000" to 22,
-    "mastery_250" to 23,
-    "overachiever" to 24,
+    "xp_15k" to 25,
+    "mastery_100" to 26,
+    "streak_30" to 27,
+    "kanji_100" to 28,
+    "xp_40k" to 29,
+    "answers_2000" to 30,
+    "mastery_250" to 31,
+    "overachiever" to 32,
     // Tersulit
-    "xp_100k" to 25,
-    "kanji_500" to 26,
-    "streak_100" to 27,
-    "xp_250k" to 28,
-    "xp_500k" to 29
+    "xp_100k" to 33,
+    "kanji_500" to 34,
+    "streak_100" to 35,
+    "xp_250k" to 36,
+    "xp_500k" to 37
 )
 
 /** Urutan aman untuk id yang belum terdaftar: ditaruh paling akhir. */

@@ -25,6 +25,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.obenkyou.pro.ui.components.bounce
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +43,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.obenkyou.pro.ui.animations.EntranceAnimation
 import com.obenkyou.pro.ui.animations.entrance
 import androidx.compose.foundation.rememberScrollState
@@ -208,11 +212,20 @@ fun GrammarListScreen(
     val statsEntityMap = remember(statsList) { statsList.associateBy { it.itemId } }
     val statsMap = remember(statsList) { statsList.associateBy({ it.itemId }, { it.statisticalWeight }) }
 
-    // Primary Hub States
-    var activeCategory by remember { mutableStateOf<String?>(null) }
-    var selectedJlpt by remember { mutableIntStateOf(ModuleFilterStore.getGrammarJlpt(context)) }
-    var searchQuery by remember { mutableStateOf("") }
-    var showSearchField by remember { mutableStateOf(false) }
+    // Primary Hub States (rememberSaveable agar tidak hilang saat navigasi ke detail)
+    var activeCategory by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedJlpt by rememberSaveable { mutableIntStateOf(ModuleFilterStore.getGrammarJlpt(context)) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var showSearchField by rememberSaveable { mutableStateOf(false) }
+
+    // Scroll state yang persisten agar posisi scroll tidak reset ke atas
+    val hubListState = rememberLazyListState()
+    val categoryDetailListState = rememberLazyListState()
+    val searchListState = rememberLazyListState()
+
+    // Animasi masuk hanya diputar sekali per kartu untuk menjaga performa scroll 60/120 FPS
+    val animatedGrammar = remember { mutableSetOf<String>() }
+    val animatedCategories = remember { mutableSetOf<String>() }
 
     val currentPoolKeys = remember(grammarList, selectedJlpt) {
         val pool = if (selectedJlpt == 0) grammarList else grammarList.filter { it.jlptLevel == selectedJlpt }
@@ -251,13 +264,11 @@ fun GrammarListScreen(
         }
     }
 
-    val currentCategoryGrammar = remember(grammarList, activeCategory, selectedJlpt) {
+    val currentCategoryGrammar = remember(grammarList, activeCategory) {
         if (activeCategory == null) emptyList()
         else {
             grammarList.filter { item ->
-                val matchCat = item.category.equals(activeCategory, ignoreCase = true)
-                val matchLevel = selectedJlpt == 0 || item.jlptLevel == selectedJlpt
-                matchCat && matchLevel
+                item.category.equals(activeCategory, ignoreCase = true)
             }
         }
     }
@@ -317,15 +328,6 @@ fun GrammarListScreen(
                             tint = if (showSearchField || searchQuery.isNotBlank()) palette.primary else palette.textPrimary
                         )
                     }
-                    if (activeCategory != null && searchQuery.isBlank()) {
-                        IconButton(onClick = { onStartCategoryQuiz(activeCategory ?: "") }) {
-                            Icon(
-                                imageVector = Icons.Default.Quiz,
-                                contentDescription = "Tes Kategori",
-                                tint = palette.primary
-                            )
-                        }
-                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.background)
             )
@@ -337,90 +339,95 @@ fun GrammarListScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 4.dp)
-            ) {
-                // 1. GLOBAL SEARCH BAR (Hidden by default, dibuka via ikon search di TopAppBar)
-                AnimatedVisibility(
-                    visible = showSearchField,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically()
+            if (showSearchField || (activeCategory == null && searchQuery.isBlank())) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 4.dp)
                 ) {
-                    Column {
-                        OutlinedTextField(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            placeholder = { Text("Cari rumus, obrolan, atau nuansa...", fontSize = 13.sp) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Search,
-                                    contentDescription = null,
-                                    tint = palette.textSecondary
-                                )
-                            },
-                            trailingIcon = {
-                                if (searchQuery.isNotBlank()) {
-                                    IconButton(onClick = { searchQuery = "" }) {
-                                        Icon(Icons.Default.Clear, contentDescription = "Hapus", tint = palette.textSecondary)
-                                    }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
-                            singleLine = true
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                    }
-                }
-
-                // 2. PROGRES PENGUASAAN TATA BAHASA (Selalu tampil di atas)
-                LearnMasteryHeaderCard(
-                    title = "Progres Penguasaan Tata Bahasa${if (selectedJlpt == 0) " (Semua)" else " (JLPT N$selectedJlpt)"}",
-                    counts = poolMasteryCounts
-                )
-
-                // 3. JLPT LEVEL FILTER CHIPS (Semua, N5, N4, N3 - Langsung terbuka, ukuran N5/N4/N3 sama)
-                if (searchQuery.isBlank()) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    // 1. GLOBAL SEARCH BAR (Hidden by default, dibuka via ikon search di TopAppBar)
+                    AnimatedVisibility(
+                        visible = showSearchField,
+                        enter = fadeIn() + expandVertically(),
+                        exit = fadeOut() + shrinkVertically()
                     ) {
-                        listOf(0 to "Semua", 5 to "N5", 4 to "N4", 3 to "N3").forEach { (level, label) ->
-                            val isSelected = selectedJlpt == level
-                            val chipModifier = if (level != 0) Modifier.defaultMinSize(minWidth = 56.dp) else Modifier
-                            FilterChip(
-                                selected = isSelected,
-                                onClick = {
-                                    updateJlpt(level)
-                                    soundManager.playCardTap()
+                        Column {
+                            OutlinedTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                placeholder = { Text("Cari rumus, obrolan, atau nuansa...", fontSize = 13.sp) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Search,
+                                        contentDescription = null,
+                                        tint = palette.textSecondary
+                                    )
                                 },
-                                label = {
-                                    Box(
-                                        modifier = chipModifier,
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = label,
-                                            fontSize = 12.sp,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                                        )
+                                trailingIcon = {
+                                    if (searchQuery.isNotBlank()) {
+                                        IconButton(onClick = { searchQuery = "" }) {
+                                            Icon(Icons.Default.Clear, contentDescription = "Hapus", tint = palette.textSecondary)
+                                        }
                                     }
                                 },
-                                shape = RoundedCornerShape(10.dp),
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = palette.primary,
-                                    selectedLabelColor = palette.onPrimary,
-                                    containerColor = palette.surface,
-                                    labelColor = palette.textSecondary
-                                ),
-                                border = BorderStroke(1.dp, if (isSelected) palette.primary else palette.outline)
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp),
+                                singleLine = true
                             )
+                            Spacer(modifier = Modifier.height(6.dp))
+                        }
+                    }
+
+                    // 2. PROGRES PENGUASAAN & FILTER LEVEL (Hanya di Hub Utama, disembunyikan saat di dalam sub-kategori)
+                    if (activeCategory == null && searchQuery.isBlank()) {
+                        LearnMasteryHeaderCard(
+                            title = "Progres Penguasaan Tata Bahasa${if (selectedJlpt == 0) " (Semua)" else " (JLPT N$selectedJlpt)"}",
+                            counts = poolMasteryCounts
+                        )
+
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier
+                                .entrance(EntranceAnimation.FADE_IN_DOWN, durationMillis = 300, delayMillis = 60)
+                                .fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            listOf(0 to "Semua", 5 to "N5", 4 to "N4", 3 to "N3").forEach { (level, label) ->
+                                val isSelected = selectedJlpt == level
+                                val chipInteraction = remember { MutableInteractionSource() }
+                                FilterChip(
+                                    selected = isSelected,
+                                    onClick = {
+                                        updateJlpt(level)
+                                        soundManager.playCardTap()
+                                    },
+                                    interactionSource = chipInteraction,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .bounce(interactionSource = chipInteraction, scaleDown = 0.94f),
+                                    label = {
+                                        Box(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                fontSize = 12.sp,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                            )
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = palette.primary,
+                                        selectedLabelColor = palette.onPrimary,
+                                        containerColor = palette.surface,
+                                        labelColor = palette.textSecondary
+                                    ),
+                                    border = BorderStroke(1.dp, if (isSelected) palette.primary else palette.outline)
+                                )
+                            }
                         }
                     }
                 }
@@ -463,6 +470,7 @@ fun GrammarListScreen(
                             }
                         } else {
                             LazyColumn(
+                                state = searchListState,
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -475,7 +483,8 @@ fun GrammarListScreen(
                                         modifier = Modifier.entrance(
                                             animation = EntranceAnimation.FADE_IN_UP,
                                             durationMillis = 180,
-                                            delayMillis = (index * 15).coerceAtMost(60)
+                                            delayMillis = (index * 15).coerceAtMost(60),
+                                            enabled = remember(grammar.id) { animatedGrammar.add(grammar.id) }
                                         ),
                                         onClick = {
                                             soundManager.playCardTap()
@@ -491,6 +500,7 @@ fun GrammarListScreen(
                         // Sub-List: Pola-pola dalam Kategori Terpilih
                         val meta = CATEGORY_METADATA_LIST.firstOrNull { it.name.equals(activeCategory, ignoreCase = true) }
                         LazyColumn(
+                            state = categoryDetailListState,
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -505,34 +515,21 @@ fun GrammarListScreen(
                                     color = palette.surfaceVariant.copy(alpha = 0.7f),
                                     border = BorderStroke(1.dp, palette.outline)
                                 ) {
-                                    Column(modifier = Modifier.padding(16.dp)) {
+                                    Column(modifier = Modifier.padding(14.dp)) {
                                         Text(
                                             text = meta?.subtitle ?: activeCategory ?: "",
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = palette.accent
                                         )
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            text = meta?.description ?: "",
-                                            fontSize = 13.sp,
-                                            color = palette.textPrimary,
-                                            lineHeight = 19.sp
-                                        )
-                                        Spacer(modifier = Modifier.height(12.dp))
-                                        Button(
-                                            onClick = { onStartCategoryQuiz(activeCategory ?: "") },
-                                            shape = RoundedCornerShape(10.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
-                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Quiz,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(16.dp)
+                                        if (!meta?.description.isNullOrBlank()) {
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Text(
+                                                text = meta?.description ?: "",
+                                                fontSize = 13.sp,
+                                                color = palette.textPrimary,
+                                                lineHeight = 18.sp
                                             )
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Uji Kategori Ini (${currentCategoryGrammar.size} Pola)", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                         }
                                     }
                                 }
@@ -547,7 +544,7 @@ fun GrammarListScreen(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = "Tidak ada pola untuk level N$selectedJlpt dalam kategori ini.",
+                                            text = "Tidak ada pola dalam kategori ini.",
                                             fontSize = 13.sp,
                                             color = palette.textSecondary
                                         )
@@ -562,7 +559,8 @@ fun GrammarListScreen(
                                         modifier = Modifier.entrance(
                                             animation = EntranceAnimation.FADE_IN_UP,
                                             durationMillis = 180,
-                                            delayMillis = (index * 15).coerceAtMost(60)
+                                            delayMillis = (index * 15).coerceAtMost(60),
+                                            enabled = remember(grammar.id) { animatedGrammar.add(grammar.id) }
                                         ),
                                         onClick = {
                                             soundManager.playCardTap()
@@ -577,6 +575,7 @@ fun GrammarListScreen(
                     else -> {
                         // PINTU UTAMA: 12 KARTU KATEGORI TEMATIK (CATEGORY HUB)
                         LazyColumn(
+                            state = hubListState,
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -600,7 +599,8 @@ fun GrammarListScreen(
                                     modifier = Modifier.entrance(
                                         animation = EntranceAnimation.FADE_IN_UP,
                                         durationMillis = 180,
-                                        delayMillis = (index * 15).coerceAtMost(60)
+                                        delayMillis = (index * 15).coerceAtMost(60),
+                                        enabled = remember(catMeta.name) { animatedCategories.add(catMeta.name) }
                                     ),
                                     onClick = {
                                         soundManager.playCardTap()

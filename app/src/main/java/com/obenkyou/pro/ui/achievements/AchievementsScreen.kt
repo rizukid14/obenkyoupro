@@ -57,6 +57,7 @@ import com.obenkyou.pro.data.AppDatabase
 import com.obenkyou.pro.data.AppPreferences
 import com.obenkyou.pro.ui.animations.EntranceAnimation
 import com.obenkyou.pro.ui.animations.entrance
+import com.obenkyou.pro.ui.components.bounceClick
 import com.obenkyou.pro.domain.engine.AchievementEngine
 import com.obenkyou.pro.domain.engine.AchievementItem
 import com.obenkyou.pro.domain.engine.AchievementRarity
@@ -78,11 +79,20 @@ fun AchievementsScreen(
 
     val allStats by database.userStatDao().getAllStats().collectAsState(initial = emptyList())
     val masteredCount = allStats.count { it.statisticalWeight < 20 }
-    val kanjiMastered = allStats.count { it.itemId.startsWith("KANJI:") && it.statisticalWeight < 20 }
+    val kanjiMastered = allStats.count { (it.category == "KANJI" || it.itemId.startsWith("KANJI:")) && it.statisticalWeight < 20 }
+    val vocabMastered = allStats.count { (it.category == "VOCAB" || it.itemId.startsWith("VOCAB:")) && it.statisticalWeight < 20 }
+    val grammarMastered = allStats.count { (it.category == "GRAMMAR" || it.itemId.startsWith("GRAMMAR:")) && it.statisticalWeight < 20 }
+    val particleMastered = allStats.count { (it.category == "PARTICLE" || it.itemId.startsWith("PARTICLE:")) && it.statisticalWeight < 20 }
+    val kanaMastered = allStats.count { (it.category == "KANA" || it.itemId.startsWith("KANA:")) && it.statisticalWeight < 20 }
+    val numberMastered = allStats.count { (it.category == "NUMBER" || it.itemId.startsWith("NUMBER:")) && it.statisticalWeight < 20 }
+    val hasSpeedDemon = AppPreferences.hasSpeedDemon(context)
     val totalAnswers = allStats.sumOf { it.correctCount + it.wrongCount }
 
-    // Evaluasi 12 Achievement di Domain Engine (idempoten & efisien via remember)
-    val achievements = remember(xp, streak, todayAnswered, dailyGoal, masteredCount, kanjiMastered, totalAnswers) {
+    // Evaluasi seluruh Achievement di Domain Engine (idempoten & efisien via remember)
+    val achievements = remember(
+        xp, streak, todayAnswered, dailyGoal, masteredCount, kanjiMastered, totalAnswers,
+        vocabMastered, grammarMastered, particleMastered, kanaMastered, numberMastered, hasSpeedDemon
+    ) {
         AchievementEngine.evaluateAchievements(
             xp = xp,
             streak = streak,
@@ -90,11 +100,19 @@ fun AchievementsScreen(
             dailyGoal = dailyGoal,
             masteredCount = masteredCount,
             kanjiMastered = kanjiMastered,
-            totalAnswers = totalAnswers
+            totalAnswers = totalAnswers,
+            vocabMastered = vocabMastered,
+            grammarMastered = grammarMastered,
+            particleMastered = particleMastered,
+            kanaMastered = kanaMastered,
+            numberMastered = numberMastered,
+            hasSpeedDemon = hasSpeedDemon
         )
     }
 
     val unlockedCount = achievements.count { it.isUnlocked }
+
+    val animatedAchievements = remember { mutableSetOf<String>() }
 
     Scaffold(
         topBar = {
@@ -248,7 +266,14 @@ fun AchievementsScreen(
             items(achievements, key = { it.id }) { item ->
                 val rarityColor = item.rarity.color(palette)
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .entrance(
+                            EntranceAnimation.FADE_IN_UP,
+                            durationMillis = 220,
+                            enabled = remember(item.id) { animatedAchievements.add(item.id) }
+                        )
+                        .fillMaxWidth()
+                        .bounceClick { },
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = if (item.isUnlocked) palette.surface else palette.surface.copy(alpha = 0.6f)

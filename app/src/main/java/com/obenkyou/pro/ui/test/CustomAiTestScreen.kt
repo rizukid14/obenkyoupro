@@ -225,8 +225,16 @@ fun CustomAiTestScreen(
 
     // Sisa detik sebelum auto-next. 0 = tidak ada hitungan mundur yang aktif.
     var autoNextSeconds by remember { mutableStateOf(0) }
+    var isAutoNextCancelled by remember(currentIndex) { mutableStateOf(false) }
     // Jaring pengaman auto-next: hanya untuk jawaban BENAR.
-    val autoNextLimitSeconds = 10
+    val autoNextLimitSeconds = 5
+
+    fun cancelAutoNext() {
+        if (!isAutoNextCancelled) {
+            isAutoNextCancelled = true
+            autoNextSeconds = 0
+        }
+    }
 
     /** Satu jalur navigasi soal, dipakai tombol Lanjut maupun auto-next. */
     fun advanceToNextQuestion() {
@@ -244,18 +252,21 @@ fun CustomAiTestScreen(
 
     // Auto-next HANYA untuk jawaban benar dan hanya setelah 10 detik tanpa ketukan.
     // Jawaban salah tidak pernah auto-next supaya user sempat membaca pembahasannya.
-    LaunchedEffect(currentIndex, isAnswerLocked, selectedOptionIndex) {
+    LaunchedEffect(currentIndex, isAnswerLocked, selectedOptionIndex, isAutoNextCancelled) {
         val question = questions.getOrNull(currentIndex)
-        if (question == null || !isAnswerLocked || selectedOptionIndex != question.correctIndex) {
+        if (question == null || !isAnswerLocked || selectedOptionIndex != question.correctIndex || isAutoNextCancelled) {
             autoNextSeconds = 0
             return@LaunchedEffect
         }
         for (remaining in autoNextLimitSeconds downTo 1) {
+            if (isAutoNextCancelled) break
             autoNextSeconds = remaining
             delay(1000)
         }
-        autoNextSeconds = 0
-        advanceToNextQuestion()
+        if (!isAutoNextCancelled) {
+            autoNextSeconds = 0
+            advanceToNextQuestion()
+        }
     }
 
     Scaffold(

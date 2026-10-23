@@ -37,6 +37,24 @@ data class TestedItemResult(
 )
 
 /**
+ * Deteksi lonjakan kecepatan belajar:
+ * Mengembalikan true jika ada setidaknya 5 soal berurutan yang dijawab benar dalam tempo <= 30 detik (30.000 ms).
+ */
+fun detectSpeedSurge(items: List<TestedItemResult>): Boolean {
+    if (items.size < 5) return false
+    for (i in 4 until items.size) {
+        val window = (i - 4..i).map { items[it] }
+        if (window.all { it.wasCorrect }) {
+            val duration = window.last().timestamp - window.first().timestamp
+            if (duration in 0..30_000L) {
+                return true
+            }
+        }
+    }
+    return false
+}
+
+/**
  * State sesi tes yang persisten: mencatat jumlah soal terjawab, skor, error, dan status selesai.
  * Dipakai fitur hasil & resume.
  */
@@ -83,11 +101,21 @@ class TestSessionState(
                 }
                 if (saved.finished) {
                     val answered = saved.score + saved.errors
-                    sessionBonus = ObenkyouApp.instance.calculateSessionCompletionXp(answered, saved.score)
+                    val hasSpeed = detectSpeedSurge()
+                    sessionBonus = ObenkyouApp.instance.calculateSessionCompletionXp(
+                        answered,
+                        saved.score,
+                        if (hasSpeed) 25 else 0
+                    )
                 }
             }
         }
     }
+
+    /**
+     * Memeriksa apakah terdapat jendela 5 soal berurutan yang dijawab benar dalam durasi <= 30 detik.
+     */
+    fun detectSpeedSurge(): Boolean = com.obenkyou.pro.ui.test.detectSpeedSurge(testedItems)
 
     fun record(correct: Boolean) {
         indexState += 1
@@ -128,7 +156,7 @@ class TestSessionState(
 
     /**
      * Menyelesaikan sesi secara idempoten:
-     * Menghitung dan memberikan bonus XP sesi tepat satu kali.
+     * Menghitung dan memberikan bonus XP sesi (termasuk bonus kecepatan) tepat satu kali.
      */
     fun finish(): SessionXpBreakdown {
         if (!finishedState) {
@@ -136,11 +164,21 @@ class TestSessionState(
             SessionStore.markFinishedInProcess(category, mode)
             persist()
             val answered = scoreState + errorsState
-            val bonus = ObenkyouApp.instance.awardSessionCompletionXp(answered, scoreState)
+            val hasSpeed = detectSpeedSurge()
+            val speedBonus = if (hasSpeed) 25 else 0
+            if (hasSpeed) {
+                AppPreferences.setSpeedDemon(context, true)
+            }
+            val bonus = ObenkyouApp.instance.awardSessionCompletionXp(answered, scoreState, speedBonus)
             sessionBonus = bonus
             return bonus
         }
-        return sessionBonus ?: ObenkyouApp.instance.calculateSessionCompletionXp(scoreState + errorsState, scoreState)
+        val hasSpeed = detectSpeedSurge()
+        return sessionBonus ?: ObenkyouApp.instance.calculateSessionCompletionXp(
+            scoreState + errorsState,
+            scoreState,
+            if (hasSpeed) 25 else 0
+        )
     }
 
     fun restart() {

@@ -25,7 +25,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.obenkyou.pro.ui.animations.EntranceAnimation
+import com.obenkyou.pro.ui.components.bounce
 import com.obenkyou.pro.ui.animations.entrance
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -213,6 +215,7 @@ fun ParticleListScreen(
                 // JLPT Level filter chips (Semua Level, N5, N4 - N5 & N4 equal size, langsung terbuka)
                 Row(
                     modifier = Modifier
+                        .entrance(EntranceAnimation.FADE_IN_DOWN, durationMillis = 300, delayMillis = 60)
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -221,12 +224,15 @@ fun ParticleListScreen(
                     listOf(0 to "Semua Level", 5 to "N5", 4 to "N4").forEach { (level, label) ->
                         val isSelected = selectedJlpt == level
                         val chipModifier = if (level != 0) Modifier.defaultMinSize(minWidth = 56.dp) else Modifier
+                        val chipInteraction = remember { MutableInteractionSource() }
                         FilterChip(
                             selected = isSelected,
+                            interactionSource = chipInteraction,
                             onClick = {
                                 selectedJlpt = level
                                 soundManager.playCardTap()
                             },
+                            modifier = Modifier.bounce(interactionSource = chipInteraction, scaleDown = 0.94f),
                             label = {
                                 Box(
                                     modifier = chipModifier,
@@ -263,6 +269,9 @@ fun ParticleListScreen(
                     Text("Tidak ada partikel yang cocok.", color = palette.textSecondary, fontSize = 13.sp)
                 }
             } else {
+                // Animasi masuk kartu hanya diputar sekali per partikel untuk menjaga scroll 60/120 FPS
+                val animatedParticles = remember { mutableSetOf<String>() }
+
                 LazyColumn(
                     contentPadding = PaddingValues(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -279,7 +288,8 @@ fun ParticleListScreen(
                                 .entrance(
                                     animation = EntranceAnimation.FADE_IN_UP,
                                     durationMillis = 180,
-                                    delayMillis = (index * 15).coerceAtMost(60)
+                                    delayMillis = (index * 15).coerceAtMost(60),
+                                    enabled = remember(item.particle) { animatedParticles.add(item.particle) }
                                 )
                                 .bounce()
                                 .clickable {

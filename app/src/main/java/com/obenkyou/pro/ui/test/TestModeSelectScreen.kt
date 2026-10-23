@@ -60,8 +60,13 @@ import com.obenkyou.pro.R
 import com.obenkyou.pro.data.AppDatabase
 import com.obenkyou.pro.data.ModuleFilterStore
 import com.obenkyou.pro.domain.engine.MasteryColorMapper
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.obenkyou.pro.ui.animations.EntranceAnimation
+import com.obenkyou.pro.ui.animations.entrance
 import com.obenkyou.pro.ui.components.MasteryBar
 import com.obenkyou.pro.ui.components.MasteryCountsRow
+import com.obenkyou.pro.ui.components.bounce
+import com.obenkyou.pro.ui.components.bounceClick
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 
 private val GRAMMAR_CATEGORIES_TEST = listOf(
@@ -282,6 +287,7 @@ fun TestModeSelectScreen(
                     // Chips Pilihan Level Kanji
                     Row(
                         modifier = Modifier
+                            .entrance(EntranceAnimation.FADE_IN_DOWN, durationMillis = 300, delayMillis = 50)
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState())
                             .padding(horizontal = 16.dp, vertical = 6.dp),
@@ -296,13 +302,16 @@ fun TestModeSelectScreen(
 
                         levelOptions.forEach { (valInt, label) ->
                             val isSelected = selectedLevelValue == valInt
+                            val chipInteraction = remember { MutableInteractionSource() }
                             FilterChip(
                                 selected = isSelected,
+                                interactionSource = chipInteraction,
                                 onClick = {
                                     selectedLevelValue = valInt
                                     ModuleFilterStore.setTestKanjiLevelValue(context, valInt)
                                     soundManager.playCardTap()
                                 },
+                                modifier = Modifier.bounce(interactionSource = chipInteraction, scaleDown = 0.94f),
                                 label = {
                                     Text(
                                         text = label,
@@ -324,6 +333,7 @@ fun TestModeSelectScreen(
                     // Chips Pilihan Level Vocab (JLPT N5 - N1)
                     Row(
                         modifier = Modifier
+                            .entrance(EntranceAnimation.FADE_IN_DOWN, durationMillis = 300, delayMillis = 50)
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState())
                             .padding(horizontal = 16.dp, vertical = 6.dp),
@@ -333,13 +343,16 @@ fun TestModeSelectScreen(
                         val vocabLevels = listOf(0 to "Semua", 5 to "JLPT N5", 4 to "JLPT N4", 3 to "JLPT N3", 2 to "JLPT N2", 1 to "JLPT N1")
                         vocabLevels.forEach { (valInt, label) ->
                             val isSelected = selectedLevelValue == valInt
+                            val chipInteraction = remember { MutableInteractionSource() }
                             FilterChip(
                                 selected = isSelected,
+                                interactionSource = chipInteraction,
                                 onClick = {
                                     selectedLevelValue = valInt
                                     ModuleFilterStore.setTestKanjiLevelValue(context, valInt)
                                     soundManager.playCardTap()
                                 },
+                                modifier = Modifier.bounce(interactionSource = chipInteraction, scaleDown = 0.94f),
                                 label = {
                                     Text(
                                         text = label,
@@ -361,6 +374,7 @@ fun TestModeSelectScreen(
                     // Chips Pilihan Level Grammar (JLPT N5, N4, N3)
                     Row(
                         modifier = Modifier
+                            .entrance(EntranceAnimation.FADE_IN_DOWN, durationMillis = 300, delayMillis = 50)
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState())
                             .padding(horizontal = 16.dp, vertical = 4.dp),
@@ -370,12 +384,15 @@ fun TestModeSelectScreen(
                         val grammarLevels = listOf(0 to "Semua Level", 5 to "JLPT N5", 4 to "JLPT N4", 3 to "JLPT N3")
                         grammarLevels.forEach { (valInt, label) ->
                             val isSelected = selectedLevelValue == valInt
+                            val chipInteraction = remember { MutableInteractionSource() }
                             FilterChip(
                                 selected = isSelected,
+                                interactionSource = chipInteraction,
                                 onClick = {
                                     selectedLevelValue = valInt
                                     soundManager.playCardTap()
                                 },
+                                modifier = Modifier.bounce(interactionSource = chipInteraction, scaleDown = 0.94f),
                                 label = {
                                     Text(
                                         text = label,
@@ -405,6 +422,7 @@ fun TestModeSelectScreen(
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(
                             modifier = Modifier
+                                .entrance(EntranceAnimation.FADE_IN_DOWN, durationMillis = 300, delayMillis = 80)
                                 .fillMaxWidth()
                                 .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -412,12 +430,15 @@ fun TestModeSelectScreen(
                         ) {
                             GRAMMAR_CATEGORIES_TEST.forEach { (catKey, catLabel) ->
                                 val isSelected = selectedGrammarCategory == catKey
+                                val chipInteraction = remember { MutableInteractionSource() }
                                 FilterChip(
                                     selected = isSelected,
+                                    interactionSource = chipInteraction,
                                     onClick = {
                                         selectedGrammarCategory = catKey
                                         soundManager.playCardTap()
                                     },
+                                    modifier = Modifier.bounce(interactionSource = chipInteraction, scaleDown = 0.94f),
                                     label = {
                                         Text(
                                             text = catLabel,
@@ -441,6 +462,7 @@ fun TestModeSelectScreen(
                 // Kartu Rincian Statistical Weight & Pembagian Warna
                 Card(
                     modifier = Modifier
+                        .entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 30)
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 6.dp),
                     shape = RoundedCornerShape(16.dp),
@@ -548,6 +570,7 @@ fun TestModeSelectScreen(
                     diagramRight = "学",
                     title = "Find Kanji (Tebak Karakter)",
                     subtitle = "Tebak kanji yang tepat dari arti & bacaan • Target: $levelName",
+                    modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 80),
                     onClick = {
                         soundManager.playCardTap()
                         onNavigateToTest("FIND_KANJI")
@@ -559,6 +582,7 @@ fun TestModeSelectScreen(
                     diagramRight = "Transl\nOn\nKun",
                     title = "Recognise Kanji (Arti & Bacaan)",
                     subtitle = "Tebak arti & cara baca dari kanji yang muncul • Target: $levelName",
+                    modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 140),
                     onClick = {
                         soundManager.playCardTap()
                         onNavigateToTest("RECOGNISE_KANJI")
@@ -570,6 +594,7 @@ fun TestModeSelectScreen(
                     diagramRight = "Arti",
                     title = "Find Word Multiple Choice",
                     subtitle = "Pilih arti kosakata dari 4 pilihan • Target: $levelName",
+                    modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 80),
                     onClick = {
                         soundManager.playCardTap()
                         onNavigateToTest("VOCAB_FIND")
@@ -580,6 +605,7 @@ fun TestModeSelectScreen(
                     diagramRight = "Flashcard",
                     title = "Recognise Word Flashcard",
                     subtitle = "Uji hafalan kosakata dengan kartu cerdas • Target: $levelName",
+                    modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 140),
                     onClick = {
                         soundManager.playCardTap()
                         onNavigateToTest("VOCAB_RECOGNISE")
@@ -592,6 +618,7 @@ fun TestModeSelectScreen(
                     diagramRight = "Konjugasi\nPola",
                     title = "Kuis Tata Bahasa Cerdas (Data Kurasi)",
                     subtitle = "Lengkapi kalimat percakapan rumpang • Target: $levelName ($catScopeName)",
+                    modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 80),
                     onClick = {
                         soundManager.playCardTap()
                         onNavigateToTest("GRAMMAR_QUIZ:$selectedLevelValue:$selectedGrammarCategory")
@@ -603,6 +630,7 @@ fun TestModeSelectScreen(
                     diagramRight = "Live AI\nQuiz",
                     title = "Tantangan Kyoben Generative AI (Live AI)",
                     subtitle = "Gemini AI meracik soal interaktif obrolan baru secara live • Topik: $catScopeName",
+                    modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 140),
                     onClick = {
                         soundManager.playCardTap()
                         onNavigateToTest("GRAMMAR_AI:$selectedLevelValue:$selectedGrammarCategory")
@@ -614,6 +642,7 @@ fun TestModeSelectScreen(
                     diagramRight = "は/が/を",
                     title = "Particles Fill-in-the-Blank Test",
                     subtitle = "Lengkapi partikel yang tepat dalam kalimat rumpang",
+                    modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 80),
                     onClick = {
                         soundManager.playCardTap()
                         onNavigateToTest("PARTICLE_QUIZ")
@@ -630,15 +659,16 @@ fun TestModeItem(
     diagramRight: String,
     title: String,
     subtitle: String,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     val palette = LocalObenkyouPalette.current
 
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
-            .clickable { onClick() },
+            .bounceClick { onClick() },
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = palette.surface),
         border = BorderStroke(1.dp, palette.outline)

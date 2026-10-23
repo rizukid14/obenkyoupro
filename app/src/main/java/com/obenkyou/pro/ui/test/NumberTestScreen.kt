@@ -1,5 +1,7 @@
 package com.obenkyou.pro.ui.test
 
+import kotlinx.coroutines.delay
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -90,6 +92,7 @@ fun NumberTestScreen(
     val numberList by database.numberDao().getAllNumbers().collectAsState(initial = emptyList())
     val userStats by database.userStatDao().getStatsByCategory("NUMBER").collectAsState(initial = emptyList())
     val statsMap = remember(userStats) { userStats.associateBy({ it.itemId }, { it.statisticalWeight }) }
+    val statsEntityMap = remember(userStats) { userStats.associateBy { it.itemId } }
 
     val session = rememberTestSession("NUMBER", "BASIC")
     var streak by remember { mutableIntStateOf(0) }
@@ -98,6 +101,8 @@ fun NumberTestScreen(
     var target by remember { mutableStateOf<NumberEntity?>(null) }
     var choices by remember { mutableStateOf<List<NumberEntity>>(emptyList()) }
     var chosenId by remember { mutableStateOf<String?>(null) }
+    var autoNextSeconds by remember(target) { mutableIntStateOf(0) }
+    var isAutoNextCancelled by remember(target) { mutableStateOf(false) }
 
     val scrollState = rememberScrollState()
 
@@ -146,6 +151,44 @@ fun NumberTestScreen(
 
     LaunchedEffect(numberList) {
         if (numberList.isNotEmpty() && target == null) loadNewQuestion()
+    }
+
+    LaunchedEffect(chosenId, isAutoNextCancelled) {
+        val isCorrect = chosenId != null && chosenId == target?.id
+        if (!isCorrect || isAutoNextCancelled) {
+            autoNextSeconds = 0
+            return@LaunchedEffect
+        }
+        for (remaining in 5 downTo 1) {
+            if (isAutoNextCancelled) break
+            autoNextSeconds = remaining
+            delay(1000)
+        }
+        if (!isAutoNextCancelled && chosenId == target?.id) {
+            autoNextSeconds = 0
+            if (session.isComplete) {
+                session.finish()
+                ObenkyouApp.instance.appScope.launch {
+                    database.commitSessionAnswers("NUMBER", session.testedItems)
+                }
+                HistoryStore.appendAll(
+                    context,
+                    session.testedItems.map {
+                        HistoryEntry(
+                            itemId = it.itemId,
+                            displayName = it.displayName,
+                            category = "NUMBER",
+                            correct = it.wasCorrect,
+                            correctAnswer = it.correctAnswer,
+                            selectedAnswer = it.selectedAnswer,
+                            timestamp = it.timestamp
+                        )
+                    }
+                )
+            } else {
+                loadNewQuestion()
+            }
+        }
     }
 
     // Popup lanjutkan/mulai ulang sesi + peringatan simpan/buang progres saat keluar tes.
@@ -331,42 +374,48 @@ fun NumberTestScreen(
                                             soundManager.playCorrectChime(streak)
                                         }
                                         showConfetti = true
-                                        ObenkyouApp.instance.appScope.launch {
-                                            val res = database.recordAnswer("NUMBER", t.id, true)
-                                            val isMastered = res.oldWeight < 20
-                                            val awarded = ObenkyouApp.instance.onCorrectAnswer(
-                                                baseXp = XpEngine.getBaseXp(XpEngine.Module.NUMBER),
-                                                isAlreadyMastered = isMastered
-                                            )
-                                            session.recordItemResult(
-                                                itemId = t.id,
-                                                displayName = t.kanji,
-                                                subtext = "${t.arabic} • ${t.kana} (${t.romaji})",
-                                                wasCorrect = true,
-                                                oldWeight = res.oldWeight,
-                                                newWeight = res.newWeight,
-                                                correctAnswer = t.romaji,
-                                                earnedXp = awarded
-                                            )
-                                        }
+                                        val statKey = AppDatabase.statKey("NUMBER", t.id)
+                                        val stat = statsEntityMap[statKey]
+                                        val prevCorrect = stat?.correctCount ?: 0
+                                        val prevWrong = stat?.wrongCount ?: 0
+                                        val oldWeight = stat?.statisticalWeight ?: StatisticalWeightEngine.INITIAL_WEIGHT
+                                        val newWeight = StatisticalWeightEngine.calculateCorrectWeight(oldWeight, prevCorrect, prevWrong)
+                                        val isMastered = oldWeight < 20
+                                        val awarded = ObenkyouApp.instance.onCorrectAnswer(
+                                            baseXp = XpEngine.getBaseXp(XpEngine.Module.NUMBER),
+                                            isAlreadyMastered = isMastered
+                                        )
+                                        session.recordItemResult(
+                                            itemId = t.id,
+                                            displayName = t.kanji,
+                                            subtext = "${t.arabic} • ${t.kana} (${t.romaji})",
+                                            wasCorrect = true,
+                                            oldWeight = oldWeight,
+                                            newWeight = newWeight,
+                                            correctAnswer = t.romaji,
+                                            earnedXp = awarded
+                                        )
                                     } else {
                                         streak = 0
                                         showConfetti = false
                                         soundManager.playWrongThud()
                                         ObenkyouApp.instance.onWrongAnswer()
-                                        ObenkyouApp.instance.appScope.launch {
-                                            val res = database.recordAnswer("NUMBER", t.id, false)
-                                            session.recordItemResult(
-                                                itemId = t.id,
-                                                displayName = t.kanji,
-                                                subtext = "${t.arabic} • ${t.kana} (${t.romaji})",
-                                                wasCorrect = false,
-                                                oldWeight = res.oldWeight,
-                                                newWeight = res.newWeight,
-                                                correctAnswer = t.romaji,
-                                                selectedAnswer = choice.romaji
-                                            )
-                                        }
+                                        val statKey = AppDatabase.statKey("NUMBER", t.id)
+                                        val stat = statsEntityMap[statKey]
+                                        val prevCorrect = stat?.correctCount ?: 0
+                                        val prevWrong = stat?.wrongCount ?: 0
+                                        val oldWeight = stat?.statisticalWeight ?: StatisticalWeightEngine.INITIAL_WEIGHT
+                                        val newWeight = StatisticalWeightEngine.calculateWrongWeight(oldWeight, prevCorrect, prevWrong)
+                                        session.recordItemResult(
+                                            itemId = t.id,
+                                            displayName = t.kanji,
+                                            subtext = "${t.arabic} • ${t.kana} (${t.romaji})",
+                                            wasCorrect = false,
+                                            oldWeight = oldWeight,
+                                            newWeight = newWeight,
+                                            correctAnswer = t.romaji,
+                                            selectedAnswer = choice.romaji
+                                        )
                                     }
                                 }
                                 .clip(RoundedCornerShape(14.dp))
@@ -416,6 +465,9 @@ fun NumberTestScreen(
                     onClick = {
                         if (session.isComplete) {
                             session.finish()
+                            ObenkyouApp.instance.appScope.launch {
+                                database.commitSessionAnswers("NUMBER", session.testedItems)
+                            }
                             HistoryStore.appendAll(
                                 context,
                                 session.testedItems.map {
@@ -438,7 +490,7 @@ fun NumberTestScreen(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
                 ) {
-                    Text("Lanjut Soal Berikutnya", fontWeight = FontWeight.Bold, color = palette.onPrimary)
+                    Text(if (chosenId == target?.id && autoNextSeconds > 0) "Lanjut Soal Berikutnya ($autoNextSeconds s) ▶" else "Lanjut Soal Berikutnya ▶", fontWeight = FontWeight.Bold, color = palette.onPrimary)
                 }
             }
 

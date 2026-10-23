@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import com.obenkyou.pro.data.entity.CompoundEntity
 import com.obenkyou.pro.data.entity.KanjiEntity
+import com.obenkyou.pro.data.entity.VocabEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -29,6 +30,9 @@ interface KanjiDao {
 
     @Query("SELECT * FROM kanji_compounds WHERE parentKanji = :parentKanji ORDER BY frequencyOrder ASC")
     suspend fun getCompoundsSync(parentKanji: String): List<CompoundEntity>
+
+    @Query("SELECT * FROM vocabulary WHERE (word LIKE '%' || :parentKanji || '%' OR kanjiComponents LIKE '%' || :parentKanji || '%') ORDER BY jlptLevel DESC, LENGTH(word) ASC LIMIT 25")
+    suspend fun getVocabCompoundsForKanji(parentKanji: String): List<VocabEntity>
 
     @Query("SELECT * FROM kanji WHERE kanji LIKE '%' || :query || '%' OR meaningId LIKE '%' || :query || '%' OR meaningEn LIKE '%' || :query || '%' OR onyomi LIKE '%' || :query || '%' OR kunyomi LIKE '%' || :query || '%'")
     fun searchKanji(query: String): Flow<List<KanjiEntity>>

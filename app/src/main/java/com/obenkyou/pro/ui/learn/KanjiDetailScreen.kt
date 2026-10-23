@@ -178,7 +178,22 @@ fun KanjiDetailScreen(
 
     LaunchedEffect(activeChar) {
         currentKanji = database.kanjiDao().getKanji(activeChar)
-        compounds = database.kanjiDao().getCompoundsSync(activeChar)
+        val vocabList = database.kanjiDao().getVocabCompoundsForKanji(activeChar)
+        val vocabCompounds = vocabList.map { v ->
+            CompoundEntity(
+                id = v.id,
+                parentKanji = activeChar,
+                word = v.word,
+                readingKana = v.readingKana,
+                readingRomaji = v.readingRomaji,
+                meaningId = v.meaningId,
+                meaningEn = v.meaningEn,
+                frequencyOrder = (6 - v.jlptLevel)
+            )
+        }
+        val existingCompounds = database.kanjiDao().getCompoundsSync(activeChar)
+        val combined = (vocabCompounds + existingCompounds).distinctBy { it.word }.take(15)
+        compounds = combined
         scrollState.scrollTo(0)
     }
 
@@ -604,8 +619,14 @@ fun KanjiDetailScreen(
                                 fontWeight = FontWeight.SemiBold,
                                 color = palette.kunyomiColor
                             )
+                            val compoundMeaningText = when {
+                                compound.meaningEn.isNotBlank() && compound.meaningId.isNotBlank() && compound.meaningEn != compound.meaningId ->
+                                    "- ${compound.meaningEn} • ${compound.meaningId}"
+                                compound.meaningEn.isNotBlank() -> "- ${compound.meaningEn}"
+                                else -> "- ${compound.meaningId}"
+                            }
                             Text(
-                                text = "- ${compound.meaningId} (${compound.meaningEn})",
+                                text = compoundMeaningText,
                                 fontSize = 13.sp,
                                 color = palette.textSecondary
                             )

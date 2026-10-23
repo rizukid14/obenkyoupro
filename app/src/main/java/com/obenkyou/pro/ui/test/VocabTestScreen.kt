@@ -292,6 +292,7 @@ fun VocabTestScreen(
                     BottomAnswerDrawer(
                         feedback = feedback,
                         allKanjiMap = kanjiMap,
+                        externalCancelAutoNext = overlayVocabId != null || overlayKanjiChain.isNotEmpty() || showAiSensei || fullTextDetail != null,
                         onOpenLearn = { word ->
                                                 ObenkyouApp.instance.appScope.launch {
                                 val v = database.vocabDao().getVocabByWord(word)
@@ -454,17 +455,21 @@ fun VocabTestScreen(
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
-                                        text = currentTarget.meaningId,
+                                        text = currentTarget.meaningEn,
                                         fontSize = 22.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = palette.textPrimary,
                                         textAlign = TextAlign.Center
                                     )
-                                    Text(
-                                        text = currentTarget.meaningEn,
-                                        fontSize = 13.sp,
-                                        color = palette.textSecondary
-                                    )
+                                    if (currentTarget.meaningId.isNotBlank()) {
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = currentTarget.meaningId,
+                                            fontSize = 13.sp,
+                                            color = palette.textSecondary,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
                                 } else {
                                     Text(
                                         text = currentTarget.word,
@@ -554,6 +559,7 @@ fun VocabTestScreen(
                                     .fillMaxWidth()
                                     .bounceClick(
                                         enabled = selectedChoice == null,
+                                        longClickEnabled = selectedChoice != null,
                                         onLongClick = {
                                             fullTextDetail = FullTextDetailData(
                                                 title = choice.word,
@@ -682,20 +688,22 @@ fun VocabTestScreen(
                                     } else {
                                         Column {
                                             Text(
-                                                text = choice.meaningId,
+                                                text = choice.meaningEn,
                                                 fontSize = 15.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = palette.textPrimary,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
-                                            Text(
-                                                text = choice.meaningEn,
-                                                fontSize = 12.sp,
-                                                color = palette.textSecondary,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
+                                            if (choice.meaningId.isNotBlank()) {
+                                                Text(
+                                                    text = choice.meaningId,
+                                                    fontSize = 12.sp,
+                                                    color = palette.textSecondary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
                                         }
                                     }
                                 }

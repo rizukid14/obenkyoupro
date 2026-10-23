@@ -43,6 +43,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -92,12 +95,42 @@ fun BottomAnswerDrawer(
     onAskAi: (String) -> Unit,
     modifier: Modifier = Modifier,
     onOpenKanji: ((String) -> Unit)? = null,
-    onExpandedChange: ((Boolean) -> Unit)? = null
+    onExpandedChange: ((Boolean) -> Unit)? = null,
+    externalCancelAutoNext: Boolean = false
 ) {
     val palette = LocalObenkyouPalette.current
     var isExpanded by remember { mutableStateOf(false) }
     var fullTextDetail by remember { mutableStateOf<FullTextDetailData?>(null) }
     val aiEnabled = AppPreferences.isAiEnabled(LocalContext.current)
+    var isAutoNextCancelled by remember(feedback) { mutableStateOf(false) }
+    var autoNextSeconds by remember(feedback) { mutableIntStateOf(if (feedback.isCorrect) 5 else 0) }
+
+    fun cancelAutoNext() {
+        if (!isAutoNextCancelled) {
+            isAutoNextCancelled = true
+            autoNextSeconds = 0
+        }
+    }
+
+    if (externalCancelAutoNext && !isAutoNextCancelled) {
+        cancelAutoNext()
+    }
+
+    LaunchedEffect(feedback, isAutoNextCancelled) {
+        if (!feedback.isCorrect || isAutoNextCancelled) {
+            autoNextSeconds = 0
+            return@LaunchedEffect
+        }
+        for (remaining in 5 downTo 1) {
+            if (isAutoNextCancelled) break
+            autoNextSeconds = remaining
+            delay(1000)
+        }
+        if (!isAutoNextCancelled && feedback.isCorrect) {
+            autoNextSeconds = 0
+            onNextQuestion()
+        }
+    }
 
     Surface(
         modifier = modifier
@@ -118,6 +151,7 @@ fun BottomAnswerDrawer(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable {
+                        cancelAutoNext()
                         isExpanded = !isExpanded
                         onExpandedChange?.invoke(isExpanded)
                     },
@@ -471,7 +505,7 @@ fun BottomAnswerDrawer(
                         MultiKanjiRow(
                             kanjiList = feedback.kanjiComponents,
                             allKanjiMap = allKanjiMap,
-                            onKanjiSelected = onOpenKanji ?: onOpenLearn
+                            onKanjiSelected = { cancelAutoNext(); (onOpenKanji ?: onOpenLearn).invoke(it) }
                         )
                     }
 
@@ -486,7 +520,7 @@ fun BottomAnswerDrawer(
                     // Tombol Tanya AI Sensei (full width) — hanya bila AI diaktifkan lewat Settings
                     if (aiEnabled) {
                         Button(
-                            onClick = { onAskAi(targetAiItem) },
+                            onClick = { cancelAutoNext(); onAskAi(targetAiItem) },
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = AiPurple),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
@@ -521,7 +555,11 @@ fun BottomAnswerDrawer(
                 colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
             ) {
                 Text(
-                    text = "Lanjut Soal Berikutnya ▶",
+                    text = if (feedback.isCorrect && autoNextSeconds > 0) {
+                        "Lanjut Soal Berikutnya ($autoNextSeconds s) ▶"
+                    } else {
+                        "Lanjut Soal Berikutnya ▶"
+                    },
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
                     color = palette.onPrimary

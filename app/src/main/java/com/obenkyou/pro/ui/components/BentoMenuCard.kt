@@ -144,6 +144,7 @@ fun BentoMenuCard(
 
                 val percentProgress = masteryCounts.progressFormatted
                 val testedCount = masteryCounts.activeLearningCount
+                val isFullyMastered = masteryCounts.totalCount > 0 && masteryCounts.masteredCount == masteryCounts.totalCount
 
                 // Satu label tetap untuk seluruh modul.
                 //
@@ -153,6 +154,7 @@ fun BentoMenuCard(
                 // Sekarang baris ini selalu bermakna sama: nilai penguasaan kontinu yang digambar
                 // MasteryBar di bawahnya. Rincian jumlah per warna tetap ada di deretan dot kanan.
                 val indicatorColor = when {
+                    isFullyMastered -> palette.masteryMastered
                     masteryCounts.masteredCount > 0 -> palette.masteryMastered
                     testedCount > 0 -> palette.masteryReview
                     else -> palette.masteryUnseen
@@ -179,10 +181,14 @@ fun BentoMenuCard(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (testedCount > 0) "Penguasaan $percentProgress" else "Belum pernah diuji",
+                            text = when {
+                                isFullyMastered -> "Penguasaan 100% • Sempurna"
+                                testedCount > 0 -> "Penguasaan $percentProgress"
+                                else -> "Belum pernah diuji"
+                            },
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = palette.textPrimary,
+                            color = if (isFullyMastered) palette.masteryMastered else palette.textPrimary,
                             maxLines = 1,
                             softWrap = false
                         )

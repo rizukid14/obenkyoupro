@@ -67,6 +67,7 @@ import com.obenkyou.pro.data.AppDatabase
 import com.obenkyou.pro.data.HistoryEntry
 import com.obenkyou.pro.data.HistoryStore
 import com.obenkyou.pro.data.entity.ParticleEntity
+import com.obenkyou.pro.data.entity.QuizQuestionEntity
 import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
 import com.obenkyou.pro.domain.engine.XpEngine
 import com.obenkyou.pro.ui.components.AiSenseiModal
@@ -98,20 +99,26 @@ fun ParticleTestScreen(
     val scope = rememberCoroutineScope()
 
     val particleList by database.particleDao().getAllParticles().collectAsState(initial = emptyList())
+    val quizQuestions by database.quizQuestionDao().getQuestionsByModule("PARTICLE").collectAsState(initial = emptyList())
     val kanjiList by database.kanjiDao().getAllKanji().collectAsState(initial = emptyList())
     val kanjiMap = remember(kanjiList) { kanjiList.associateBy { it.kanji } }
     val userStats by database.userStatDao().getStatsByCategory("PARTICLE").collectAsState(initial = emptyList())
     val statsMap = remember(userStats) { userStats.associateBy({ it.itemId }, { it.statisticalWeight }) }
+    val statsEntityMap = remember(userStats) { userStats.associateBy { it.itemId } }
 
-    val targetTotalQuestions = remember(particleList) {
+    val targetTotalQuestions = remember(particleList, quizQuestions) {
         val prefCount = com.obenkyou.pro.data.AppPreferences.getTestQuestionCount(context)
-        if (particleList.isNotEmpty()) minOf(prefCount, particleList.size) else prefCount
+        val poolSize = if (quizQuestions.isNotEmpty()) quizQuestions.size else particleList.size
+        if (poolSize > 0) minOf(prefCount, poolSize) else prefCount
     }
 
     val session = rememberTestSession("PARTICLE", "QUIZ", customTotal = targetTotalQuestions)
     var streak by remember { mutableIntStateOf(0) }
 
     var currentTarget by remember { mutableStateOf<ParticleEntity?>(null) }
+    var currentQuestion by remember { mutableStateOf<QuizQuestionEntity?>(null) }
+    var currentCorrectAnswer by remember { mutableStateOf("") }
+    var testedQuestionIds by remember { mutableStateOf(setOf<String>()) }
     var choices by remember { mutableStateOf<List<String>>(emptyList()) }
     var selectedChoice by remember { mutableStateOf<String?>(null) }
     var activeFeedback by remember { mutableStateOf<AnswerFeedbackData?>(null) }
@@ -135,26 +142,42 @@ fun ParticleTestScreen(
     }
 
     fun loadNewQuestion() {
-        if (particleList.isEmpty()) return
+        if (particleList.isEmpty() && quizQuestions.isEmpty()) return
         selectedChoice = null
         activeFeedback = null
         showConfetti = false
 
-        // Sampling tanpa pengembalian: saring partikel yang sudah diuji pada sesi ini
-        val testedParticles = session.testedItems.map { it.itemId }.toSet()
-        val availableList = particleList.filter { it.particle !in testedParticles }
-        val pool = if (availableList.isNotEmpty()) availableList else particleList
+        if (quizQuestions.isNotEmpty()) {
+            val available = quizQuestions.filter { it.id !in testedQuestionIds }
+            val pool = if (available.isNotEmpty()) available else quizQuestions
+            val chosen = StatisticalWeightEngine.selectWeightedItem(pool) { q ->
+                statsMap[AppDatabase.statKey("PARTICLE", q.targetItemId)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
+            } ?: pool.random()
 
-        val target = StatisticalWeightEngine.selectWeightedItem(pool) { item ->
-            statsMap[AppDatabase.statKey("PARTICLE", item.particle)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
-        } ?: pool.random()
+            currentQuestion = chosen
+            testedQuestionIds = testedQuestionIds + chosen.id
+            val target = particleList.find { it.particle == chosen.targetItemId } ?: particleList.firstOrNull()
+            currentTarget = target
+            currentCorrectAnswer = chosen.correctAnswer
+            choices = chosen.getOptionsList().shuffled()
+        } else {
+            val testedParticles = session.testedItems.map { it.itemId }.toSet()
+            val availableList = particleList.filter { it.particle !in testedParticles }
+            val pool = if (availableList.isNotEmpty()) availableList else particleList
 
-        currentTarget = target
-        choices = target.getOptionsList().shuffled()
+            val target = StatisticalWeightEngine.selectWeightedItem(pool) { item ->
+                statsMap[AppDatabase.statKey("PARTICLE", item.particle)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
+            } ?: pool.random()
+
+            currentTarget = target
+            currentQuestion = null
+            currentCorrectAnswer = target.particle
+            choices = target.getOptionsList().shuffled()
+        }
     }
 
-    LaunchedEffect(particleList) {
-        if (particleList.isNotEmpty() && currentTarget == null) {
+    LaunchedEffect(particleList, quizQuestions) {
+        if ((particleList.isNotEmpty() || quizQuestions.isNotEmpty()) && currentTarget == null) {
             loadNewQuestion()
         }
     }
@@ -206,9 +229,13 @@ fun ParticleTestScreen(
                         feedback = feedback,
                         allKanjiMap = kanjiMap,
                         onOpenLearn = { overlayShowParticles = true },
+                        externalCancelAutoNext = overlayShowParticles || showAiSensei,
                         onNextQuestion = {
                             if (session.isComplete) {
                                 session.finish()
+                                ObenkyouApp.instance.appScope.launch {
+                                    database.commitSessionAnswers("PARTICLE", session.testedItems)
+                                }
                                 HistoryStore.appendAll(
                                     context,
                                     session.testedItems.map {
@@ -228,7 +255,7 @@ fun ParticleTestScreen(
                             }
                         },
                         onAskAi = {
-                            aiTargetItem = it
+                            aiTargetItem = currentQuestion?.targetItemId ?: it
                             showAiSensei = true
                         }
                     )
@@ -246,7 +273,7 @@ fun ParticleTestScreen(
                 total = session.total,
                 testedItems = session.testedItems,
                 inputSessionBonus = session.sessionBonus,
-                onRestart = { session.restart(); loadNewQuestion() },
+                onRestart = { testedQuestionIds = emptySet(); session.restart(); loadNewQuestion() },
                 onFinish = { session.restart(); onBack() },
                 sessionCategory = session.category,
                 sessionMode = session.mode
@@ -316,20 +343,23 @@ fun ParticleTestScreen(
                                     color = palette.primary
                                 )
                                 Spacer(modifier = Modifier.height(10.dp))
-                                val maskedSentence = currentTarget.exampleJa.replace(currentTarget.particle, " ? ")
+                                val maskedSentence = currentQuestion?.questionJa ?: currentTarget.exampleJa.replace(currentTarget.particle, " ? ")
+                                val sentenceTranslation = currentQuestion?.translationId ?: currentTarget.exampleId
                                 Text(
                                     text = maskedSentence,
-                                    fontSize = 24.sp,
+                                    fontSize = 22.sp,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center,
-                                    color = palette.textPrimary
+                                    color = palette.textPrimary,
+                                    lineHeight = 30.sp
                                 )
-                                Spacer(modifier = Modifier.height(6.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = currentTarget.exampleId,
+                                    text = sentenceTranslation,
                                     fontSize = 14.sp,
                                     color = palette.textSecondary,
-                                    textAlign = TextAlign.Center
+                                    textAlign = TextAlign.Center,
+                                    lineHeight = 20.sp
                                 )
                             }
                         }
@@ -353,7 +383,7 @@ fun ParticleTestScreen(
                     ) {
                         choices.forEach { choice ->
                             val isSelected = selectedChoice == choice
-                            val isTarget = choice == target.particle
+                            val isTarget = choice == currentCorrectAnswer
 
                             val targetBg = when {
                                 selectedChoice != null && isTarget -> palette.success.copy(alpha = 0.15f)
@@ -398,7 +428,8 @@ fun ParticleTestScreen(
                                     .height(65.dp)
                                     .bounceClick(enabled = selectedChoice == null) {
                                         selectedChoice = choice
-                                        val isCorrect = choice == target.particle
+                                        val isCorrect = choice == currentCorrectAnswer
+                                        val targetKey = currentQuestion?.targetItemId ?: target.particle
 
                                         session.record(isCorrect)
                                         if (isCorrect) {
@@ -409,56 +440,67 @@ fun ParticleTestScreen(
                                                 soundManager.playCorrectChime(streak)
                                             }
                                             showConfetti = true
-                                            ObenkyouApp.instance.appScope.launch {
-                                                val res = database.recordAnswer("PARTICLE", target.particle, true)
-                                                val isMastered = res.oldWeight < 20
-                                                val awardedXp = ObenkyouApp.instance.onCorrectAnswer(
-                                                    baseXp = XpEngine.getBaseXp(XpEngine.Module.PARTICLE),
-                                                    isAlreadyMastered = isMastered
-                                                )
-                                                floatingText = when {
-                                                    isMastered -> if (streak >= 3) "x$streak COMBO! (Mahir)" else "Mahir (0 XP)"
-                                                    streak >= 3 -> "x$streak COMBO! +${awardedXp} XP"
-                                                    else -> "+${awardedXp} XP"
-                                                }
-                                                session.recordItemResult(
-                                                    itemId = target.particle,
-                                                    displayName = target.particle,
-                                                    subtext = target.functionSummary,
-                                                    wasCorrect = true,
-                                                    oldWeight = res.oldWeight,
-                                                    newWeight = res.newWeight,
-                                                    earnedXp = awardedXp
-                                                )
+                                            val statKey = AppDatabase.statKey("PARTICLE", targetKey)
+                                            val stat = statsEntityMap[statKey]
+                                            val prevCorrect = stat?.correctCount ?: 0
+                                            val prevWrong = stat?.wrongCount ?: 0
+                                            val oldWeight = stat?.statisticalWeight ?: StatisticalWeightEngine.INITIAL_WEIGHT
+                                            val newWeight = StatisticalWeightEngine.calculateCorrectWeight(oldWeight, prevCorrect, prevWrong)
+                                            val isMastered = oldWeight < 20
+                                            val awardedXp = ObenkyouApp.instance.onCorrectAnswer(
+                                                baseXp = XpEngine.getBaseXp(XpEngine.Module.PARTICLE),
+                                                isAlreadyMastered = isMastered
+                                            )
+                                            floatingText = when {
+                                                isMastered -> if (streak >= 3) "x$streak COMBO! (Mahir)" else "Mahir (0 XP)"
+                                                streak >= 3 -> "x$streak COMBO! +${awardedXp} XP"
+                                                else -> "+${awardedXp} XP"
                                             }
+                                            session.recordItemResult(
+                                                itemId = targetKey,
+                                                displayName = targetKey,
+                                                subtext = currentQuestion?.translationId ?: target.functionSummary,
+                                                wasCorrect = true,
+                                                oldWeight = oldWeight,
+                                                newWeight = newWeight,
+                                                correctAnswer = currentCorrectAnswer,
+                                                selectedAnswer = choice,
+                                                earnedXp = awardedXp
+                                            )
                                         } else {
                                             streak = 0
                                             showConfetti = false
                                             soundManager.playWrongThud()
                                             ObenkyouApp.instance.onWrongAnswer()
-                                                ObenkyouApp.instance.appScope.launch {
-                                                val res = database.recordAnswer("PARTICLE", target.particle, false)
-                                                session.recordItemResult(
-                                                    itemId = target.particle,
-                                                    displayName = target.particle,
-                                                    subtext = target.functionSummary,
-                                                    wasCorrect = false,
-                                                    oldWeight = res.oldWeight,
-                                                    newWeight = res.newWeight
-                                                )
-                                            }
+                                            val statKey = AppDatabase.statKey("PARTICLE", targetKey)
+                                            val stat = statsEntityMap[statKey]
+                                            val prevCorrect = stat?.correctCount ?: 0
+                                            val prevWrong = stat?.wrongCount ?: 0
+                                            val oldWeight = stat?.statisticalWeight ?: StatisticalWeightEngine.INITIAL_WEIGHT
+                                            val newWeight = StatisticalWeightEngine.calculateWrongWeight(oldWeight, prevCorrect, prevWrong)
+                                            session.recordItemResult(
+                                                itemId = targetKey,
+                                                displayName = targetKey,
+                                                subtext = currentQuestion?.translationId ?: target.functionSummary,
+                                                wasCorrect = false,
+                                                oldWeight = oldWeight,
+                                                newWeight = newWeight,
+                                                correctAnswer = currentCorrectAnswer,
+                                                selectedAnswer = choice,
+                                                earnedXp = 0
+                                            )
                                         }
 
                                         activeFeedback = AnswerFeedbackData(
                                             isCorrect = isCorrect,
                                             selectedItem = choice,
-                                            readingKana = target.exampleKana,
+                                            readingKana = currentQuestion?.questionKana ?: target.exampleKana,
                                             readingRomaji = target.exampleRomaji,
-                                            meaningId = target.functionSummary,
-                                            meaningEn = target.explanationId,
-                                            correctItem = if (!isCorrect) target.particle else null,
-                                            correctMeaningId = if (!isCorrect) target.functionSummary else null,
-                                            correctMeaningEn = if (!isCorrect) target.explanationId else null
+                                            meaningId = currentQuestion?.translationId ?: target.functionSummary,
+                                            meaningEn = currentQuestion?.explanation ?: target.explanationId,
+                                            correctItem = if (!isCorrect) currentCorrectAnswer else null,
+                                            correctMeaningId = if (!isCorrect) (currentQuestion?.translationId ?: target.functionSummary) else null,
+                                            correctMeaningEn = if (!isCorrect) (currentQuestion?.explanation ?: target.explanationId) else null
                                         )
                                     }
                                     .clip(RoundedCornerShape(14.dp))

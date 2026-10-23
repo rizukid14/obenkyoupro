@@ -10,8 +10,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
@@ -109,17 +110,31 @@ fun MainMenuScreen(
     val particleCount by database.particleDao().getParticlesCountFlow().collectAsState(initial = 0)
     val grammarCount by database.grammarDao().getGrammarCountFlow().collectAsState(initial = 0)
 
-    val hiraCounts = MasteryColorMapper.calculateDistribution(
-        kanaStats.filter { !isKatakanaStat(it.itemId) }.map { it.statisticalWeight }, hiraCount
-    )
-    val kataCounts = MasteryColorMapper.calculateDistribution(
-        kanaStats.filter { isKatakanaStat(it.itemId) }.map { it.statisticalWeight }, kataCount
-    )
-    val numberCounts = MasteryColorMapper.calculateDistribution(numberStats.map { it.statisticalWeight }, numberCount)
-    val kanjiCounts = MasteryColorMapper.calculateDistribution(kanjiStats.map { it.statisticalWeight }, kanjiCount)
-    val vocabCounts = MasteryColorMapper.calculateDistribution(vocabStats.map { it.statisticalWeight }, vocabCount)
-    val particleCounts = MasteryColorMapper.calculateDistribution(particleStats.map { it.statisticalWeight }, particleCount)
-    val grammarCounts = MasteryColorMapper.calculateDistribution(grammarStats.map { it.statisticalWeight }, grammarCount)
+    val hiraCounts = remember(kanaStats, hiraCount) {
+        MasteryColorMapper.calculateDistribution(
+            kanaStats.filter { !isKatakanaStat(it.itemId) }.map { it.statisticalWeight }, hiraCount
+        )
+    }
+    val kataCounts = remember(kanaStats, kataCount) {
+        MasteryColorMapper.calculateDistribution(
+            kanaStats.filter { isKatakanaStat(it.itemId) }.map { it.statisticalWeight }, kataCount
+        )
+    }
+    val numberCounts = remember(numberStats, numberCount) {
+        MasteryColorMapper.calculateDistribution(numberStats.map { it.statisticalWeight }, numberCount)
+    }
+    val kanjiCounts = remember(kanjiStats, kanjiCount) {
+        MasteryColorMapper.calculateDistribution(kanjiStats.map { it.statisticalWeight }, kanjiCount)
+    }
+    val vocabCounts = remember(vocabStats, vocabCount) {
+        MasteryColorMapper.calculateDistribution(vocabStats.map { it.statisticalWeight }, vocabCount)
+    }
+    val particleCounts = remember(particleStats, particleCount) {
+        MasteryColorMapper.calculateDistribution(particleStats.map { it.statisticalWeight }, particleCount)
+    }
+    val grammarCounts = remember(grammarStats, grammarCount) {
+        MasteryColorMapper.calculateDistribution(grammarStats.map { it.statisticalWeight }, grammarCount)
+    }
 
     var showMasteryInfoDialog by remember { mutableStateOf(false) }
     var selectedBentoModuleTitle by remember { mutableStateOf<String?>(null) }
@@ -148,6 +163,10 @@ fun MainMenuScreen(
     val streak = AppPreferences.getStreakDays(context)
     val todayAnswered = AppPreferences.getTodayAnswered(context)
     val dailyGoal = AppPreferences.getDailyGoal(context)
+
+    // Animasi masuk kartu beranda hanya diputar sekali saat pertama dibuka.
+    // Menghindari stutter saat LazyColumn di-scroll naik-turun.
+    val animatedHomeCards = remember { mutableSetOf<String>() }
 
     Scaffold(
         topBar = {
@@ -234,141 +253,169 @@ fun MainMenuScreen(
         },
         containerColor = palette.background
     ) { paddingValues ->
-        LazyColumn(
+        val scrollState = rememberScrollState()
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .verticalScroll(scrollState)
                 .padding(vertical = 4.dp)
         ) {
             // Modern Header HUD (XP, Streak, Daily Goal)
-            item {
-                ModernHeaderHUD(
-                    xp = xp,
-                    streak = streak,
-                    todayAnswered = todayAnswered,
-                    dailyGoal = dailyGoal,
-                    onXpClick = onNavigateToAchievements,
-                    onStreakClick = onNavigateToStreak,
-                    onGoalClick = onNavigateToStatistics
+            ModernHeaderHUD(
+                xp = xp,
+                streak = streak,
+                todayAnswered = todayAnswered,
+                dailyGoal = dailyGoal,
+                onXpClick = onNavigateToAchievements,
+                onStreakClick = onNavigateToStreak,
+                onGoalClick = onNavigateToStatistics,
+                modifier = Modifier.entrance(
+                    animation = EntranceAnimation.BOUNCE_IN_DOWN,
+                    durationMillis = 300,
+                    delayMillis = 0,
+                    enabled = remember { animatedHomeCards.add("hud") }
                 )
-            }
+            )
 
             // Kyoben AI Lab: Custom AI Test Generator
-            item {
-                CustomAiTestCard(
-                    modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, delayMillis = 0),
-                    onStartAiTest = onNavigateToCustomAiTest
-                )
-            }
+            CustomAiTestCard(
+                modifier = Modifier.entrance(
+                    animation = EntranceAnimation.BOUNCE_IN_UP,
+                    durationMillis = 300,
+                    delayMillis = 30,
+                    enabled = remember { animatedHomeCards.add("ai_test") }
+                ),
+                onStartAiTest = onNavigateToCustomAiTest
+            )
 
             // 1. Hiragana
-            item {
-                BentoMenuCard(
-                    modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, delayMillis = 40),
-                    titleJa = "あ",
-                    titleId = "Hiragana",
-                    subtitle = "ひらがな • Karakter Dasar",
-                    watermarkChar = "平",
-                    masteryCounts = hiraCounts,
-                    onLearnClick = { onNavigateToLearn("HIRAGANA") },
-                    onTestClick = { onNavigateToTest("HIRAGANA") },
-                    onInfoClick = { selectedBentoModuleTitle = "Hiragana"; selectedBentoCounts = hiraCounts; showMasteryInfoDialog = true }
-                )
-            }
+            BentoMenuCard(
+                modifier = Modifier.entrance(
+                    animation = EntranceAnimation.BOUNCE_IN_UP,
+                    durationMillis = 300,
+                    delayMillis = 60,
+                    enabled = remember { animatedHomeCards.add("hiragana") }
+                ),
+                titleJa = "あ",
+                titleId = "Hiragana",
+                subtitle = "ひらがな • Karakter Dasar",
+                watermarkChar = "平",
+                masteryCounts = hiraCounts,
+                onLearnClick = { onNavigateToLearn("HIRAGANA") },
+                onTestClick = { onNavigateToTest("HIRAGANA") },
+                onInfoClick = { selectedBentoModuleTitle = "Hiragana"; selectedBentoCounts = hiraCounts; showMasteryInfoDialog = true }
+            )
 
             // 2. Katakana
-            item {
-                BentoMenuCard(
-                    modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, delayMillis = 60),
-                    titleJa = "ア",
-                    titleId = "Katakana",
-                    subtitle = "カタカナ • Karakter Kata Asing",
-                    watermarkChar = "片",
-                    masteryCounts = kataCounts,
-                    onLearnClick = { onNavigateToLearn("KATAKANA") },
-                    onTestClick = { onNavigateToTest("KATAKANA") },
-                    onInfoClick = { selectedBentoModuleTitle = "Katakana"; selectedBentoCounts = kataCounts; showMasteryInfoDialog = true }
-                )
-            }
+            BentoMenuCard(
+                modifier = Modifier.entrance(
+                    animation = EntranceAnimation.BOUNCE_IN_UP,
+                    durationMillis = 300,
+                    delayMillis = 90,
+                    enabled = remember { animatedHomeCards.add("katakana") }
+                ),
+                titleJa = "ア",
+                titleId = "Katakana",
+                subtitle = "カタカナ • Karakter Kata Asing",
+                watermarkChar = "片",
+                masteryCounts = kataCounts,
+                onLearnClick = { onNavigateToLearn("KATAKANA") },
+                onTestClick = { onNavigateToTest("KATAKANA") },
+                onInfoClick = { selectedBentoModuleTitle = "Katakana"; selectedBentoCounts = kataCounts; showMasteryInfoDialog = true }
+            )
 
             // 3. Kanji Dojo
-            item {
-                BentoMenuCard(
-                    modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, delayMillis = 120),
-                    titleJa = "漢",
-                    titleId = "Kanji Dojo",
-                    subtitle = "常用漢字 • JLPT N5 - N1",
-                    watermarkChar = "漢",
-                    masteryCounts = kanjiCounts,
-                    onLearnClick = { onNavigateToLearn("KANJI") },
-                    onTestClick = { onNavigateToTest("KANJI") },
-                    onInfoClick = { selectedBentoModuleTitle = "Kanji Dojo"; selectedBentoCounts = kanjiCounts; showMasteryInfoDialog = true }
-                )
-            }
+            BentoMenuCard(
+                modifier = Modifier.entrance(
+                    animation = EntranceAnimation.BOUNCE_IN_UP,
+                    durationMillis = 300,
+                    delayMillis = 120,
+                    enabled = remember { animatedHomeCards.add("kanji") }
+                ),
+                titleJa = "漢",
+                titleId = "Kanji Dojo",
+                subtitle = "常用漢字 • JLPT N5 - N1",
+                watermarkChar = "漢",
+                masteryCounts = kanjiCounts,
+                onLearnClick = { onNavigateToLearn("KANJI") },
+                onTestClick = { onNavigateToTest("KANJI") },
+                onInfoClick = { selectedBentoModuleTitle = "Kanji Dojo"; selectedBentoCounts = kanjiCounts; showMasteryInfoDialog = true }
+            )
 
             // 4. Vocabulary
-            item {
-                BentoMenuCard(
-                    modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, delayMillis = 180),
-                    titleJa = "語",
-                    titleId = "Vocabulary",
-                    subtitle = "語彙 • Kosakata JLPT N5 - N1",
-                    watermarkChar = "語",
-                    masteryCounts = vocabCounts,
-                    onLearnClick = { onNavigateToLearn("VOCAB") },
-                    onTestClick = { onNavigateToTest("VOCAB") },
-                    onInfoClick = { selectedBentoModuleTitle = "Vocabulary"; selectedBentoCounts = vocabCounts; showMasteryInfoDialog = true }
-                )
-            }
+            BentoMenuCard(
+                modifier = Modifier.entrance(
+                    animation = EntranceAnimation.BOUNCE_IN_UP,
+                    durationMillis = 300,
+                    delayMillis = 150,
+                    enabled = remember { animatedHomeCards.add("vocab") }
+                ),
+                titleJa = "語",
+                titleId = "Vocabulary",
+                subtitle = "語彙 • Kosakata JLPT N5 - N1",
+                watermarkChar = "語",
+                masteryCounts = vocabCounts,
+                onLearnClick = { onNavigateToLearn("VOCAB") },
+                onTestClick = { onNavigateToTest("VOCAB") },
+                onInfoClick = { selectedBentoModuleTitle = "Vocabulary"; selectedBentoCounts = vocabCounts; showMasteryInfoDialog = true }
+            )
 
             // 5. Numbers & Counters
-            item {
-                BentoMenuCard(
-                    modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, delayMillis = 240),
-                    titleJa = "数",
-                    titleId = "Numbers",
-                    subtitle = "数字 • Angka, Tanggal & Counter Satuan",
-                    watermarkChar = "数",
-                    masteryCounts = numberCounts,
-                    onLearnClick = { onNavigateToLearn("NUMBERS") },
-                    onTestClick = { onNavigateToTest("NUMBERS") },
-                    onInfoClick = { selectedBentoModuleTitle = "Numbers"; selectedBentoCounts = numberCounts; showMasteryInfoDialog = true }
-                )
-            }
+            BentoMenuCard(
+                modifier = Modifier.entrance(
+                    animation = EntranceAnimation.BOUNCE_IN_UP,
+                    durationMillis = 300,
+                    delayMillis = 180,
+                    enabled = remember { animatedHomeCards.add("numbers") }
+                ),
+                titleJa = "数",
+                titleId = "Numbers",
+                subtitle = "数字 • Angka, Tanggal & Counter Satuan",
+                watermarkChar = "数",
+                masteryCounts = numberCounts,
+                onLearnClick = { onNavigateToLearn("NUMBERS") },
+                onTestClick = { onNavigateToTest("NUMBERS") },
+                onInfoClick = { selectedBentoModuleTitle = "Numbers"; selectedBentoCounts = numberCounts; showMasteryInfoDialog = true }
+            )
 
             // 6. Particles
-            item {
-                BentoMenuCard(
-                    modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, delayMillis = 300),
-                    titleJa = "助",
-                    titleId = "Particles",
-                    subtitle = "助詞 • Partikel & Soal Isian Rumpang",
-                    watermarkChar = "助",
-                    masteryCounts = particleCounts,
-                    onLearnClick = { onNavigateToLearn("PARTICLES") },
-                    onTestClick = { onNavigateToTest("PARTICLES") },
-                    onInfoClick = { selectedBentoModuleTitle = "Particles"; selectedBentoCounts = particleCounts; showMasteryInfoDialog = true }
-                )
-            }
+            BentoMenuCard(
+                modifier = Modifier.entrance(
+                    animation = EntranceAnimation.BOUNCE_IN_UP,
+                    durationMillis = 300,
+                    delayMillis = 210,
+                    enabled = remember { animatedHomeCards.add("particles") }
+                ),
+                titleJa = "助",
+                titleId = "Particles",
+                subtitle = "助詞 • Partikel & Soal Isian Rumpang",
+                watermarkChar = "助",
+                masteryCounts = particleCounts,
+                onLearnClick = { onNavigateToLearn("PARTICLES") },
+                onTestClick = { onNavigateToTest("PARTICLES") },
+                onInfoClick = { selectedBentoModuleTitle = "Particles"; selectedBentoCounts = particleCounts; showMasteryInfoDialog = true }
+            )
 
             // 7. Grammar
-            item {
-                BentoMenuCard(
-                    modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, delayMillis = 360),
-                    titleJa = "文",
-                    titleId = "Grammar",
-                    subtitle = "文法 • Panduan Tata Bahasa",
-                    watermarkChar = "文",
-                    masteryCounts = grammarCounts,
-                    onLearnClick = { onNavigateToLearn("GRAMMAR") },
-                    onTestClick = { onNavigateToTest("GRAMMAR") },
-                    onInfoClick = { selectedBentoModuleTitle = "Grammar"; selectedBentoCounts = grammarCounts; showMasteryInfoDialog = true }
-                )
-            }
+            BentoMenuCard(
+                modifier = Modifier.entrance(
+                    animation = EntranceAnimation.BOUNCE_IN_UP,
+                    durationMillis = 300,
+                    delayMillis = 240,
+                    enabled = remember { animatedHomeCards.add("grammar") }
+                ),
+                titleJa = "文",
+                titleId = "Grammar",
+                subtitle = "文法 • Panduan Tata Bahasa",
+                watermarkChar = "文",
+                masteryCounts = grammarCounts,
+                onLearnClick = { onNavigateToLearn("GRAMMAR") },
+                onTestClick = { onNavigateToTest("GRAMMAR") },
+                onInfoClick = { selectedBentoModuleTitle = "Grammar"; selectedBentoCounts = grammarCounts; showMasteryInfoDialog = true }
+            )
 
-            item {
-                Spacer(modifier = Modifier.height(32.dp))
-            }
+            Spacer(modifier = Modifier.height(32.dp))
         }
     }
 

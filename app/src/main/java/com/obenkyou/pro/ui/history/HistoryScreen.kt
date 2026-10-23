@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.sp
 import com.obenkyou.pro.ObenkyouApp
 import com.obenkyou.pro.data.HistoryEntry
 import com.obenkyou.pro.data.HistoryStore
+import com.obenkyou.pro.ui.animations.EntranceAnimation
+import com.obenkyou.pro.ui.animations.entrance
 import com.obenkyou.pro.ui.components.ConfirmActionDialog
 import com.obenkyou.pro.ui.components.bounceClick
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
@@ -157,6 +159,8 @@ fun HistoryScreen(
                 }
             }
         } else {
+            val animatedHistory = remember { mutableSetOf<Long>() }
+
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -164,7 +168,11 @@ fun HistoryScreen(
                 contentPadding = PaddingValues(vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                item(key = "history-caption") { HistoryCaption() }
+                item(key = "history-caption") {
+                    HistoryCaption(
+                        modifier = Modifier.entrance(EntranceAnimation.FADE_IN_DOWN, durationMillis = 280)
+                    )
+                }
 
                 dayGroups.forEach { group ->
                     stickyHeader(key = "day-${group.label}") { DayHeader(group) }
@@ -175,6 +183,11 @@ fun HistoryScreen(
                     ) { entry ->
                         HistoryRow(
                             entry = entry,
+                            modifier = Modifier.entrance(
+                                EntranceAnimation.FADE_IN_UP,
+                                durationMillis = 200,
+                                enabled = remember(entry.timestamp) { animatedHistory.add(entry.timestamp) }
+                            ),
                             onClick = { onOpenItem(entry) },
                             onReset = { pendingReset = entry }
                         )
@@ -204,11 +217,11 @@ fun HistoryScreen(
 
 /** Penjelasan singkat fungsi riwayat, sekaligus menegaskan apa yang ikut / tidak ikut terhapus. */
 @Composable
-private fun HistoryCaption() {
+private fun HistoryCaption(modifier: Modifier = Modifier) {
     val palette = LocalObenkyouPalette.current
 
     Row(
-        modifier = Modifier
+        modifier = modifier
             .padding(horizontal = 14.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
@@ -263,6 +276,7 @@ private fun DayHeader(group: DayGroup) {
 @Composable
 private fun HistoryRow(
     entry: HistoryEntry,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onReset: () -> Unit
 ) {
@@ -270,7 +284,7 @@ private fun HistoryRow(
     val accent = if (entry.correct) palette.masteryMastered else palette.masteryHard
 
     Card(
-        modifier = Modifier
+        modifier = modifier
             .padding(horizontal = 14.dp)
             .fillMaxWidth()
             .bounceClick(onClick = onClick),

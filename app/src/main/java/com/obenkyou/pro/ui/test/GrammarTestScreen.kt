@@ -61,6 +61,7 @@ import com.obenkyou.pro.data.AppDatabase
 import com.obenkyou.pro.data.HistoryEntry
 import com.obenkyou.pro.data.HistoryStore
 import com.obenkyou.pro.data.entity.GrammarEntity
+import com.obenkyou.pro.data.entity.QuizQuestionEntity
 import com.obenkyou.pro.domain.engine.GrammarTestQuestions
 import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
 import com.obenkyou.pro.domain.engine.XpEngine
@@ -91,10 +92,12 @@ fun GrammarTestScreen(
     val scope = rememberCoroutineScope()
 
     val allGrammarList by database.grammarDao().getAllGrammar().collectAsState(initial = emptyList())
+    val quizQuestions by database.quizQuestionDao().getQuestionsScoped("GRAMMAR", jlptLevel, categoryScope).collectAsState(initial = emptyList())
     val kanjiList by database.kanjiDao().getAllKanji().collectAsState(initial = emptyList())
     val kanjiMap = remember(kanjiList) { kanjiList.associateBy { it.kanji } }
     val userStats by database.userStatDao().getStatsByCategory("GRAMMAR").collectAsState(initial = emptyList())
     val statsMap = remember(userStats) { userStats.associateBy({ it.itemId }, { it.statisticalWeight }) }
+    val statsEntityMap = remember(userStats) { userStats.associateBy { it.itemId } }
 
     // Saring kumpulan soal grammar sesuai scope
     val scopedGrammarList = remember(allGrammarList, jlptLevel, categoryScope) {
@@ -112,15 +115,18 @@ fun GrammarTestScreen(
         "${lvl}_$cat"
     }
 
-    val targetTotalQuestions = remember(scopedGrammarList) {
+    val targetTotalQuestions = remember(scopedGrammarList, quizQuestions) {
         val prefCount = com.obenkyou.pro.data.AppPreferences.getTestQuestionCount(context)
-        if (scopedGrammarList.isNotEmpty()) minOf(prefCount, scopedGrammarList.size) else prefCount
+        val poolSize = if (quizQuestions.isNotEmpty()) quizQuestions.size else scopedGrammarList.size
+        if (poolSize > 0) minOf(prefCount, poolSize) else prefCount
     }
 
     val session = rememberTestSession("GRAMMAR", sessionModeLabel, customTotal = targetTotalQuestions)
     var streak by remember { mutableIntStateOf(0) }
 
     var currentTarget by remember { mutableStateOf<GrammarEntity?>(null) }
+    var currentQuestion by remember { mutableStateOf<QuizQuestionEntity?>(null) }
+    var testedQuestionIds by remember { mutableStateOf(setOf<String>()) }
     var currentCorrectAnswer by remember { mutableStateOf("") }
     var choices by remember { mutableStateOf<List<String>>(emptyList()) }
     var selectedChoice by remember { mutableStateOf<String?>(null) }
@@ -135,29 +141,53 @@ fun GrammarTestScreen(
     val scrollState = rememberScrollState()
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
 
+    // Setelah menjawab, gulir minimal agar pilihan jawaban (termasuk jawaban benar)
+    // terlihat di atas drawer jawaban (tanpa menggeser pertanyaan keluar layar).
+    LaunchedEffect(activeFeedback) {
+        if (activeFeedback != null) {
+            kotlinx.coroutines.delay(160)
+            runCatching { bringIntoViewRequester.bringIntoView() }
+        }
+    }
+
     fun loadNewQuestion() {
-        if (scopedGrammarList.isEmpty()) return
+        if (scopedGrammarList.isEmpty() && quizQuestions.isEmpty()) return
         selectedChoice = null
         activeFeedback = null
         showConfetti = false
 
-        // Sampling tanpa pengembalian: saring item yang sudah diuji pada sesi ini agar 0% duplikasi
-        val testedIds = session.testedItems.map { it.itemId }.toSet()
-        val availableList = scopedGrammarList.filter { it.id !in testedIds }
-        val pool = if (availableList.isNotEmpty()) availableList else scopedGrammarList
+        if (quizQuestions.isNotEmpty()) {
+            val available = quizQuestions.filter { it.id !in testedQuestionIds }
+            val pool = if (available.isNotEmpty()) available else quizQuestions
+            val chosen = StatisticalWeightEngine.selectWeightedItem(pool) { q ->
+                statsMap[AppDatabase.statKey("GRAMMAR", q.targetItemId)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
+            } ?: pool.random()
 
-        val target = StatisticalWeightEngine.selectWeightedItem(pool) { item ->
-            statsMap[AppDatabase.statKey("GRAMMAR", item.id)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
-        } ?: pool.random()
+            currentQuestion = chosen
+            testedQuestionIds = testedQuestionIds + chosen.id
+            val target = allGrammarList.find { it.id == chosen.targetItemId } ?: scopedGrammarList.firstOrNull()
+            currentTarget = target
+            currentCorrectAnswer = chosen.correctAnswer
+            choices = chosen.getOptionsList().shuffled()
+        } else {
+            val testedIds = session.testedItems.map { it.itemId }.toSet()
+            val availableList = scopedGrammarList.filter { it.id !in testedIds }
+            val pool = if (availableList.isNotEmpty()) availableList else scopedGrammarList
 
-        currentTarget = target
-        val options = target.getOptionsList()
-        currentCorrectAnswer = if (options.isNotEmpty()) options.first() else ""
-        choices = if (options.isNotEmpty()) options.shuffled() else listOf("A", "B", "C", "D")
+            val target = StatisticalWeightEngine.selectWeightedItem(pool) { item ->
+                statsMap[AppDatabase.statKey("GRAMMAR", item.id)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
+            } ?: pool.random()
+
+            currentTarget = target
+            currentQuestion = null
+            val options = target.getOptionsList()
+            currentCorrectAnswer = if (options.isNotEmpty()) options.first() else ""
+            choices = if (options.isNotEmpty()) options.shuffled() else listOf("A", "B", "C", "D")
+        }
     }
 
-    LaunchedEffect(scopedGrammarList) {
-        if (scopedGrammarList.isNotEmpty() && currentTarget == null) {
+    LaunchedEffect(scopedGrammarList, quizQuestions) {
+        if ((scopedGrammarList.isNotEmpty() || quizQuestions.isNotEmpty()) && currentTarget == null) {
             loadNewQuestion()
         }
     }
@@ -209,9 +239,13 @@ fun GrammarTestScreen(
                             feedback = feedback,
                             allKanjiMap = kanjiMap,
                             onOpenLearn = { /* noop */ },
+                            externalCancelAutoNext = showAiSensei,
                             onNextQuestion = {
                                 if (session.isComplete) {
                                     session.finish()
+                                    ObenkyouApp.instance.appScope.launch {
+                                        database.commitSessionAnswers("GRAMMAR", session.testedItems)
+                                    }
                                     HistoryStore.appendAll(
                                         context,
                                         session.testedItems.map {
@@ -231,8 +265,8 @@ fun GrammarTestScreen(
                                 }
                             },
                             onAskAi = {
-                                aiTargetItem = currentTarget?.title ?: it
-                                aiTargetDetail = "Rumus: ${currentTarget?.formula}. Makna: ${currentTarget?.meaningId}. Soal: ${currentTarget?.testQuestionJa}. Pembahasan: ${currentTarget?.testExplanation}"
+                                aiTargetItem = currentTarget?.title ?: (currentQuestion?.targetItemId ?: it)
+                                aiTargetDetail = "Rumus: ${currentTarget?.formula}. Makna: ${currentQuestion?.translationId ?: currentTarget?.meaningId}. Soal: ${currentQuestion?.questionJa ?: currentTarget?.testQuestionJa}. Pembahasan: ${currentQuestion?.explanation ?: currentTarget?.testExplanation}"
                                 showAiSensei = true
                             }
                         )
@@ -249,7 +283,7 @@ fun GrammarTestScreen(
                     total = session.total,
                     testedItems = session.testedItems,
                     inputSessionBonus = session.sessionBonus,
-                    onRestart = { session.restart(); loadNewQuestion() },
+                    onRestart = { testedQuestionIds = emptySet(); session.restart(); loadNewQuestion() },
                     onFinish = { session.restart(); onBack() },
                     modifier = Modifier.padding(paddingValues)
                 )
@@ -318,13 +352,13 @@ fun GrammarTestScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = currentItem.category,
+                                            text = currentQuestion?.category ?: currentItem.category,
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = palette.accent
                                         )
                                         Text(
-                                            text = "JLPT N${currentItem.jlptLevel}",
+                                            text = "JLPT N${currentQuestion?.jlptLevel ?: currentItem.jlptLevel}",
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = palette.primary
@@ -333,8 +367,8 @@ fun GrammarTestScreen(
 
                                     Spacer(modifier = Modifier.height(12.dp))
 
-                                    val questionPrompt = if (currentItem.testQuestionJa.isNotBlank()) currentItem.testQuestionJa
-                                    else currentItem.exampleJa
+                                    val questionPrompt = currentQuestion?.questionJa
+                                        ?: (if (currentItem.testQuestionJa.isNotBlank()) currentItem.testQuestionJa else currentItem.exampleJa)
 
                                     Text(
                                         text = questionPrompt,
@@ -347,11 +381,12 @@ fun GrammarTestScreen(
 
                                     Spacer(modifier = Modifier.height(8.dp))
 
-                                    val questionTranslation = if (currentItem.testQuestionJa.isNotBlank()) {
-                                        GrammarTestQuestions.getTranslation(currentItem.id, currentItem.meaningId)
-                                    } else {
-                                        currentItem.exampleId
-                                    }
+                                    val questionTranslation = currentQuestion?.translationId
+                                        ?: (if (currentItem.testQuestionJa.isNotBlank()) {
+                                            GrammarTestQuestions.getTranslation(currentItem.id, currentItem.meaningId)
+                                        } else {
+                                            currentItem.exampleId
+                                        })
 
                                     Text(
                                         text = questionTranslation,
@@ -439,67 +474,69 @@ fun GrammarTestScreen(
                                                         soundManager.playCorrectChime(streak)
                                                     }
                                                     showConfetti = true
-                                                    ObenkyouApp.instance.appScope.launch {
-                                                        val res = database.recordAnswer("GRAMMAR", target.id, true)
-                                                        val isMastered = res.oldWeight < 20
-                                                        val awardedXp = ObenkyouApp.instance.onCorrectAnswer(
-                                                            baseXp = XpEngine.getBaseXp(XpEngine.Module.GRAMMAR, jlptLevel = target.jlptLevel),
-                                                            isAlreadyMastered = isMastered
-                                                        )
-                                                        floatingText = when {
-                                                            isMastered -> if (streak >= 3) "x$streak COMBO! (Mahir)" else "Mahir (0 XP)"
-                                                             streak >= 3 -> "x$streak COMBO! +${awardedXp} XP"
-                                                            else -> "+${awardedXp} XP"
-                                                        }
-                                                        session.recordItemResult(
-                                                            itemId = target.id,
-                                                            displayName = target.title,
-                                                            subtext = target.meaningId,
-                                                            wasCorrect = true,
-                                                            oldWeight = res.oldWeight,
-                                                            newWeight = res.newWeight,
-                                                            correctAnswer = currentCorrectAnswer,
-                                                            selectedAnswer = choice,
-                                                            earnedXp = awardedXp
-                                                        )
-                                                        showConfetti = true
+                                                    val statKey = AppDatabase.statKey("GRAMMAR", target.id)
+                                                    val stat = statsEntityMap[statKey]
+                                                    val prevCorrect = stat?.correctCount ?: 0
+                                                    val prevWrong = stat?.wrongCount ?: 0
+                                                    val oldWeight = stat?.statisticalWeight ?: StatisticalWeightEngine.INITIAL_WEIGHT
+                                                    val newWeight = StatisticalWeightEngine.calculateCorrectWeight(oldWeight, prevCorrect, prevWrong)
+                                                    val isMastered = oldWeight < 20
+                                                    val awardedXp = ObenkyouApp.instance.onCorrectAnswer(
+                                                        baseXp = XpEngine.getBaseXp(XpEngine.Module.GRAMMAR, jlptLevel = target.jlptLevel),
+                                                        isAlreadyMastered = isMastered
+                                                    )
+                                                    floatingText = when {
+                                                        isMastered -> if (streak >= 3) "x$streak COMBO! (Mahir)" else "Mahir (0 XP)"
+                                                        streak >= 3 -> "x$streak COMBO! +${awardedXp} XP"
+                                                        else -> "+${awardedXp} XP"
                                                     }
+                                                    session.recordItemResult(
+                                                        itemId = target.id,
+                                                        displayName = target.title,
+                                                        subtext = currentQuestion?.translationId ?: target.meaningId,
+                                                        wasCorrect = true,
+                                                        oldWeight = oldWeight,
+                                                        newWeight = newWeight,
+                                                        correctAnswer = currentCorrectAnswer,
+                                                        selectedAnswer = choice,
+                                                        earnedXp = awardedXp
+                                                    )
+                                                    showConfetti = true
                                                 } else {
                                                     streak = 0
                                                     showConfetti = false
                                                     soundManager.playWrongThud()
                                                     ObenkyouApp.instance.onWrongAnswer()
-                                                    ObenkyouApp.instance.appScope.launch {
-                                                        val res = database.recordAnswer("GRAMMAR", target.id, false)
-                                                        session.recordItemResult(
-                                                             itemId = target.id,
-                                                             displayName = target.title,
-                                                             subtext = target.meaningId,
-                                                             wasCorrect = false,
-                                                             oldWeight = res.oldWeight,
-                                                             newWeight = res.newWeight,
-                                                             correctAnswer = currentCorrectAnswer,
-                                                             selectedAnswer = choice,
-                                                             earnedXp = 0
-                                                        )
-                                                    }
+                                                    val statKey = AppDatabase.statKey("GRAMMAR", target.id)
+                                                    val stat = statsEntityMap[statKey]
+                                                    val prevCorrect = stat?.correctCount ?: 0
+                                                    val prevWrong = stat?.wrongCount ?: 0
+                                                    val oldWeight = stat?.statisticalWeight ?: StatisticalWeightEngine.INITIAL_WEIGHT
+                                                    val newWeight = StatisticalWeightEngine.calculateWrongWeight(oldWeight, prevCorrect, prevWrong)
+                                                    session.recordItemResult(
+                                                        itemId = target.id,
+                                                        displayName = target.title,
+                                                        subtext = currentQuestion?.translationId ?: target.meaningId,
+                                                        wasCorrect = false,
+                                                        oldWeight = oldWeight,
+                                                        newWeight = newWeight,
+                                                        correctAnswer = currentCorrectAnswer,
+                                                        selectedAnswer = choice,
+                                                        earnedXp = 0
+                                                    )
                                                 }
 
                                                 activeFeedback = AnswerFeedbackData(
                                                     isCorrect = isCorrect,
                                                     selectedItem = choice,
-                                                    readingKana = target.formula,
-                                                    readingRomaji = target.category,
-                                                    meaningId = if (isCorrect) "Tepat! (${target.title})" else "Bukan pilihan tepat untuk pola ini",
-                                                    meaningEn = target.testExplanation.ifBlank { target.explanationId },
+                                                    readingKana = currentQuestion?.questionKana ?: target.formula,
+                                                    readingRomaji = target.formula,
+                                                    meaningId = if (isCorrect) "Tepat! (${target.title})" else (currentQuestion?.translationId ?: "Bukan pilihan tepat untuk pola ini"),
+                                                    meaningEn = currentQuestion?.explanation ?: target.testExplanation.ifBlank { target.explanationId },
                                                     correctItem = if (!isCorrect) currentCorrectAnswer else null,
-                                                    correctMeaningId = if (!isCorrect) "Rumus: ${target.formula}" else null,
-                                                    correctMeaningEn = if (!isCorrect) target.testExplanation.ifBlank { target.explanationId } else null
+                                                    correctMeaningId = if (!isCorrect) (currentQuestion?.translationId ?: "Rumus: ${target.formula}") else null,
+                                                    correctMeaningEn = if (!isCorrect) (currentQuestion?.explanation ?: target.testExplanation.ifBlank { target.explanationId }) else null
                                                 )
-
-                                                scope.launch {
-                                                    bringIntoViewRequester.bringIntoView()
-                                                }
                                             }
                                     ) {
                                         Card(

@@ -84,13 +84,10 @@ fun Modifier.entrance(
     delayMillis: Int = 0,
     enabled: Boolean = true
 ): Modifier {
-    val progress = remember { Animatable(if (enabled) 0f else 1f) }
-    LaunchedEffect(enabled) {
-        if (!enabled) {
-            progress.snapTo(1f)
-            return@LaunchedEffect
-        }
-        progress.snapTo(0f)
+    if (!enabled) return this
+
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
         if (delayMillis > 0) delay(delayMillis.toLong())
         progress.animateTo(
             targetValue = 1f,
@@ -145,53 +142,54 @@ private fun GraphicsLayerScope.applyEntrance(
     width: Float,
     height: Float
 ) {
+    val clampedAlpha = t.coerceIn(0f, 1f)
     when (animation) {
-        EntranceAnimation.FADE_IN -> alpha = t
+        EntranceAnimation.FADE_IN -> alpha = clampedAlpha
 
         EntranceAnimation.FADE_IN_UP -> {
-            alpha = t
+            alpha = clampedAlpha
             translationY = (1f - t) * height * 0.25f
         }
 
         EntranceAnimation.FADE_IN_DOWN -> {
-            alpha = t
+            alpha = clampedAlpha
             translationY = -(1f - t) * height * 0.25f
         }
 
         EntranceAnimation.FADE_IN_LEFT -> {
-            alpha = t
+            alpha = clampedAlpha
             translationX = -(1f - t) * width * 0.25f
         }
 
         EntranceAnimation.FADE_IN_RIGHT -> {
-            alpha = t
+            alpha = clampedAlpha
             translationX = (1f - t) * width * 0.25f
         }
 
         EntranceAnimation.BOUNCE_IN -> {
-            alpha = t
+            alpha = clampedAlpha
             scaleX = 0.4f + 0.6f * t
             scaleY = 0.4f + 0.6f * t
         }
 
         EntranceAnimation.BOUNCE_IN_UP -> {
-            alpha = t
-            translationY = (1f - t) * height * 0.6f
+            alpha = clampedAlpha
+            translationY = (1f - t) * height * 0.25f
         }
 
         EntranceAnimation.BOUNCE_IN_DOWN -> {
-            alpha = t
-            translationY = -(1f - t) * height * 0.6f
+            alpha = clampedAlpha
+            translationY = -(1f - t) * height * 0.25f
         }
 
         EntranceAnimation.BOUNCE_IN_LEFT -> {
-            alpha = t
-            translationX = -(1f - t) * width * 0.6f
+            alpha = clampedAlpha
+            translationX = -(1f - t) * width * 0.25f
         }
 
         EntranceAnimation.BOUNCE_IN_RIGHT -> {
-            alpha = t
-            translationX = (1f - t) * width * 0.6f
+            alpha = clampedAlpha
+            translationX = (1f - t) * width * 0.25f
         }
 
         EntranceAnimation.SLIDE_IN_UP -> translationY = (1f - t) * height
@@ -200,30 +198,30 @@ private fun GraphicsLayerScope.applyEntrance(
         EntranceAnimation.SLIDE_IN_RIGHT -> translationX = (1f - t) * width
 
         EntranceAnimation.ZOOM_IN -> {
-            alpha = t
+            alpha = clampedAlpha
             scaleX = 0.3f + 0.7f * t
             scaleY = 0.3f + 0.7f * t
         }
 
         EntranceAnimation.ZOOM_IN_UP -> {
-            alpha = t
+            alpha = clampedAlpha
             scaleX = 0.3f + 0.7f * t
             scaleY = 0.3f + 0.7f * t
-            translationY = (1f - t) * height * 0.3f
+            translationY = (1f - t) * height * 0.25f
         }
 
         EntranceAnimation.FLIP_IN_X -> {
-            alpha = t
+            alpha = clampedAlpha
             rotationX = -90f * (1f - t)
         }
 
         EntranceAnimation.FLIP_IN_Y -> {
-            alpha = t
+            alpha = clampedAlpha
             rotationY = -90f * (1f - t)
         }
 
         EntranceAnimation.ROTATE_IN -> {
-            alpha = t
+            alpha = clampedAlpha
             rotationZ = -200f * (1f - t)
             scaleX = 0.5f + 0.5f * t
             scaleY = 0.5f + 0.5f * t

@@ -205,6 +205,14 @@ object AppPreferences {
         return streak
     }
 
+    private const val KEY_SPEED_DEMON_UNLOCKED = "speed_demon_unlocked"
+
+    fun hasSpeedDemon(context: Context): Boolean = prefs(context).getBoolean(KEY_SPEED_DEMON_UNLOCKED, false)
+
+    fun setSpeedDemon(context: Context, unlocked: Boolean = true) {
+        prefs(context).edit().putBoolean(KEY_SPEED_DEMON_UNLOCKED, unlocked).apply()
+    }
+
     /**
      * Jumlah soal per sesi tes untuk semua modul (Kanji, Kosakata, Kana, Partikel, Angka).
      * Minimal 20, maksimal 50 soal. Default 20.

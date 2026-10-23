@@ -120,6 +120,7 @@ fun RecogniseKanjiTestScreen(
     val kanjiList by database.kanjiDao().getAllKanji().collectAsState(initial = emptyList())
     val userStats by database.userStatDao().getStatsByCategory("KANJI").collectAsState(initial = emptyList())
     val statsMap = remember(userStats) { userStats.associateBy({ it.itemId }, { it.statisticalWeight }) }
+    val statsEntityMap = remember(userStats) { userStats.associateBy { it.itemId } }
     val kanjiMap = remember(kanjiList) { kanjiList.associateBy { it.kanji } }
 
     val activeKanjiList = remember(kanjiList, levelType, selectedLevelValue) {
@@ -247,9 +248,13 @@ fun RecogniseKanjiTestScreen(
                         feedback = activeFeedback!!,
                         allKanjiMap = kanjiMap,
                         onOpenLearn = { overlayChain.clear(); overlayChain.add(it) },
+                        externalCancelAutoNext = overlayChain.isNotEmpty() || showAiSensei || fullTextDetail != null,
                         onNextQuestion = {
                             if (session.isComplete) {
                                 session.finish()
+                                ObenkyouApp.instance.appScope.launch {
+                                    database.commitSessionAnswers("KANJI", session.testedItems)
+                                }
                                 HistoryStore.appendAll(
                                     context,
                                     session.testedItems.map {
@@ -442,6 +447,7 @@ fun RecogniseKanjiTestScreen(
                                         .fillMaxWidth()
                                         .bounceClick(
                                             enabled = selectedChoice == null,
+                                            longClickEnabled = selectedChoice != null,
                                             onLongClick = {
                                                 fullTextDetail = FullTextDetailData(
                                                     title = choice.kanji,
@@ -470,43 +476,49 @@ fun RecogniseKanjiTestScreen(
                                                     jlptLevel = target.jlptLevel,
                                                     grade = target.grade
                                                 )
-                                                ObenkyouApp.instance.appScope.launch {
-                                                    val res = database.recordAnswer("KANJI", target.kanji, true)
-                                                    val isMastered = res.oldWeight < 20
-                                                    val awardedXp = ObenkyouApp.instance.onCorrectAnswer(baseXp = baseXp, isAlreadyMastered = isMastered)
-                                                    floatingText = when {
-                                                        isMastered -> if (streak >= 3) "x$streak COMBO! (Mahir)" else "Mahir (0 XP)"
-                                                        streak >= 3 -> "x$streak COMBO! +${awardedXp} XP"
-                                                        else -> "+${awardedXp} XP"
-                                                    }
-                                                    session.recordItemResult(
-                                                        itemId = target.kanji,
-                                                        displayName = target.kanji,
-                                                        subtext = target.meaningId,
-                                                        wasCorrect = true,
-                                                        oldWeight = res.oldWeight,
-                                                        newWeight = res.newWeight,
-                                                        correctAnswer = target.meaningId,
-                                                        earnedXp = awardedXp
-                                                    )
+                                                val statKey = AppDatabase.statKey("KANJI", target.kanji)
+                                                val stat = statsEntityMap[statKey]
+                                                val prevCorrect = stat?.correctCount ?: 0
+                                                val prevWrong = stat?.wrongCount ?: 0
+                                                val oldWeight = stat?.statisticalWeight ?: StatisticalWeightEngine.INITIAL_WEIGHT
+                                                val newWeight = StatisticalWeightEngine.calculateCorrectWeight(oldWeight, prevCorrect, prevWrong)
+                                                val isMastered = oldWeight < 20
+                                                val awardedXp = ObenkyouApp.instance.onCorrectAnswer(baseXp = baseXp, isAlreadyMastered = isMastered)
+                                                floatingText = when {
+                                                    isMastered -> if (streak >= 3) "x$streak COMBO! (Mahir)" else "Mahir (0 XP)"
+                                                    streak >= 3 -> "x$streak COMBO! +${awardedXp} XP"
+                                                    else -> "+${awardedXp} XP"
                                                 }
+                                                session.recordItemResult(
+                                                    itemId = target.kanji,
+                                                    displayName = target.kanji,
+                                                    subtext = target.meaningId,
+                                                    wasCorrect = true,
+                                                    oldWeight = oldWeight,
+                                                    newWeight = newWeight,
+                                                    correctAnswer = target.meaningId,
+                                                    earnedXp = awardedXp
+                                                )
                                             } else {
                                                 streak = 0
                                                 soundManager.playWrongThud()
                                                 ObenkyouApp.instance.onWrongAnswer()
-                                                    ObenkyouApp.instance.appScope.launch {
-                                                    val res = database.recordAnswer("KANJI", target.kanji, false)
-                                                    session.recordItemResult(
-                                                        itemId = target.kanji,
-                                                        displayName = target.kanji,
-                                                        subtext = target.meaningId,
-                                                        wasCorrect = false,
-                                                        oldWeight = res.oldWeight,
-                                                        newWeight = res.newWeight,
-                                                        correctAnswer = target.meaningId,
-                                                        selectedAnswer = choice.meaningId
-                                                    )
-                                                }
+                                                val statKey = AppDatabase.statKey("KANJI", target.kanji)
+                                                val stat = statsEntityMap[statKey]
+                                                val prevCorrect = stat?.correctCount ?: 0
+                                                val prevWrong = stat?.wrongCount ?: 0
+                                                val oldWeight = stat?.statisticalWeight ?: StatisticalWeightEngine.INITIAL_WEIGHT
+                                                val newWeight = StatisticalWeightEngine.calculateWrongWeight(oldWeight, prevCorrect, prevWrong)
+                                                session.recordItemResult(
+                                                    itemId = target.kanji,
+                                                    displayName = target.kanji,
+                                                    subtext = target.meaningId,
+                                                    wasCorrect = false,
+                                                    oldWeight = oldWeight,
+                                                    newWeight = newWeight,
+                                                    correctAnswer = target.meaningId,
+                                                    selectedAnswer = choice.meaningId
+                                                )
                                             }
 
                                             activeFeedback = AnswerFeedbackData(
@@ -556,20 +568,22 @@ fun RecogniseKanjiTestScreen(
 
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                text = choice.meaningId,
+                                                text = choice.meaningEn,
                                                 fontSize = 15.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = palette.textPrimary,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
-                                            Text(
-                                                text = choice.meaningEn,
-                                                fontSize = 12.sp,
-                                                color = palette.textSecondary,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
+                                            if (choice.meaningId.isNotBlank()) {
+                                                Text(
+                                                    text = choice.meaningId,
+                                                    fontSize = 12.sp,
+                                                    color = palette.textSecondary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
                                         }
 
                                         Spacer(modifier = Modifier.width(10.dp))

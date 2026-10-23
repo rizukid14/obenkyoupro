@@ -66,6 +66,8 @@ import com.obenkyou.pro.ObenkyouApp
 import com.obenkyou.pro.data.AppPreferences
 import com.obenkyou.pro.domain.engine.GeminiSenseiService
 import com.obenkyou.pro.domain.engine.SoundEffectManager
+import com.obenkyou.pro.ui.animations.EntranceAnimation
+import com.obenkyou.pro.ui.animations.entrance
 import com.obenkyou.pro.ui.components.ThemeSelectorBottomSheet
 import com.obenkyou.pro.ui.components.bounceClick
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
@@ -126,6 +128,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             // ---- Tema Estetik (KanaDojo / Monkeytype) ----
             Card(
                 modifier = Modifier
+                    .entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 0)
                     .fillMaxWidth()
                     .bounceClick(scaleDown = 0.98f) { showThemeSelector = true },
                 colors = CardDefaults.cardColors(containerColor = palette.surface),
@@ -227,7 +230,9 @@ fun SettingsScreen(onBack: () -> Unit) {
 
             // ---- Target Belajar Harian (20 - 100 Soal) ----
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 40)
+                    .fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = palette.surface),
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, palette.outline)
@@ -370,7 +375,9 @@ fun SettingsScreen(onBack: () -> Unit) {
 
             // ---- Jumlah Soal per Sesi Tes ----
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 80)
+                    .fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = palette.surface),
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, palette.accent.copy(alpha = 0.45f))
@@ -473,7 +480,9 @@ fun SettingsScreen(onBack: () -> Unit) {
 
             // ---- Audio & Efek Suara (SFX) ----
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 120)
+                    .fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = palette.surface),
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, palette.outline)
@@ -583,7 +592,9 @@ fun SettingsScreen(onBack: () -> Unit) {
 
             // ---- AI Sensei Assistant ----
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 160)
+                    .fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = palette.surface),
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, palette.outline)
@@ -641,13 +652,17 @@ fun SettingsScreen(onBack: () -> Unit) {
             Spacer(modifier = Modifier.height(16.dp))
 
             // ---- Reset Progres & Riwayat (aksi destruktif, selalu dengan konfirmasi) ----
-            ResetProgressSection()
+            ResetProgressSection(
+                modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 200)
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
             // ---- Tentang & Lisensi ----
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 240)
+                    .fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = palette.surface),
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, palette.outline)

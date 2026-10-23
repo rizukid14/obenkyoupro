@@ -86,5 +86,6 @@ data class SessionXpBreakdown(
     val completionBonus: Int,
     val accuracyBonus: Int,
     val perfectClearBonus: Int,
+    val speedBonus: Int = 0,
     val totalBonusXp: Int
 )

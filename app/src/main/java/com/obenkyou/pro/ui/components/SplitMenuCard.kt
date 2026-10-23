@@ -101,7 +101,8 @@ fun SplitMenuCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val indicatorColor = if (masteryCounts.masteredCount > 0) {
+                    val isFullyMastered = masteryCounts.totalCount > 0 && masteryCounts.masteredCount == masteryCounts.totalCount
+                val indicatorColor = if (isFullyMastered || masteryCounts.masteredCount > 0) {
                         palette.masteryMastered
                     } else if (activeLearning > 0) {
                         palette.masteryReview
@@ -117,7 +118,9 @@ fun SplitMenuCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = if (masteryCounts.masteredCount > 0) {
+                        text = if (isFullyMastered) {
+                            "100% Dikuasai Sempurna (${masteryCounts.totalCount}/${masteryCounts.totalCount})"
+                        } else if (masteryCounts.masteredCount > 0) {
                             "Dikuasai: ${masteryCounts.masteredCount} / ${masteryCounts.totalCount}"
                         } else if (activeLearning > 0) {
                             "Dipelajari: $activeLearning / ${masteryCounts.totalCount}"
@@ -126,7 +129,7 @@ fun SplitMenuCard(
                         },
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = palette.textPrimary
+                        color = if (isFullyMastered) palette.masteryMastered else palette.textPrimary
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(

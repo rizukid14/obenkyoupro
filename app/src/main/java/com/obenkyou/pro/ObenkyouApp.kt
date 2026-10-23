@@ -42,13 +42,14 @@ class ObenkyouApp : Application() {
         // Sinkronisasi dataset master dan pulihkan otomatis progres jika diperlukan
         appScope.launch {
             try {
-                // Auto-sync dataset referensi (partikel, tata bahasa & perbaikan kosakata) dari asset ke database lokal
-                val currentVersion = 5
+                // Auto-sync dataset referensi (partikel, tata bahasa, kosakata & bank soal 536 item) dari asset ke database lokal
+                val currentVersion = 6
                 val lastVersion = AppPreferences.getCatalogSyncVersion(this@ObenkyouApp)
                 val grammarCount = database.grammarDao().getGrammarCount()
                 val particleCount = database.particleDao().getParticlesCount()
+                val quizCount = database.quizQuestionDao().getTotalQuestionCount()
 
-                if (lastVersion < currentVersion || grammarCount < 82 || particleCount < 35) {
+                if (lastVersion < currentVersion || grammarCount < 82 || particleCount < 35 || quizCount < 500) {
                     database.syncCatalogFromAsset(this@ObenkyouApp)
                     AppPreferences.setCatalogSyncVersion(this@ObenkyouApp, currentVersion)
                 }
@@ -83,27 +84,36 @@ class ObenkyouApp : Application() {
     /**
      * Hitung murni rincian bonus akhir sesi tes tanpa efek samping penambahan XP.
      */
-    fun calculateSessionCompletionXp(totalQuestions: Int, correctCount: Int): SessionXpBreakdown {
+    fun calculateSessionCompletionXp(
+        totalQuestions: Int,
+        correctCount: Int,
+        speedBonus: Int = 0
+    ): SessionXpBreakdown {
         val accuracy = if (totalQuestions > 0) (correctCount * 100) / totalQuestions else 0
         val completionBonus = if (totalQuestions >= 10) 20 else 0
         val accuracyBonus = if (totalQuestions >= 10 && accuracy >= 80 && accuracy < 100) 30 else 0
         val perfectClearBonus = if (totalQuestions >= 5 && accuracy == 100) 100 else 0
-        val totalBonus = completionBonus + accuracyBonus + perfectClearBonus
+        val totalBonus = completionBonus + accuracyBonus + perfectClearBonus + speedBonus
 
         return SessionXpBreakdown(
             completionBonus = completionBonus,
             accuracyBonus = accuracyBonus,
             perfectClearBonus = perfectClearBonus,
+            speedBonus = speedBonus,
             totalBonusXp = totalBonus
         )
     }
 
     /**
-     * Evaluasi dan berikan bonus akhir sesi tes (Completion, Accuracy, Perfect Clear).
+     * Evaluasi dan berikan bonus akhir sesi tes (Completion, Accuracy, Perfect Clear, Speed Bonus).
      * HANYA dipanggil satu kali saat event sesi selesai (session.finish()).
      */
-    fun awardSessionCompletionXp(totalQuestions: Int, correctCount: Int): SessionXpBreakdown {
-        val breakdown = calculateSessionCompletionXp(totalQuestions, correctCount)
+    fun awardSessionCompletionXp(
+        totalQuestions: Int,
+        correctCount: Int,
+        speedBonus: Int = 0
+    ): SessionXpBreakdown {
+        val breakdown = calculateSessionCompletionXp(totalQuestions, correctCount, speedBonus)
         if (breakdown.totalBonusXp > 0) {
             AppPreferences.addXp(this, breakdown.totalBonusXp)
         }

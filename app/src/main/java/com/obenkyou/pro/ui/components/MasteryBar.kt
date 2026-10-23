@@ -5,7 +5,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +20,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -82,45 +89,95 @@ fun MasteryBar(
         label = "anim_gray"
     )
 
+    val isFullyMastered = counts.totalCount > 0 && counts.masteredCount == counts.totalCount
+
+    val infiniteTransition = rememberInfiniteTransition(label = "mastery_shimmer")
+    val shimmerTranslate by infiniteTransition.animateFloat(
+        initialValue = -1f,
+        targetValue = 2f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "shimmer_translate"
+    )
+
     val sumWeight = (if (counts.masteredCount > 0) animGreen else 0f) +
         (if (counts.goodCount > 0) animYellow else 0f) +
         (if (counts.reviewCount > 0) animOrange else 0f) +
         (if (counts.hardCount > 0) animRed else 0f) +
         (if (counts.unseenCount > 0) animGray else 0f)
 
-    BoxWithConstraints(
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .height(height.dp)
             .clip(RoundedCornerShape(8.dp))
             .background(palette.surfaceVariant)
     ) {
-        // Layer 1: Segmen Bar Warna (Background)
+                // Layer 1: Segmen Bar Warna (Background)
         Row(
             modifier = Modifier.fillMaxSize(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (counts.masteredCount > 0) {
-                MasterySegment(weight = animGreen, color = palette.masteryMastered)
+            if (isFullyMastered) {
+                MasterySegment(weight = 1f, color = palette.masteryMastered)
+            } else {
+                if (counts.masteredCount > 0) {
+                    MasterySegment(weight = animGreen, color = palette.masteryMastered)
+                }
+                if (counts.goodCount > 0) {
+                    MasterySegment(weight = animYellow, color = palette.masteryGood)
+                }
+                if (counts.reviewCount > 0) {
+                    MasterySegment(weight = animOrange, color = palette.masteryReview)
+                }
+                if (counts.hardCount > 0) {
+                    MasterySegment(weight = animRed, color = palette.masteryHard)
+                }
+                if (counts.unseenCount > 0) {
+                    MasterySegment(weight = animGray, color = palette.masteryEmpty)
+                }
             }
-            if (counts.goodCount > 0) {
-                MasterySegment(weight = animYellow, color = palette.masteryGood)
-            }
-            if (counts.reviewCount > 0) {
-                MasterySegment(weight = animOrange, color = palette.masteryReview)
-            }
-            if (counts.hardCount > 0) {
-                MasterySegment(weight = animRed, color = palette.masteryHard)
-            }
-            if (counts.unseenCount > 0) {
-                MasterySegment(weight = animGray, color = palette.masteryEmpty)
-            }
+        }
+
+        // Layer 1.5: Efek Shimmer Kilau Halus khusus 100% Mahir
+        if (isFullyMastered) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawWithCache {
+                        val width = size.width
+                        val sheenWidth = width * 0.45f
+                        val startX = shimmerTranslate * (width + sheenWidth) - sheenWidth
+                        val endX = startX + sheenWidth
+
+                        val brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0f),
+                                Color.White.copy(alpha = 0.38f),
+                                Color.White.copy(alpha = 0f)
+                            ),
+                            start = Offset(startX, 0f),
+                            end = Offset(endX, size.height)
+                        )
+
+                        onDrawWithContent {
+                            drawContent()
+                            drawRect(brush = brush)
+                        }
+                    }
+            )
         }
 
         // Layer 2: Counter transparan di DEPAN layer progress bar (Terpusat, tanpa pembungkus div/box)
         if (height >= 14 && counts.totalCount > 0) {
             val studied = counts.totalCount - counts.unseenCount
-            val counterText = "$studied / ${counts.totalCount}"
+            val counterText = if (isFullyMastered) {
+                "$studied / ${counts.totalCount}  •  100% Mahir"
+            } else {
+                "$studied / ${counts.totalCount}"
+            }
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center

@@ -1,13 +1,18 @@
 package com.obenkyou.pro.ui.learn
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +28,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.horizontalScroll
@@ -84,6 +94,19 @@ import com.obenkyou.pro.ui.animations.entrance
 import com.obenkyou.pro.ui.components.bounceClick
 import com.obenkyou.pro.ui.components.masteryColorForWeight
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
+
+private val kanjiGridNoFontPaddingStyle = TextStyle(
+    platformStyle = PlatformTextStyle(includeFontPadding = false)
+)
+
+@Immutable
+data class KanjiGridUiModel(
+    val kanji: String,
+    val readingText: String,
+    val cleanMeaning: String,
+    val weight: Int,
+    val hasTested: Boolean
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -199,6 +222,34 @@ fun KanjiListScreen(
         }
     }
 
+    val gridItems = remember(filteredKanji, statsEntityMap) {
+        filteredKanji.map { item ->
+            val statKey = AppDatabase.statKey("KANJI", item.kanji)
+            val stat = statsEntityMap[statKey]
+            val weight = stat?.statisticalWeight ?: 100
+            val hasTested = stat != null && (stat.correctCount > 0 || stat.wrongCount > 0)
+            val firstOn = extractFirstReading(item.onyomi)
+            val firstKun = extractFirstReading(item.kunyomi)
+            val readingText = when {
+                firstOn != null && firstKun != null -> "$firstOn・$firstKun"
+                firstOn != null -> firstOn
+                firstKun != null -> firstKun
+                else -> ""
+            }
+            val cleanMeaning = item.meaningId.ifBlank { item.meaningEn }
+                .split('/', ',').firstOrNull()?.trim() ?: ""
+
+            KanjiGridUiModel(
+                kanji = item.kanji,
+                readingText = readingText,
+                cleanMeaning = cleanMeaning,
+                weight = weight,
+                hasTested = hasTested
+            )
+        }
+    }
+    val gridState = rememberLazyGridState()
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -302,18 +353,27 @@ fun KanjiListScreen(
 
                 LearnMasteryHeaderCard(
                     title = jlptHeaderTitle,
-                    counts = poolMasteryCounts
+                    counts = poolMasteryCounts,
+                    collapsible = true,
+                    initiallyExpanded = false
                 )
 
                 Spacer(modifier = Modifier.height(6.dp))
 
                 // 2. Baris toggle panel filter (karena filter > 1: Level JLPT & Status Penguasaan)
+                val chevronRotation by animateFloatAsState(
+                    targetValue = if (showFilters) 180f else 0f,
+                    animationSpec = tween(250),
+                    label = "chevron_rot"
+                )
+
                 Row(
                     modifier = Modifier
+                        .entrance(EntranceAnimation.FADE_IN_DOWN, durationMillis = 300, delayMillis = 40)
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
                         .background(palette.surfaceVariant)
-                        .clickable { showFilters = !showFilters }
+                        .bounceClick { showFilters = !showFilters }
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -352,72 +412,86 @@ fun KanjiListScreen(
                         }
                     }
                     Icon(
-                        imageVector = if (showFilters) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                        imageVector = Icons.Filled.KeyboardArrowDown,
                         contentDescription = null,
                         tint = palette.textSecondary,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier
+                            .size(20.dp)
+                            .graphicsLayer { rotationZ = chevronRotation }
                     )
                 }
 
-                if (showFilters) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                AnimatedVisibility(
+                    visible = showFilters,
+                    enter = expandVertically(tween(280)) + fadeIn(tween(220)),
+                    exit = shrinkVertically(tween(240)) + fadeOut(tween(180))
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Spacer(modifier = Modifier.height(8.dp))
 
-                    // JLPT Multi-Select Filter Chips (Scrollable horizontal & tidak gepeng)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        listOf(0 to "Semua", 5 to "N5", 4 to "N4", 3 to "N3", 2 to "N2", 1 to "N1").forEach { (level, label) ->
-                            val isSelected = if (level == 0) selectedJlptLevels.isEmpty() else selectedJlptLevels.contains(level)
-                            FilterChip(
-                                selected = isSelected,
-                                onClick = {
-                                    soundManager.playCardTap()
-                                    toggleJlptLevel(level)
-                                },
-                                label = { Text(label, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) },
-                                shape = RoundedCornerShape(10.dp)
-                            )
+                        // JLPT Multi-Select Filter Chips (Scrollable horizontal & tidak gepeng)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            listOf(0 to "Semua", 5 to "N5", 4 to "N4", 3 to "N3", 2 to "N2", 1 to "N1").forEach { (level, label) ->
+                                val isSelected = if (level == 0) selectedJlptLevels.isEmpty() else selectedJlptLevels.contains(level)
+                                val chipInteraction = remember { MutableInteractionSource() }
+                                FilterChip(
+                                    selected = isSelected,
+                                    onClick = {
+                                        soundManager.playCardTap()
+                                        toggleJlptLevel(level)
+                                    },
+                                    label = { Text(label, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) },
+                                    interactionSource = chipInteraction,
+                                    modifier = Modifier.bounce(interactionSource = chipInteraction, scaleDown = 0.94f),
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                            }
                         }
-                    }
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
 
-                    // Mastery Status Filter Chips (Scrollable horizontal & label ringkas - Single Selection)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        listOf(
-                            Triple("ALL", "Semua", null),
-                            Triple("RECENT", "Baru Diuji", Icons.Filled.History to palette.primary),
-                            Triple("MASTERED", "Mahir", Icons.Filled.CheckCircle to palette.masteryMastered),
-                            Triple("LEARNING", "Belajar", Icons.Filled.School to palette.masteryReview),
-                            Triple("HARD", "Sulit", Icons.Filled.PriorityHigh to palette.masteryHard),
-                            Triple("UNSEEN", "Belum Diuji", Icons.Filled.RadioButtonUnchecked to palette.masteryUnseen)
-                        ).forEach { (mKey, label, iconInfo) ->
-                            FilterChip(
-                                selected = selectedMastery == mKey,
-                                onClick = { updateMastery(mKey) },
-                                label = { Text(label, fontSize = 12.sp, fontWeight = if (selectedMastery == mKey) FontWeight.Bold else FontWeight.Medium) },
-                                leadingIcon = if (iconInfo != null) {
-                                    {
-                                        Icon(
-                                            imageVector = iconInfo.first,
-                                            contentDescription = null,
-                                            tint = iconInfo.second,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                    }
-                                } else null,
-                                shape = RoundedCornerShape(10.dp)
-                            )
+                        // Mastery Status Filter Chips (Scrollable horizontal & label ringkas - Single Selection)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            listOf(
+                                Triple("ALL", "Semua", null),
+                                Triple("RECENT", "Baru Diuji", Icons.Filled.History to palette.primary),
+                                Triple("MASTERED", "Mahir", Icons.Filled.CheckCircle to palette.masteryMastered),
+                                Triple("LEARNING", "Belajar", Icons.Filled.School to palette.masteryReview),
+                                Triple("HARD", "Sulit", Icons.Filled.PriorityHigh to palette.masteryHard),
+                                Triple("UNSEEN", "Belum Diuji", Icons.Filled.RadioButtonUnchecked to palette.masteryUnseen)
+                            ).forEach { (mKey, label, iconInfo) ->
+                                val chipInteraction = remember { MutableInteractionSource() }
+                                FilterChip(
+                                    selected = selectedMastery == mKey,
+                                    onClick = { updateMastery(mKey) },
+                                    label = { Text(label, fontSize = 12.sp, fontWeight = if (selectedMastery == mKey) FontWeight.Bold else FontWeight.Medium) },
+                                    leadingIcon = if (iconInfo != null) {
+                                        {
+                                            Icon(
+                                                imageVector = iconInfo.first,
+                                                contentDescription = null,
+                                                tint = iconInfo.second,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
+                                    } else null,
+                                    interactionSource = chipInteraction,
+                                    modifier = Modifier.bounce(interactionSource = chipInteraction, scaleDown = 0.94f),
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -445,21 +519,20 @@ fun KanjiListScreen(
             } else if (isGridView) {
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 76.dp),
+                    state = gridState,
                     contentPadding = PaddingValues(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    items(filteredKanji, key = { it.kanji }) { item ->
-                        val statKey = AppDatabase.statKey("KANJI", item.kanji)
-                        val stat = statsEntityMap[statKey]
-                        val weight = stat?.statisticalWeight ?: 100
-                        val hasTested = stat != null && (stat.correctCount > 0 || stat.wrongCount > 0)
-                        val playEntrance = remember(item.kanji) { animatedKanji.add(item.kanji) }
-                        KanjiGridItem(item = item, weight = weight, hasTested = hasTested, playEntrance = playEntrance, onClick = {
-                            soundManager.playCardTap()
-                            onKanjiSelected(item.kanji)
-                        })
+                    items(gridItems, key = { it.kanji }) { item ->
+                        KanjiGridItem(
+                            item = item,
+                            onClick = {
+                                soundManager.playCardTap()
+                                onKanjiSelected(item.kanji)
+                            }
+                        )
                     }
                 }
             } else {
@@ -487,84 +560,78 @@ fun KanjiListScreen(
 
 @Composable
 fun KanjiGridItem(
-    item: KanjiEntity,
-    weight: Int,
-    hasTested: Boolean = false,
-    playEntrance: Boolean = true,
+    item: KanjiGridUiModel,
     onClick: () -> Unit
 ) {
     val palette = LocalObenkyouPalette.current
-
-    val firstOn = extractFirstReading(item.onyomi)
-    val firstKun = extractFirstReading(item.kunyomi)
-    val readingText = when {
-        firstOn != null && firstKun != null -> "$firstOn・$firstKun"
-        firstOn != null -> firstOn
-        firstKun != null -> firstKun
-        else -> ""
+    val dotColor = when {
+        !item.hasTested -> palette.masteryEmpty
+        item.weight < 20 -> palette.masteryMastered
+        item.weight < 50 -> palette.masteryGood
+        item.weight < 80 -> palette.masteryReview
+        else -> palette.masteryHard
     }
-    val cleanMeaning = item.meaningId.ifBlank { item.meaningEn }
-        .split('/', ',').firstOrNull()?.trim() ?: ""
+    val outlineColor = palette.outline
 
-    Card(
+    Column(
         modifier = Modifier
-            .entrance(EntranceAnimation.ZOOM_IN, durationMillis = 180, enabled = playEntrance)
             .fillMaxWidth()
             .height(76.dp)
-            .bounceClick { onClick() },
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(containerColor = palette.surface),
-        border = BorderStroke(1.dp, palette.outline)
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            ColoredDot(
-                weight = weight,
-                hasTested = hasTested,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(4.dp),
-                size = 6.dp
-            )
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = item.kanji,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.textPrimary,
-                    lineHeight = 22.sp,
-                    style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
+            .clip(RoundedCornerShape(10.dp))
+            .background(palette.surface)
+            .border(1.dp, outlineColor, RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .drawBehind {
+                val radius = 3.dp.toPx()
+                val padding = 6.dp.toPx()
+                val center = Offset(size.width - padding, padding)
+                drawCircle(
+                    color = dotColor,
+                    radius = radius,
+                    center = center
                 )
-                if (readingText.isNotBlank()) {
-                    Text(
-                        text = readingText,
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = palette.onyomiColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        lineHeight = 11.sp,
-                        style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
-                    )
-                }
-                if (cleanMeaning.isNotBlank()) {
-                    Text(
-                        text = cleanMeaning,
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.Normal,
-                        color = palette.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        lineHeight = 11.sp,
-                        style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
-                    )
-                }
+                drawCircle(
+                    color = outlineColor.copy(alpha = 0.5f),
+                    radius = radius,
+                    center = center,
+                    style = Stroke(width = 1.dp.toPx())
+                )
             }
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = item.kanji,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            color = palette.textPrimary,
+            lineHeight = 22.sp,
+            style = kanjiGridNoFontPaddingStyle
+        )
+        if (item.readingText.isNotBlank()) {
+            Text(
+                text = item.readingText,
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Medium,
+                color = palette.onyomiColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                lineHeight = 11.sp,
+                style = kanjiGridNoFontPaddingStyle
+            )
+        }
+        if (item.cleanMeaning.isNotBlank()) {
+            Text(
+                text = item.cleanMeaning,
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Normal,
+                color = palette.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                lineHeight = 11.sp,
+                style = kanjiGridNoFontPaddingStyle
+            )
         }
     }
 }
