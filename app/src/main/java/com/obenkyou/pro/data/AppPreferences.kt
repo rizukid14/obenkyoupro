@@ -44,6 +44,14 @@ object AppPreferences {
     }
 
     private const val KEY_CATALOG_SYNC_VERSION = "catalog_sync_version"
+    private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
+
+    fun hasCompletedOnboarding(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_ONBOARDING_COMPLETED, false)
+
+    fun setCompletedOnboarding(context: Context, completed: Boolean) {
+        prefs(context).edit().putBoolean(KEY_ONBOARDING_COMPLETED, completed).apply()
+    }
 
     fun getCatalogSyncVersion(context: Context): Int = prefs(context).getInt(KEY_CATALOG_SYNC_VERSION, 0)
 
@@ -222,5 +230,39 @@ object AppPreferences {
 
     fun setTestQuestionCount(context: Context, count: Int) {
         prefs(context).edit().putInt(KEY_TEST_QUESTION_COUNT, count.coerceIn(20, 50)).apply()
+    }
+
+    // ---- Kyoben AI Lab Generator Preferences ----
+    private const val KEY_AI_LAB_LAST_LEVEL = "ai_lab_last_level"
+    private const val KEY_AI_LAB_LAST_TYPE = "ai_lab_last_type"
+    private const val KEY_AI_LAB_LAST_COUNT = "ai_lab_last_count"
+    private const val KEY_AI_LAB_LAST_TOPIC = "ai_lab_last_topic"
+
+    fun getAiLabLastLevel(context: Context): String =
+        prefs(context).getString(KEY_AI_LAB_LAST_LEVEL, "N5") ?: "N5"
+
+    fun setAiLabLastLevel(context: Context, level: String) {
+        prefs(context).edit().putString(KEY_AI_LAB_LAST_LEVEL, level).apply()
+    }
+
+    fun getAiLabLastType(context: Context): String =
+        prefs(context).getString(KEY_AI_LAB_LAST_TYPE, "KANJI") ?: "KANJI"
+
+    fun setAiLabLastType(context: Context, typeCode: String) {
+        prefs(context).edit().putString(KEY_AI_LAB_LAST_TYPE, typeCode).apply()
+    }
+
+    fun getAiLabLastCount(context: Context): Int =
+        prefs(context).getInt(KEY_AI_LAB_LAST_COUNT, 10).coerceIn(5, 15)
+
+    fun setAiLabLastCount(context: Context, count: Int) {
+        prefs(context).edit().putInt(KEY_AI_LAB_LAST_COUNT, count.coerceIn(5, 15)).apply()
+    }
+
+    fun getAiLabLastTopic(context: Context): String =
+        prefs(context).getString(KEY_AI_LAB_LAST_TOPIC, "") ?: ""
+
+    fun setAiLabLastTopic(context: Context, topic: String) {
+        prefs(context).edit().putString(KEY_AI_LAB_LAST_TOPIC, topic).apply()
     }
 }

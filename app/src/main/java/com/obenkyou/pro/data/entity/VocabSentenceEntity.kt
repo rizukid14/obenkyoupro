@@ -7,14 +7,6 @@ import androidx.room.PrimaryKey
 
 @Entity(
     tableName = "vocab_sentences",
-    foreignKeys = [
-        ForeignKey(
-            entity = VocabEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["vocabId"],
-            onDelete = ForeignKey.CASCADE
-        )
-    ],
     indices = [
         Index(value = ["vocabId"]),
         Index(value = ["word"])

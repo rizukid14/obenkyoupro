@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import com.obenkyou.pro.data.entity.VocabSentenceEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -20,7 +21,16 @@ interface VocabSentenceDao {
     suspend fun getSentencesForVocabSync(vocabId: Int): List<VocabSentenceEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSentence(sentence: VocabSentenceEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSentences(sentences: List<VocabSentenceEntity>)
+
+    @Update
+    suspend fun updateSentence(sentence: VocabSentenceEntity)
+
+    @Query("DELETE FROM vocab_sentences WHERE vocabId = :vocabId AND orderIndex = :orderIndex")
+    suspend fun deleteSentenceByOrder(vocabId: Int, orderIndex: Int)
 
     @Query("DELETE FROM vocab_sentences WHERE vocabId = :vocabId")
     suspend fun deleteSentencesForVocab(vocabId: Int)

@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -41,16 +42,28 @@ import com.obenkyou.pro.ui.test.ParticleTestScreen
 import com.obenkyou.pro.ui.test.RecogniseKanjiTestScreen
 import com.obenkyou.pro.ui.test.TestModeSelectScreen
 import com.obenkyou.pro.ui.test.VocabTestScreen
+import androidx.compose.ui.platform.LocalContext
+import com.obenkyou.pro.data.AppPreferences
+import com.obenkyou.pro.ui.onboarding.OnboardingStoryScreen
 import kotlinx.coroutines.launch
 
 @Composable
 fun AppNavigation(database: AppDatabase) {
     val navController = rememberNavController()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    val startRoute = remember {
+        if (!AppPreferences.hasCompletedOnboarding(context)) {
+            Screen.Onboarding.route
+        } else {
+            Screen.MainMenu.route
+        }
+    }
 
     NavHost(
         navController = navController,
-        startDestination = Screen.MainMenu.route,
+        startDestination = startRoute,
         enterTransition = {
             slideInHorizontally(
                 initialOffsetX = { fullWidth -> (fullWidth * 0.12f).toInt() },
@@ -96,6 +109,18 @@ fun AppNavigation(database: AppDatabase) {
             )
         }
     ) {
+        // Onboarding Story Guide (Instagram-style Full Screen)
+        composable(Screen.Onboarding.route) {
+            OnboardingStoryScreen(
+                onFinish = {
+                    AppPreferences.setCompletedOnboarding(context, true)
+                    navController.navigate(Screen.MainMenu.route) {
+                        popUpTo(Screen.Onboarding.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+
         // Main Menu
         composable(Screen.MainMenu.route) {
             MainMenuScreen(
@@ -258,7 +283,10 @@ fun AppNavigation(database: AppDatabase) {
         }
 
         composable(Screen.Settings.route) {
-            SettingsScreen(onBack = { navController.popBackStack() })
+            SettingsScreen(
+                onBack = { navController.popBackStack() },
+                onNavigateToOnboarding = { navController.navigate(Screen.Onboarding.route) }
+            )
         }
 
         composable(Screen.History.route) {

@@ -42,17 +42,20 @@ class ObenkyouApp : Application() {
         // Sinkronisasi dataset master dan pulihkan otomatis progres jika diperlukan
         appScope.launch {
             try {
-                // Auto-sync dataset referensi (partikel, tata bahasa, kosakata, bank soal & contoh kalimat 3474 item) dari asset ke database lokal
-                val currentVersion = 7
+                // Auto-sync dataset referensi (partikel, tata bahasa, kosakata, bank soal & contoh kalimat 16.276 item) dari asset ke database lokal
+                val currentVersion = 15
                 val lastVersion = AppPreferences.getCatalogSyncVersion(this@ObenkyouApp)
                 val grammarCount = database.grammarDao().getGrammarCount()
                 val particleCount = database.particleDao().getParticlesCount()
                 val quizCount = database.quizQuestionDao().getTotalQuestionCount()
                 val sentenceCount = database.vocabSentenceDao().countSentences()
+                android.util.Log.i("ObenkyouPro", "Sync check: lastVersion=$lastVersion, currentVersion=$currentVersion, sentenceCount=$sentenceCount")
 
-                if (lastVersion < currentVersion || grammarCount < 82 || particleCount < 35 || quizCount < 500 || sentenceCount < 3000) {
+                if (lastVersion < currentVersion || grammarCount < 82 || particleCount < 35 || quizCount < 500 || sentenceCount < 16000) {
+                    android.util.Log.i("ObenkyouPro", "Triggering syncCatalogFromAsset...")
                     database.syncCatalogFromAsset(this@ObenkyouApp)
                     AppPreferences.setCatalogSyncVersion(this@ObenkyouApp, currentVersion)
+                    android.util.Log.i("ObenkyouPro", "Catalog sync finished. New sentenceCount=${database.vocabSentenceDao().countSentences()}")
                 }
 
                 if (database.userStatDao().getCount() == 0) {

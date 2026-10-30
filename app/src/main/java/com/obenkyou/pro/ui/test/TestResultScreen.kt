@@ -2,6 +2,7 @@ package com.obenkyou.pro.ui.test
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -581,334 +582,249 @@ fun TestResultScreen(
                                         Modifier.clickable { onItemClick(item.itemId) }
                                     } else Modifier
                                 ),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(containerColor = palette.surface),
                             border = BorderStroke(1.dp, palette.outline)
                         ) {
-                            val isShortItem = item.displayName.length <= 3
-
-                            if (isShortItem) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                // Baris 1: Header (Kata Target + Badge Status di Kiri, Transisi Bobot di Kanan)
                                 Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    // Karakter Utama Singkat (Kana, Kanji, Angka)
-                                    Box(
-                                        modifier = Modifier
-                                            .size(44.dp)
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(palette.surfaceVariant),
-                                        contentAlignment = Alignment.Center
+                                    // Sisi Kiri: Kata Target + Badge Status Benar / Salah
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.weight(1f, fill = false)
                                     ) {
                                         Text(
                                             text = item.displayName,
-                                            fontSize = if (item.displayName.length <= 2) 22.sp else 16.sp,
+                                            fontSize = if (item.displayName.length <= 4) 18.sp else 16.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = palette.textPrimary,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
+
+                                        // Badge Status [Benar] / [Salah]
+                                        val statusColor = if (item.wasCorrect) palette.masteryMastered else palette.masteryHard
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(statusColor.copy(alpha = 0.12f))
+                                                .border(BorderStroke(0.8.dp, statusColor.copy(alpha = 0.35f)), RoundedCornerShape(6.dp))
+                                                .padding(horizontal = 6.dp, vertical = 2.5.dp)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (item.wasCorrect) Icons.Filled.CheckCircle else Icons.Filled.Close,
+                                                    contentDescription = null,
+                                                    tint = statusColor,
+                                                    modifier = Modifier.size(11.dp)
+                                                )
+                                                Text(
+                                                    text = if (item.wasCorrect) "Benar" else "Salah",
+                                                    fontSize = 10.5.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = statusColor
+                                                )
+                                            }
+                                        }
                                     }
 
-                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Spacer(modifier = Modifier.width(10.dp))
 
-                                    // Informasi Subteks & Status
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    // Sisi Kanan: Transisi Bobot 100 → 63 (-37)
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = "${item.oldWeight} → ${item.newWeight}",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = palette.textSecondary
+                                        )
+                                        Text(
+                                            text = if (weightDiff <= 0) "($weightDiff)" else "(+$weightDiff)",
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = if (isImproved) palette.masteryMastered else palette.masteryHard
+                                        )
+                                    }
+                                }
+
+                                // Baris 2: Subteks (Bacaan Kana/Romaji & Arti Kamus)
+                                if (item.subtext.isNotBlank()) {
+                                    Text(
+                                        text = item.subtext,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = palette.textSecondary,
+                                        lineHeight = 16.5.sp
+                                    )
+                                }
+
+                                // Baris 3: Container Jawaban & Pembahasan Bersih
+                                if (item.wasCorrect) {
+                                    if (item.correctAnswer.isNotBlank()) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(palette.surfaceVariant.copy(alpha = 0.45f))
+                                                .padding(horizontal = 10.dp, vertical = 6.dp)
                                         ) {
-                                            Text(
-                                                text = item.displayName,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 14.sp,
-                                                color = palette.textPrimary
-                                            )
-                                            if (item.wasCorrect) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .clip(RoundedCornerShape(4.dp))
-                                                        .background(palette.masteryMastered.copy(alpha = 0.15f))
-                                                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Text(
+                                                    text = "Jawaban:",
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = palette.textSecondary
+                                                )
+                                                Text(
+                                                    text = item.correctAnswer,
+                                                    fontSize = 11.5.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    color = palette.textPrimary,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    // Jawaban Salah: Pemisahan Terstruktur Pilihanmu vs Jawaban Benar
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(palette.surfaceVariant.copy(alpha = 0.45f))
+                                            .padding(horizontal = 10.dp, vertical = 7.dp)
+                                    ) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            if (!item.selectedAnswer.isNullOrBlank()) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                                 ) {
-                                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                                        Icon(
-                                                            imageVector = Icons.Filled.CheckCircle,
-                                                            contentDescription = null,
-                                                            tint = palette.masteryMastered,
-                                                            modifier = Modifier.size(11.dp)
-                                                        )
-                                                        Spacer(modifier = Modifier.width(3.dp))
-                                                        Text(
-                                                            text = "Benar",
-                                                            fontSize = 10.sp,
-                                                            fontWeight = FontWeight.Bold,
-                                                            color = palette.masteryMastered
-                                                        )
-                                                    }
+                                                    Text(
+                                                        text = "Pilihanmu:",
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = palette.masteryHard
+                                                    )
+                                                    Text(
+                                                        text = item.selectedAnswer,
+                                                        fontSize = 11.5.sp,
+                                                        color = palette.textPrimary,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
                                                 }
-                                            } else {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .clip(RoundedCornerShape(4.dp))
-                                                        .background(palette.masteryHard.copy(alpha = 0.15f))
-                                                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                                            }
+                                            if (item.correctAnswer.isNotBlank()) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                                 ) {
-                                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                                        Icon(
-                                                            imageVector = Icons.Filled.Close,
-                                                            contentDescription = null,
-                                                            tint = palette.masteryHard,
-                                                            modifier = Modifier.size(11.dp)
-                                                        )
-                                                        Spacer(modifier = Modifier.width(3.dp))
-                                                        Text(
-                                                            text = "Salah",
-                                                            fontSize = 10.sp,
-                                                            fontWeight = FontWeight.Bold,
-                                                            color = palette.masteryHard
-                                                        )
-                                                    }
+                                                    Text(
+                                                        text = "Kunci Benar:",
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = palette.masteryMastered
+                                                    )
+                                                    Text(
+                                                        text = item.correctAnswer,
+                                                        fontSize = 11.5.sp,
+                                                        fontWeight = FontWeight.Medium,
+                                                        color = palette.textPrimary,
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
                                                 }
                                             }
                                         }
+                                    }
+                                }
 
-                                        if (item.subtext.isNotBlank()) {
-                                            Text(
-                                                text = item.subtext,
-                                                fontSize = 11.5.sp,
-                                                color = palette.textSecondary,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-
-                                        if (item.correctAnswer.isNotBlank()) {
-                                            Text(
-                                                text = if (item.wasCorrect) {
-                                                    "Jawaban: ${item.correctAnswer}"
-                                                } else {
-                                                    "Jawaban benar: ${item.correctAnswer} • Pilihanmu: ${item.selectedAnswer ?: "-"}"
-                                                },
-                                                fontSize = 11.sp,
-                                                color = palette.textSecondary,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-
-                                        Spacer(modifier = Modifier.height(4.dp))
-
-                                        // Baris Transisi Status Penguasaan
+                                // Baris 4: Transisi Penguasaan (Mastery Pill Bar)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    // Status Penguasaan Sebelumnya
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(oldColor.copy(alpha = 0.1f))
+                                            .padding(horizontal = 7.dp, vertical = 3.dp)
+                                    ) {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
                                             Box(
                                                 modifier = Modifier
-                                                    .size(7.dp)
+                                                    .size(6.dp)
                                                     .clip(CircleShape)
                                                     .background(oldColor)
                                             )
                                             Text(
                                                 text = oldLabel,
-                                                fontSize = 10.sp,
-                                                color = palette.textSecondary
+                                                fontSize = 10.5.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = oldColor
                                             )
-                                            Icon(
-                                                imageVector = Icons.Default.SwapHoriz,
-                                                contentDescription = null,
-                                                tint = palette.textSecondary,
-                                                modifier = Modifier.size(12.dp)
-                                            )
+                                        }
+                                    }
+
+                                    Icon(
+                                        imageVector = Icons.Default.SwapHoriz,
+                                        contentDescription = null,
+                                        tint = palette.textSecondary.copy(alpha = 0.6f),
+                                        modifier = Modifier.size(13.dp)
+                                    )
+
+                                    // Status Penguasaan Baru
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(newColor.copy(alpha = 0.15f))
+                                            .border(BorderStroke(0.8.dp, newColor.copy(alpha = 0.35f)), RoundedCornerShape(6.dp))
+                                            .padding(horizontal = 7.dp, vertical = 3.dp)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
                                             Box(
                                                 modifier = Modifier
-                                                    .size(7.dp)
+                                                    .size(6.dp)
                                                     .clip(CircleShape)
                                                     .background(newColor)
                                             )
                                             Text(
                                                 text = newLabel,
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 10.5.sp,
+                                                fontWeight = FontWeight.Bold,
                                                 color = newColor
                                             )
                                         }
-                                    }
-
-                                    Spacer(modifier = Modifier.width(8.dp))
-
-                                    // Angka Perubahan Bobot
-                                    Column(horizontalAlignment = Alignment.End) {
-                                        Text(
-                                            text = "${item.oldWeight} → ${item.newWeight}",
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = palette.textPrimary
-                                        )
-                                        Text(
-                                            text = if (weightDiff <= 0) "$weightDiff" else "+$weightDiff",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = if (isImproved) palette.masteryMastered else palette.masteryHard
-                                        )
-                                    }
-                                }
-                            } else {
-                                // Item Panjang (Tata Bahasa / Pola Kalimat / Frasa)
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    // Baris 1: Judul Pola + Badge Status & Delta Bobot
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(
-                                            text = item.displayName,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 14.5.sp,
-                                            color = palette.textPrimary,
-                                            modifier = Modifier.weight(1f, fill = false)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            if (item.wasCorrect) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .clip(RoundedCornerShape(4.dp))
-                                                        .background(palette.masteryMastered.copy(alpha = 0.15f))
-                                                        .padding(horizontal = 6.dp, vertical = 2.5.dp)
-                                                ) {
-                                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                                        Icon(
-                                                            imageVector = Icons.Filled.CheckCircle,
-                                                            contentDescription = null,
-                                                            tint = palette.masteryMastered,
-                                                            modifier = Modifier.size(11.dp)
-                                                        )
-                                                        Spacer(modifier = Modifier.width(3.dp))
-                                                        Text(
-                                                            text = "Benar",
-                                                            fontSize = 10.sp,
-                                                            fontWeight = FontWeight.Bold,
-                                                            color = palette.masteryMastered
-                                                        )
-                                                    }
-                                                }
-                                            } else {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .clip(RoundedCornerShape(4.dp))
-                                                        .background(palette.masteryHard.copy(alpha = 0.15f))
-                                                        .padding(horizontal = 6.dp, vertical = 2.5.dp)
-                                                ) {
-                                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                                        Icon(
-                                                            imageVector = Icons.Filled.Close,
-                                                            contentDescription = null,
-                                                            tint = palette.masteryHard,
-                                                            modifier = Modifier.size(11.dp)
-                                                        )
-                                                        Spacer(modifier = Modifier.width(3.dp))
-                                                        Text(
-                                                            text = "Salah",
-                                                            fontSize = 10.sp,
-                                                            fontWeight = FontWeight.Bold,
-                                                            color = palette.masteryHard
-                                                        )
-                                                    }
-                                                }
-                                            }
-
-                                            // Ringkasan Transisi Bobot
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                            ) {
-                                                Text(
-                                                    text = "${item.oldWeight}→${item.newWeight}",
-                                                    fontSize = 11.5.sp,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = palette.textSecondary
-                                                )
-                                                Text(
-                                                    text = if (weightDiff <= 0) "($weightDiff)" else "(+$weightDiff)",
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    color = if (isImproved) palette.masteryMastered else palette.masteryHard
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    // Baris 2: Subteks / Arti
-                                    if (item.subtext.isNotBlank()) {
-                                        Text(
-                                            text = item.subtext,
-                                            fontSize = 12.sp,
-                                            color = palette.textSecondary,
-                                            lineHeight = 16.sp
-                                        )
-                                    }
-
-                                    // Baris 3: Kunci & Jawaban Terpilih
-                                    if (item.correctAnswer.isNotBlank()) {
-                                        Text(
-                                            text = if (item.wasCorrect) {
-                                                "Jawaban: ${item.correctAnswer}"
-                                            } else {
-                                                "Jawaban benar: ${item.correctAnswer} • Pilihanmu: ${item.selectedAnswer ?: "-"}"
-                                            },
-                                            fontSize = 11.5.sp,
-                                            color = palette.textSecondary
-                                        )
-                                    }
-
-                                    // Baris 4: Transisi Penguasaan Luas dan Lega
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                        modifier = Modifier.padding(top = 2.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(7.dp)
-                                                .clip(CircleShape)
-                                                .background(oldColor)
-                                        )
-                                        Text(
-                                            text = oldLabel,
-                                            fontSize = 10.5.sp,
-                                            color = palette.textSecondary
-                                        )
-                                        Icon(
-                                            imageVector = Icons.Default.SwapHoriz,
-                                            contentDescription = null,
-                                            tint = palette.textSecondary,
-                                            modifier = Modifier.size(13.dp)
-                                        )
-                                        Box(
-                                            modifier = Modifier
-                                                .size(7.dp)
-                                                .clip(CircleShape)
-                                                .background(newColor)
-                                        )
-                                        Text(
-                                            text = newLabel,
-                                            fontSize = 10.5.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = newColor
-                                        )
                                     }
                                 }
                             }

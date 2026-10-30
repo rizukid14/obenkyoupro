@@ -58,4 +58,5 @@ keystore.properties
 __pycache__/
 *.pyc
 *.pyo
+scripts/*_cache.json
 

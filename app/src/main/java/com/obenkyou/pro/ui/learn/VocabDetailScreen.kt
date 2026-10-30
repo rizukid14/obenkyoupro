@@ -43,6 +43,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -80,11 +81,14 @@ import com.obenkyou.pro.data.AppPreferences
 import com.obenkyou.pro.data.HistoryStore
 import com.obenkyou.pro.data.entity.KanjiEntity
 import com.obenkyou.pro.data.entity.VocabEntity
+import com.obenkyou.pro.data.entity.VocabSentenceEntity
+import com.obenkyou.pro.domain.engine.GeminiSenseiService
 import com.obenkyou.pro.domain.engine.classification
 import androidx.compose.material3.Surface
 import com.obenkyou.pro.ui.components.AiSenseiModal
 import com.obenkyou.pro.ui.components.ConfirmActionDialog
 import com.obenkyou.pro.ui.components.FloatingNavArrow
+import com.obenkyou.pro.ui.components.FuriganaText
 import com.obenkyou.pro.ui.components.MultiKanjiRow
 import com.obenkyou.pro.ui.components.bounce
 import com.obenkyou.pro.ui.theme.AiPurple
@@ -134,6 +138,7 @@ fun VocabDetailScreen(
     val sentences by remember(currentId) {
         database.vocabSentenceDao().getSentencesForVocab(currentId)
     }.collectAsState(initial = emptyList())
+    var isGeneratingSentence by remember { mutableStateOf(false) }
     var prevId by remember { mutableStateOf<Int?>(null) }
     var nextId by remember { mutableStateOf<Int?>(null) }
     val scrollState = rememberScrollState()
@@ -630,59 +635,96 @@ fun VocabDetailScreen(
                                                     lineHeight = 15.sp
                                                 )
                                             }
-                                            IconButton(
-                                                onClick = {
-                                                    soundManager.playCardTap()
-                                                    tts?.speak(sentence.sentenceJa, TextToSpeech.QUEUE_FLUSH, null, "sentence_tts_$index")
-                                                },
-                                                modifier = Modifier.size(28.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                                    contentDescription = "Dengarkan kalimat",
-                                                    tint = palette.primary,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                if (sentence.orderIndex >= 3 || index >= 2) {
+                                                    IconButton(
+                                                        onClick = {
+                                                            soundManager.playCardTap()
+                                                            scope.launch {
+                                                                isGeneratingSentence = true
+                                                                try {
+                                                                    val otherSituations = sentences.filter { it.id != sentence.id }.map { it.situation }
+                                                                    val generated = GeminiSenseiService.generateSentenceForWord(
+                                                                        word = item.word,
+                                                                        readingKana = item.readingKana,
+                                                                        meaningId = item.meaningId,
+                                                                        jlptLevel = item.jlptLevel,
+                                                                        existingSituations = otherSituations
+                                                                    )
+                                                                    val updatedEntity = sentence.copy(
+                                                                        situation = generated.situation,
+                                                                        sentenceJa = generated.sentenceJa,
+                                                                        sentenceKana = generated.sentenceKana,
+                                                                        sentenceRomaji = generated.sentenceRomaji,
+                                                                        translationId = generated.translationId
+                                                                    )
+                                                                    database.vocabSentenceDao().updateSentence(updatedEntity)
+                                                                    Toast.makeText(context, "Contoh kalimat berhasil diperbarui!", Toast.LENGTH_SHORT).show()
+                                                                } catch (e: Exception) {
+                                                                    Toast.makeText(context, "Gagal memperbarui: ${e.message}", Toast.LENGTH_SHORT).show()
+                                                                } finally {
+                                                                    isGeneratingSentence = false
+                                                                }
+                                                            }
+                                                        },
+                                                        enabled = !isGeneratingSentence,
+                                                        modifier = Modifier.size(28.dp)
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.Refresh,
+                                                            contentDescription = "Regenerate contoh AI",
+                                                            tint = AiPurple,
+                                                            modifier = Modifier.size(16.dp)
+                                                        )
+                                                    }
+                                                }
+                                                IconButton(
+                                                    onClick = {
+                                                        soundManager.playCardTap()
+                                                        val cleanSpeech = sentence.sentenceJa.replace(Regex("""\{([^|}]+)\|[^}]+\}"""), "$1")
+                                                        tts?.speak(cleanSpeech, TextToSpeech.QUEUE_FLUSH, null, "sentence_tts_$index")
+                                                    },
+                                                    modifier = Modifier.size(28.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                                        contentDescription = "Dengarkan kalimat",
+                                                        tint = palette.primary,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
+                                                }
                                             }
                                         }
 
                                         Spacer(modifier = Modifier.height(6.dp))
 
-                                        // Highlight kata target dalam kalimat Jepang
-                                        val annotatedJa = buildAnnotatedString {
-                                            val targetWord = item.word
-                                            val text = sentence.sentenceJa
-                                            val startIdx = text.indexOf(targetWord)
-                                            if (startIdx != -1) {
-                                                append(text.substring(0, startIdx))
-                                                withStyle(SpanStyle(color = palette.primary, fontWeight = FontWeight.Bold)) {
-                                                    append(targetWord)
-                                                }
-                                                append(text.substring(startIdx + targetWord.length))
-                                            } else {
-                                                append(text)
-                                            }
+                                        // Kalimat Jepang dengan Furigana persis di atas kanji & spacing proporsional
+                                        FuriganaText(
+                                            text = sentence.sentenceJa,
+                                            targetWord = item.word,
+                                            readingKana = item.readingKana,
+                                            baseFontSize = 16.sp,
+                                            furiganaFontSize = 8.5.sp,
+                                            baseColor = palette.textPrimary,
+                                            targetColor = palette.primary,
+                                            furiganaColor = palette.textSecondary,
+                                            verticalSpacing = 0.dp
+                                        )
+
+                                        // Romaji bersih ber-spasi di bawahnya (hanya romaji, tanpa tumpukan hiragana)
+                                        if (sentence.sentenceRomaji.isNotBlank()) {
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Text(
+                                                text = sentence.sentenceRomaji,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Normal,
+                                                color = palette.textSecondary,
+                                                lineHeight = 16.sp
+                                            )
                                         }
 
-                                        Text(
-                                            text = annotatedJa,
-                                            fontSize = 16.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = palette.textPrimary,
-                                            lineHeight = 22.sp
-                                        )
-
-                                        Spacer(modifier = Modifier.height(2.dp))
-
-                                        Text(
-                                            text = "${sentence.sentenceKana} (${sentence.sentenceRomaji})",
-                                            fontSize = 12.sp,
-                                            color = palette.kunyomiColor,
-                                            lineHeight = 16.sp
-                                        )
-
+                                        // Terjemahan bahasa Indonesia yang jelas
                                         Spacer(modifier = Modifier.height(4.dp))
-
                                         Text(
                                             text = sentence.translationId,
                                             fontSize = 13.sp,
@@ -691,6 +733,100 @@ fun VocabDetailScreen(
                                             lineHeight = 18.sp
                                         )
                                     }
+                                }
+                            }
+
+                            if (sentences.size < 3) {
+                                OutlinedButton(
+                                    onClick = {
+                                        soundManager.playCardTap()
+                                        scope.launch {
+                                            isGeneratingSentence = true
+                                            try {
+                                                val existingSituations = sentences.map { it.situation }
+                                                val generated = GeminiSenseiService.generateSentenceForWord(
+                                                    word = item.word,
+                                                    readingKana = item.readingKana,
+                                                    meaningId = item.meaningId,
+                                                    jlptLevel = item.jlptLevel,
+                                                    existingSituations = existingSituations
+                                                )
+                                                val newEntity = VocabSentenceEntity(
+                                                    vocabId = item.id,
+                                                    word = item.word,
+                                                    situation = generated.situation,
+                                                    sentenceJa = generated.sentenceJa,
+                                                    sentenceKana = generated.sentenceKana,
+                                                    sentenceRomaji = generated.sentenceRomaji,
+                                                    translationId = generated.translationId,
+                                                    orderIndex = sentences.size + 1
+                                                )
+                                                database.vocabSentenceDao().insertSentence(newEntity)
+                                                Toast.makeText(context, "Contoh kalimat baru berhasil ditambahkan!", Toast.LENGTH_SHORT).show()
+                                            } catch (e: Exception) {
+                                                Toast.makeText(context, "Gagal membuat contoh: ${e.message}", Toast.LENGTH_SHORT).show()
+                                            } finally {
+                                                isGeneratingSentence = false
+                                            }
+                                        }
+                                    },
+                                    enabled = !isGeneratingSentence,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(42.dp)
+                                        .bounce(),
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(1.2.dp, AiPurple)
+                                ) {
+                                    if (isGeneratingSentence) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(16.dp),
+                                            strokeWidth = 2.dp,
+                                            color = AiPurple
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = "Kyoben-sensei sedang meracik kalimat...",
+                                            fontSize = 12.sp,
+                                            color = AiPurple,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Default.AutoAwesome,
+                                            contentDescription = null,
+                                            tint = AiPurple,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = "Minta Contoh Tambahan ke AI (${sentences.size}/3)",
+                                            fontSize = 12.sp,
+                                            color = AiPurple,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.CheckCircle,
+                                        contentDescription = null,
+                                        tint = palette.masteryGood,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "Maksimal 3 contoh kalimat tercapai. Ketuk tombol refresh pada kartu ke-3 untuk variasi baru.",
+                                        fontSize = 10.5.sp,
+                                        color = palette.textSecondary
+                                    )
                                 }
                             }
                         }

@@ -43,7 +43,7 @@ import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
         UserStatEntity::class,
         VocabSentenceEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -76,7 +76,7 @@ abstract class AppDatabase : RoomDatabase() {
                     "obenkyou_pro.db"
                 )
                     .createFromAsset("databases/obenkyou_pro.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .build()
                 INSTANCE = instance
                 instance
@@ -169,6 +169,32 @@ abstract class AppDatabase : RoomDatabase() {
                         `translationId` TEXT NOT NULL,
                         `orderIndex` INTEGER NOT NULL,
                         FOREIGN KEY(`vocabId`) REFERENCES `vocabulary`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_vocab_sentences_vocabId` ON `vocab_sentences` (`vocabId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_vocab_sentences_word` ON `vocab_sentences` (`word`)")
+            }
+        }
+
+        /**
+         * v6 → v7: Menghapus strict foreign key cascade dari `vocab_sentences` agar Room
+         * dan SQLite dapat melakukan sinkronisasi batch independen secara optimal tanpa cascade deletion.
+         * Seluruh progres pengguna (user_stats) tetap utuh 100%.
+         */
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS `vocab_sentences`")
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `vocab_sentences` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `vocabId` INTEGER NOT NULL,
+                        `word` TEXT NOT NULL,
+                        `situation` TEXT NOT NULL,
+                        `sentenceJa` TEXT NOT NULL,
+                        `sentenceKana` TEXT NOT NULL,
+                        `sentenceRomaji` TEXT NOT NULL,
+                        `translationId` TEXT NOT NULL,
+                        `orderIndex` INTEGER NOT NULL
                     )
                 """.trimIndent())
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_vocab_sentences_vocabId` ON `vocab_sentences` (`vocabId`)")
@@ -310,8 +336,9 @@ data class StatUpdateResult(
     }
 
     /**
-     * Memperbarui dataset referensi (partikel & tata bahasa) langsung dari asset
-     * ke SQLite lokal tanpa menyentuh progres pengguna (user_stats, user_history).
+     * Sinkronisasi katalog data master (Partikel, Grammar, Kosakata, Bank Soal & Contoh Kalimat)
+     * langsung dari asset `databases/obenkyou_pro.db` ke database Room lokal pengguna secara chunked.
+     * Aman, konsisten, dan 100% mempertahankan seluruh riwayat statistik belajar pengguna (user_stats).
      */
     suspend fun syncCatalogFromAsset(context: Context) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val tempFile = File(context.cacheDir, "seed_asset_sync.db")
@@ -331,182 +358,67 @@ data class StatUpdateResult(
             try {
                 // 1. Sync Particles (35 item)
                 val particleList = mutableListOf<ParticleEntity>()
-                val particleCursor = seedDb.rawQuery(
-                    "SELECT particle, functionSummary, explanationId, exampleJa, exampleKana, exampleRomaji, exampleId, testOptions, jlptLevel FROM particles",
-                    null
-                )
-                particleCursor.use { cursor ->
+                val pCursor = seedDb.rawQuery("SELECT particle, functionSummary, explanationId, exampleJa, exampleKana, exampleRomaji, exampleId, testOptions, jlptLevel FROM particles", null)
+                pCursor.use { cursor ->
                     while (cursor.moveToNext()) {
-                        particleList.add(
-                            ParticleEntity(
-                                particle = cursor.getString(0) ?: "",
-                                functionSummary = cursor.getString(1) ?: "",
-                                explanationId = cursor.getString(2) ?: "",
-                                exampleJa = cursor.getString(3) ?: "",
-                                exampleKana = cursor.getString(4) ?: "",
-                                exampleRomaji = cursor.getString(5) ?: "",
-                                exampleId = cursor.getString(6) ?: "",
-                                testOptions = cursor.getString(7) ?: "",
-                                jlptLevel = cursor.getInt(8)
-                            )
-                        )
+                        particleList.add(ParticleEntity(cursor.getString(0) ?: "", cursor.getString(1) ?: "", cursor.getString(2) ?: "", cursor.getString(3) ?: "", cursor.getString(4) ?: "", cursor.getString(5) ?: "", cursor.getString(6) ?: "", cursor.getString(7) ?: "", cursor.getInt(8)))
                     }
                 }
-                if (particleList.isNotEmpty()) {
-                    particleDao().insertParticles(particleList)
-                }
+                if (particleList.isNotEmpty()) particleDao().insertParticles(particleList)
 
                 // 2. Sync Grammar (82 item)
                 val grammarList = mutableListOf<GrammarEntity>()
-                val grammarCursor = seedDb.rawQuery(
-                    "SELECT id, title, formula, meaningId, jlptLevel, explanationId, exampleJa, exampleKana, exampleId, category, dialogueJa, dialogueKana, dialogueId, testQuestionJa, testOptions, testExplanation FROM grammar",
-                    null
-                )
-                grammarCursor.use { cursor ->
+                val gCursor = seedDb.rawQuery("SELECT id, title, formula, meaningId, jlptLevel, explanationId, exampleJa, exampleKana, exampleId, category, dialogueJa, dialogueKana, dialogueId, testQuestionJa, testOptions, testExplanation FROM grammar", null)
+                gCursor.use { cursor ->
                     while (cursor.moveToNext()) {
-                        grammarList.add(
-                            GrammarEntity(
-                                id = cursor.getString(0) ?: "",
-                                title = cursor.getString(1) ?: "",
-                                formula = cursor.getString(2) ?: "",
-                                meaningId = cursor.getString(3) ?: "",
-                                jlptLevel = cursor.getInt(4),
-                                explanationId = cursor.getString(5) ?: "",
-                                exampleJa = cursor.getString(6) ?: "",
-                                exampleKana = cursor.getString(7) ?: "",
-                                exampleId = cursor.getString(8) ?: "",
-                                category = cursor.getString(9) ?: "Lainnya",
-                                dialogueJa = cursor.getString(10) ?: "",
-                                dialogueKana = cursor.getString(11) ?: "",
-                                dialogueId = cursor.getString(12) ?: "",
-                                testQuestionJa = cursor.getString(13) ?: "",
-                                testOptions = cursor.getString(14) ?: "",
-                                testExplanation = cursor.getString(15) ?: ""
-                            )
-                        )
+                        grammarList.add(GrammarEntity(cursor.getString(0) ?: "", cursor.getString(1) ?: "", cursor.getString(2) ?: "", cursor.getString(3) ?: "", cursor.getInt(4), cursor.getString(5) ?: "", cursor.getString(6) ?: "", cursor.getString(7) ?: "", cursor.getString(8) ?: "", cursor.getString(9) ?: "Lainnya", cursor.getString(10) ?: "", cursor.getString(11) ?: "", cursor.getString(12) ?: "", cursor.getString(13) ?: "", cursor.getString(14) ?: "", cursor.getString(15) ?: ""))
                     }
                 }
-                if (grammarList.isNotEmpty()) {
-                    grammarDao().insertGrammar(grammarList)
-                }
+                if (grammarList.isNotEmpty()) grammarDao().insertGrammar(grammarList)
 
-                // 3. Sync Vocabulary fixes (69 entries yang diperbaiki arti & strukturnya)
-                val vocabFixList = mutableListOf<VocabEntity>()
-                val vocabFixIds = listOf(
-                    1016, 1281, 1647, 3092, 3465, 3486, 3535, 3542, 3543, 3544, 3546, 3629, 3630, 3631, 3634,
-                    3640, 3644, 3661, 3674, 3676, 3681, 3748, 4018, 4191, 4218, 4295, 4331, 4336, 4364, 4402,
-                    4419, 4423, 4429, 4432, 4513, 4552, 4700, 4724, 4770, 4852, 4976, 5154, 5158, 5231, 5420,
-                    5482, 5982, 5983, 6142, 6150, 6231, 6234, 6276, 6412, 6413, 6414, 6415, 6437, 6495, 6549,
-                    6567, 6582, 6584, 6711, 6934, 6937, 6983, 7774, 8106
-                )
-                val idInClause = vocabFixIds.joinToString(",")
-                val vocabCursor = seedDb.rawQuery(
-                    "SELECT id, word, readingKana, readingRomaji, meaningId, meaningEn, jlptLevel, kanjiComponents FROM vocabulary WHERE id IN ($idInClause)",
-                    null
-                )
-                vocabCursor.use { cursor ->
+                // 3. Sync Vocabulary (8138 item) - SYNCED BEFORE SENTENCES!
+                val vocabList = mutableListOf<VocabEntity>()
+                val vCursor = seedDb.rawQuery("SELECT id, word, readingKana, readingRomaji, meaningId, meaningEn, jlptLevel, kanjiComponents FROM vocabulary", null)
+                vCursor.use { cursor ->
                     while (cursor.moveToNext()) {
-                        vocabFixList.add(
-                            VocabEntity(
-                                id = cursor.getInt(0),
-                                word = cursor.getString(1) ?: "",
-                                readingKana = cursor.getString(2) ?: "",
-                                readingRomaji = cursor.getString(3) ?: "",
-                                meaningId = cursor.getString(4) ?: "",
-                                meaningEn = cursor.getString(5) ?: "",
-                                jlptLevel = cursor.getInt(6),
-                                kanjiComponents = cursor.getString(7) ?: ""
-                            )
-                        )
+                        vocabList.add(VocabEntity(cursor.getInt(0), cursor.getString(1) ?: "", cursor.getString(2) ?: "", cursor.getString(3) ?: "", cursor.getString(4) ?: "", cursor.getString(5) ?: "", cursor.getInt(6), cursor.getString(7) ?: ""))
                     }
                 }
-                if (vocabFixList.isNotEmpty()) {
-                    vocabDao().insertVocabList(vocabFixList)
-                }
-
-                // 4. Sync Quiz Questions Bank (536 soal: Grammar, Particles, Vocabulary)
-                val quizQuestionList = mutableListOf<QuizQuestionEntity>()
-                val quizCursor = seedDb.rawQuery(
-                    "SELECT id, module, targetItemId, category, jlptLevel, questionJa, questionKana, translationId, correctAnswer, options, explanation FROM quiz_questions",
-                    null
-                )
-                quizCursor.use { cursor ->
-                    while (cursor.moveToNext()) {
-                        quizQuestionList.add(
-                            QuizQuestionEntity(
-                                id = cursor.getString(0) ?: "",
-                                module = cursor.getString(1) ?: "",
-                                targetItemId = cursor.getString(2) ?: "",
-                                category = cursor.getString(3) ?: "",
-                                jlptLevel = cursor.getInt(4),
-                                questionJa = cursor.getString(5) ?: "",
-                                questionKana = cursor.getString(6) ?: "",
-                                translationId = cursor.getString(7) ?: "",
-                                correctAnswer = cursor.getString(8) ?: "",
-                                options = cursor.getString(9) ?: "",
-                                explanation = cursor.getString(10) ?: ""
-                            )
-                        )
+                if (vocabList.isNotEmpty()) {
+                    vocabList.chunked(200).forEach { chunk ->
+                        vocabDao().insertVocabList(chunk)
                     }
                 }
-                if (quizQuestionList.isNotEmpty()) {
-                    quizQuestionDao().insertQuestions(quizQuestionList)
+
+                // 4. Sync Quiz Questions Bank (536 item)
+                val quizList = mutableListOf<QuizQuestionEntity>()
+                val qCursor = seedDb.rawQuery("SELECT id, module, targetItemId, category, jlptLevel, questionJa, questionKana, translationId, correctAnswer, options, explanation FROM quiz_questions", null)
+                qCursor.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        quizList.add(QuizQuestionEntity(cursor.getString(0) ?: "", cursor.getString(1) ?: "", cursor.getString(2) ?: "", cursor.getString(3) ?: "", cursor.getInt(4), cursor.getString(5) ?: "", cursor.getString(6) ?: "", cursor.getString(7) ?: "", cursor.getString(8) ?: "", cursor.getString(9) ?: "", cursor.getString(10) ?: ""))
+                    }
+                }
+                if (quizList.isNotEmpty()) {
+                    quizList.chunked(200).forEach { chunk ->
+                        quizQuestionDao().insertQuestions(chunk)
+                    }
                 }
 
-                // 5. Sync Vocab Sentences (3474 contoh kalimat kontekstual)
+                // 5. Sync Vocab Sentences (16276 contoh kalimat kontekstual) - SYNCED AFTER VOCABULARY!
                 val sentenceList = mutableListOf<VocabSentenceEntity>()
-                val sentenceCursor = seedDb.rawQuery(
-                    "SELECT id, vocabId, word, situation, sentenceJa, sentenceKana, sentenceRomaji, translationId, orderIndex FROM vocab_sentences",
-                    null
-                )
-                sentenceCursor.use { cursor ->
+                val sCursor = seedDb.rawQuery("SELECT id, vocabId, word, situation, sentenceJa, sentenceKana, sentenceRomaji, translationId, orderIndex FROM vocab_sentences", null)
+                sCursor.use { cursor ->
                     while (cursor.moveToNext()) {
-                        sentenceList.add(
-                            VocabSentenceEntity(
-                                id = cursor.getInt(0),
-                                vocabId = cursor.getInt(1),
-                                word = cursor.getString(2) ?: "",
-                                situation = cursor.getString(3) ?: "",
-                                sentenceJa = cursor.getString(4) ?: "",
-                                sentenceKana = cursor.getString(5) ?: "",
-                                sentenceRomaji = cursor.getString(6) ?: "",
-                                translationId = cursor.getString(7) ?: "",
-                                orderIndex = cursor.getInt(8)
-                            )
-                        )
+                        sentenceList.add(VocabSentenceEntity(cursor.getInt(0), cursor.getInt(1), cursor.getString(2) ?: "", cursor.getString(3) ?: "", cursor.getString(4) ?: "", cursor.getString(5) ?: "", cursor.getString(6) ?: "", cursor.getString(7) ?: "", cursor.getInt(8)))
                     }
                 }
                 if (sentenceList.isNotEmpty()) {
-                    vocabSentenceDao().insertSentences(sentenceList)
-                }
-
-                // 6. Sync updated N5 & N4 vocabulary meanings
-                val n5n4VocabList = mutableListOf<VocabEntity>()
-                val n5n4Cursor = seedDb.rawQuery(
-                    "SELECT id, word, readingKana, readingRomaji, meaningId, meaningEn, jlptLevel, kanjiComponents FROM vocabulary WHERE jlptLevel >= 4",
-                    null
-                )
-                n5n4Cursor.use { cursor ->
-                    while (cursor.moveToNext()) {
-                        n5n4VocabList.add(
-                            VocabEntity(
-                                id = cursor.getInt(0),
-                                word = cursor.getString(1) ?: "",
-                                readingKana = cursor.getString(2) ?: "",
-                                readingRomaji = cursor.getString(3) ?: "",
-                                meaningId = cursor.getString(4) ?: "",
-                                meaningEn = cursor.getString(5) ?: "",
-                                jlptLevel = cursor.getInt(6),
-                                kanjiComponents = cursor.getString(7) ?: ""
-                            )
-                        )
+                    sentenceList.chunked(200).forEach { chunk ->
+                        vocabSentenceDao().insertSentences(chunk)
                     }
                 }
-                if (n5n4VocabList.isNotEmpty()) {
-                    vocabDao().insertVocabList(n5n4VocabList)
-                }
 
-                Log.d("ObenkyouPro", "Catalog sync success: ${particleList.size} particles, ${grammarList.size} grammar, ${sentenceList.size} sentences, ${n5n4VocabList.size} vocab updated into Room")
+                Log.d("ObenkyouPro", "Catalog sync success: ${particleList.size} particles, ${grammarList.size} grammar, ${vocabList.size} vocab, ${quizList.size} quiz, ${sentenceList.size} sentences updated into Room")
             } finally {
                 seedDb.close()
             }

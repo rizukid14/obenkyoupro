@@ -1,44 +1,53 @@
 package com.obenkyou.pro.ui.components
 
+import android.view.WindowManager
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.PriorityHigh
 import androidx.compose.material.icons.filled.Translate
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,18 +57,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import com.obenkyou.pro.domain.engine.GeminiSenseiService
+import com.obenkyou.pro.ui.animations.EntranceAnimation
+import com.obenkyou.pro.ui.animations.entrance
 import com.obenkyou.pro.ui.theme.AiPurple
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 import kotlinx.coroutines.launch
@@ -86,13 +104,8 @@ private val CONVERSATION_QUESTION = QuickQuestionItem(
 
 /**
  * Pertanyaan cepat sesuai konteks yang sedang dibuka user.
- *
- * Setiap prompt sengaja dipilih agar tetap memicu cabang yang tepat pada template jawaban
- * offline di [GeminiSenseiService] (nuansa, mnemonic, mirip, contoh, bacaan, salah), sehingga
- * kualitas jawaban tetap terjaga walau AI sedang offline.
  */
 private fun quickQuestionsFor(contextType: String): List<QuickQuestionItem> = when (contextType) {
-    // Konteks pembahasan jawaban salah: pertanyaan yang paling sering muncul adalah alasannya.
     "TEST_ERROR" -> listOf(
         QuickQuestionItem(
             "Kenapa Jawabanku Salah?", "Kenapa jawabanku salah?", Icons.Filled.PriorityHigh, Color(0xFFE53935)
@@ -102,8 +115,6 @@ private fun quickQuestionsFor(contextType: String): List<QuickQuestionItem> = wh
         CONVERSATION_QUESTION
     )
 
-    // Konteks kanji: kanji tunggal jarang dipakai berdiri sendiri, jadi pertanyaan nuansa
-    // percakapan kurang relevan. Yang paling sering ditanya adalah bacaan On vs Kun.
     "KANJI" -> listOf(
         QuickQuestionItem(
             "Kapan Baca On/Kun?", "Kapan kanji ini dibaca On dan kapan dibaca Kun?", Icons.Filled.Translate, Color(0xFF00ACC1)
@@ -115,7 +126,6 @@ private fun quickQuestionsFor(contextType: String): List<QuickQuestionItem> = wh
         )
     )
 
-    // Konteks kosakata: kata memang dipakai di kalimat, jadi nuansa & contoh percakapan relevan.
     "VOCAB" -> listOf(
         NUANCE_QUESTION,
         CONVERSATION_QUESTION,
@@ -153,7 +163,6 @@ private fun quickQuestionsFor(contextType: String): List<QuickQuestionItem> = wh
         )
     )
 
-    // Konteks kombinasi kanji: yang dicari user adalah alasan di balik arti kata gabungannya.
     "COMPOUND" -> listOf(
         QuickQuestionItem(
             "Kenapa Artinya Begini?", "Kenapa artinya begini? Jelaskan makna dan penggunaan kata ini", Icons.Filled.PriorityHigh, Color(0xFFE53935)
@@ -170,9 +179,6 @@ private fun quickQuestionsFor(contextType: String): List<QuickQuestionItem> = wh
 
 /**
  * Placeholder kolom pertanyaan bebas.
- *
- * Kolomnya single line dan sempit (dibagi dengan tombol kirim), jadi placeholder harus pendek
- * namun memberi tahu hal apa yang bisa ditanyakan — bukan sekadar mengulang fungsi kolom.
  */
 private fun inputPlaceholderFor(contextType: String): String = when (contextType) {
     "TEST_ERROR" -> "Tanya kenapa jawabanmu salah..."
@@ -180,19 +186,16 @@ private fun inputPlaceholderFor(contextType: String): String = when (contextType
     "VOCAB" -> "Tanya nuansa & contoh kalimatnya..."
     "PARTICLE" -> "Tanya fungsi & bedanya partikelnya..."
     "GRAMMAR" -> "Tanya rumus, nuansa, atau obrolan..."
-    else -> "Tanya apa saja soal ini..."
+    else -> "Tanya apa saja seputar materi ini..."
 }
 
 /**
  * Parsing teks dari Kyoben-sensei menjadi [AnnotatedString] yang rapi di layar HP.
- * Menghilangkan semua tanda Markdown mentah (###, ***, ---) dan mengonversi **teks tebal**
- * serta *teks miring* menjadi styling visual asli tanpa menyisakan karakter asterik atau pagar.
  */
 fun parseKyobenAnswer(text: String, primaryColor: Color): AnnotatedString {
-    // 1. Bersihkan tanda markdown mentah
     val cleaned = text
         .replace(Regex("(?m)^\\s*#{1,6}\\s*"), "")
-        .replace("#", "") // Pastikan tidak ada tanda pagar tersisa
+        .replace("#", "")
         .replace(Regex("(?m)^\\s*([*\\-_]\\s*){3,}\$"), "")
         .replace(Regex("\\*\\*\\*(.*?)\\*\\*\\*"), "**$1**")
         .replace("***", "")
@@ -200,7 +203,6 @@ fun parseKyobenAnswer(text: String, primaryColor: Color): AnnotatedString {
         .replace(Regex("(?m)^\\s*[*\\-]\\s+"), "• ")
         .trim()
 
-    // 2. Parse token **bold** dan *italic* ke AnnotatedString
     return buildAnnotatedString {
         val pattern = Regex("(\\*\\*(.*?)\\*\\*)|(\\*([^*]+)\\*)")
         var lastIndex = 0
@@ -210,7 +212,6 @@ fun parseKyobenAnswer(text: String, primaryColor: Color): AnnotatedString {
             val end = match.range.last + 1
 
             if (start > lastIndex) {
-                // Teks biasa di antara token: bersihkan asterik liar
                 append(cleaned.substring(lastIndex, start).replace("*", ""))
             }
 
@@ -239,7 +240,11 @@ fun parseKyobenAnswer(text: String, primaryColor: Color): AnnotatedString {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Bottom Sheet Kyoben-sensei (AI Sensei) yang ramah ibu jari (thumb-friendly),
+ * lapang, dilengkapi animasi slide-up lembut, serta input bar yang setara dan presisi.
+ */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AiSenseiModal(
     contextItem: String,
@@ -277,266 +282,447 @@ fun AiSenseiModal(
         }
     }
 
-    CompositionLocalProvider(
-        LocalTextStyle provides MaterialTheme.typography.bodyMedium
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = true,
+            dismissOnClickOutside = true
+        )
     ) {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            containerColor = palette.surface,
-            confirmButton = {
-                TextButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.heightIn(min = 44.dp)
-                ) {
-                    Text("Tutup", style = MaterialTheme.typography.labelLarge, color = palette.primary)
-                }
-            },
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
+        val view = LocalView.current
+        SideEffect {
+            val window = (view.parent as? DialogWindowProvider)?.window
+            if (window != null) {
+                window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
+                window.setFlags(
+                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                )
+                WindowCompat.setDecorFitsSystemWindows(window, false)
+                window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.55f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss
+                ),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.85f)
+                    .entrance(EntranceAnimation.SLIDE_IN_UP, durationMillis = 280)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {} // Consume tap agar tidak menembus ke scrim
+                    ),
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                color = palette.surface,
+                shadowElevation = 16.dp
+            ) {
+                Column(
                     modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(AiPurple),
-                    contentAlignment = Alignment.Center
+                        .fillMaxSize()
+                        .imePadding()
+                ) {
+                    // Garis Kapsul Pill Handle di paling atas
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 10.dp, bottom = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(42.dp)
+                                .height(4.5.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(palette.outline.copy(alpha = 0.5f))
+                        )
+                    }
+            // 1. Header Bar: Sensei Badge + Title + Subtitle + Close Button
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = AiPurple,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.AutoAwesome,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "Tanya Kyoben-sensei",
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.textPrimary
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = AiPurple
+                            ) {
+                                Text(
+                                    text = "AI",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.5.dp)
+                                )
+                            }
+                        }
+
+                        val subtitleText = when (contextType) {
+                            "TEST_ERROR" -> "Pembahasan Jawaban"
+                            "KANJI" -> "Karakter Kanji"
+                            "VOCAB" -> "Kosakata"
+                            "PARTICLE" -> "Partikel Kalimat"
+                            "GRAMMAR" -> "Tata Bahasa (文法)"
+                            "NUMBER" -> "Angka & Hitungan"
+                            "COMPOUND" -> "Kombinasi Kanji"
+                            else -> contextType
+                        }
+                        Text(
+                            text = "Tentang: $contextItem • $subtitleText",
+                            fontSize = 12.sp,
+                            color = palette.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.size(36.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.AutoAwesome,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(10.dp))
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "Tanya Kyoben-sensei",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = palette.textPrimary
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "AI",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Black,
-                            color = Color.White,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(AiPurple)
-                                .padding(horizontal = 4.dp, vertical = 1.dp)
-                        )
-                    }
-                    val subtitleText = when (contextType) {
-                        "TEST_ERROR" -> "Pembahasan Jawaban"
-                        "KANJI" -> "Karakter Kanji"
-                        "VOCAB" -> "Kosakata"
-                        "PARTICLE" -> "Partikel Kalimat"
-                        "GRAMMAR" -> "Tata Bahasa (文法)"
-                        "NUMBER" -> "Angka & Hitungan"
-                        "COMPOUND" -> "Kombinasi Kanji"
-                        else -> contextType
-                    }
-                    Text(
-                        text = "Tentang: $contextItem • $subtitleText",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = palette.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Tutup",
+                        tint = palette.textSecondary,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
-        },
-        text = {
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // 2. Scrollable Middle Area: Question Chips + Full Answer
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .weight(1f)
                     .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
             ) {
+                // Section: Pertanyaan Cepat
                 Text(
                     text = "Pilih Pertanyaan Cepat:",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = palette.textSecondary
                 )
-                Spacer(modifier = Modifier.height(10.dp))
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Baris 1: 2 Tombol Simetris
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    // Baris 1: 2 Tombol Simetris Seimbang
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        quickQuestions.take(2).forEach { item ->
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(AiPurple.copy(alpha = 0.09f))
-                                    .border(1.dp, AiPurple.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
-                                    .bounce()
-                                    .clickable {
-                                        promptInput = item.prompt
-                                        sendQuestion(item.prompt)
-                                    }
-                                    .padding(horizontal = 10.dp, vertical = 10.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = item.icon,
-                                        contentDescription = null,
-                                        tint = item.iconTint,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Text(
-                                        text = item.label,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = palette.textPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                    quickQuestions.take(2).forEach { item ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = AiPurple.copy(alpha = 0.08f),
+                            border = BorderStroke(1.dp, AiPurple.copy(alpha = 0.22f)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .bounce()
+                                .clickable {
+                                    promptInput = item.prompt
+                                    sendQuestion(item.prompt)
                                 }
-                            }
-                        }
-                    }
-                    // Baris 2: 2 Tombol Simetris Seimbang
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        quickQuestions.drop(2).take(2).forEach { item ->
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(AiPurple.copy(alpha = 0.09f))
-                                    .border(1.dp, AiPurple.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
-                                    .bounce()
-                                    .clickable {
-                                        promptInput = item.prompt
-                                        sendQuestion(item.prompt)
-                                    }
-                                    .padding(horizontal = 10.dp, vertical = 10.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = item.icon,
-                                        contentDescription = null,
-                                        tint = item.iconTint,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Text(
-                                        text = item.label,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = palette.textPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
+                                Icon(
+                                    imageVector = item.icon,
+                                    contentDescription = null,
+                                    tint = item.iconTint,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = item.label,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-                // Input pertanyaan kustom
+                // Baris 2: 2 Tombol Simetris
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    OutlinedTextField(
-                        value = promptInput,
-                        onValueChange = { promptInput = it },
-                        placeholder = { Text(inputPlaceholder, fontSize = 12.sp, color = palette.textSecondary) },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
-                        singleLine = true,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = palette.textPrimary,
-                            unfocusedTextColor = palette.textPrimary,
-                            focusedBorderColor = AiPurple,
-                            unfocusedBorderColor = palette.outline
-                        )
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    IconButton(
-                        onClick = { sendQuestion(promptInput) },
-                        enabled = !isLoading && promptInput.isNotBlank()
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Send,
-                            contentDescription = "Kirim",
-                            tint = if (!isLoading && promptInput.isNotBlank()) AiPurple else palette.textSecondary
-                        )
+                    quickQuestions.drop(2).take(2).forEach { item ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = AiPurple.copy(alpha = 0.08f),
+                            border = BorderStroke(1.dp, AiPurple.copy(alpha = 0.22f)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .bounce()
+                                .clickable {
+                                    promptInput = item.prompt
+                                    sendQuestion(item.prompt)
+                                }
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp)
+                            ) {
+                                Icon(
+                                    imageVector = item.icon,
+                                    contentDescription = null,
+                                    tint = item.iconTint,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = item.label,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
+                // State: Loading
                 if (isLoading) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(24.dp),
+                            .padding(vertical = 32.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            CircularProgressIndicator(color = AiPurple, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text("Kyoben-sensei sedang berpikir...", fontSize = 11.sp, color = palette.textSecondary)
+                            CircularProgressIndicator(
+                                color = AiPurple,
+                                strokeWidth = 3.dp,
+                                modifier = Modifier.size(32.dp)
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = "Kyoben-sensei sedang menyusun penjelasan lengkap...",
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = palette.textSecondary
+                            )
                         }
                     }
                 } else if (answerText.isNotBlank()) {
+                    // State: Hasil Jawaban Sensei AI
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (palette.isDark) palette.surfaceVariant else Color(0xFFF9F7FD),
+                        border = BorderStroke(1.dp, AiPurple.copy(alpha = 0.35f))
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp)
+                        ) {
+                            // Status baris atas: Mode Offline banner jika template
+                            if (answerIsOffline) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = palette.masteryReview.copy(alpha = 0.12f),
+                                    modifier = Modifier.padding(bottom = 12.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.CloudOff,
+                                            contentDescription = null,
+                                            tint = palette.masteryReview,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = "Mode offline • Menampilkan ringkasan materi",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = palette.masteryReview
+                                        )
+                                    }
+                                }
+                            }
+
+                            val parsed = parseKyobenAnswer(answerText, palette.primary)
+                            Text(
+                                text = parsed,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Normal,
+                                color = palette.textPrimary,
+                                lineHeight = 23.sp
+                            )
+                        }
+                    }
+                } else {
+                    // Empty state sebelum user bertanya
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(AiPurple.copy(alpha = 0.08f))
-                            .border(1.dp, AiPurple.copy(alpha = 0.30f), RoundedCornerShape(12.dp))
-                            .padding(14.dp)
+                            .padding(vertical = 24.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Column {
-                            // Tandai jawaban template offline supaya user tidak mengira ini jawaban AI.
-                            if (answerIsOffline) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = Icons.Default.CloudOff,
-                                        contentDescription = null,
-                                        tint = palette.masteryReview,
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = "Mode offline • jawaban template, bukan AI",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = palette.masteryReview
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(8.dp))
-                            }
-
-                            val parsed = parseKyobenAnswer(answerText, palette.textPrimary)
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Lightbulb,
+                                contentDescription = null,
+                                tint = AiPurple.copy(alpha = 0.45f),
+                                modifier = Modifier.size(36.dp)
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = parsed,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = palette.textPrimary,
-                                lineHeight = 22.sp
+                                text = "Pilih pertanyaan cepat di atas atau ketik pertanyaan apa saja di bawah.",
+                                fontSize = 12.5.sp,
+                                color = palette.textSecondary.copy(alpha = 0.75f),
+                                textAlign = TextAlign.Center,
+                                lineHeight = 18.sp
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
+            // 3. Bottom Unified Input Bar: Equal Height & Vertically Aligned
+            val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            val safeBottomPadding = max(navBarBottom, 28.dp) + 8.dp
+
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = safeBottomPadding)
+                    .height(52.dp),
+                shape = RoundedCornerShape(26.dp),
+                color = palette.surfaceVariant,
+                border = BorderStroke(
+                    1.5.dp,
+                    if (promptInput.isNotBlank()) AiPurple else palette.outline.copy(alpha = 0.45f)
+                )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    BasicTextField(
+                        value = promptInput,
+                        onValueChange = { promptInput = it },
+                        modifier = Modifier.weight(1f),
+                        textStyle = TextStyle(
+                            fontSize = 14.sp,
+                            color = palette.textPrimary,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        singleLine = true,
+                        cursorBrush = SolidColor(AiPurple),
+                        decorationBox = { innerTextField ->
+                            if (promptInput.isEmpty()) {
+                                Text(
+                                    text = inputPlaceholder,
+                                    fontSize = 13.sp,
+                                    color = palette.textSecondary.copy(alpha = 0.7f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            innerTextField()
+                        }
+                    )
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    // Circular Send Button: Perfectly Centered with Input
+                    Surface(
+                        shape = CircleShape,
+                        color = if (!isLoading && promptInput.isNotBlank()) AiPurple else palette.outline.copy(alpha = 0.25f),
+                        contentColor = Color.White,
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .bounce()
+                            .clickable(enabled = !isLoading && promptInput.isNotBlank()) {
+                                sendQuestion(promptInput)
+                            }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Send,
+                                contentDescription = "Kirim",
+                                modifier = Modifier.size(18.dp),
+                                tint = if (!isLoading && promptInput.isNotBlank()) Color.White else palette.textSecondary.copy(alpha = 0.5f)
                             )
                         }
                     }
                 }
             }
+                }
+            }
         }
-    )
     }
 }

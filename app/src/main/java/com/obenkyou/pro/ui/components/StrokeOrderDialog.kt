@@ -22,14 +22,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,6 +62,7 @@ fun StrokeOrderDialog(
     var isLoading by remember { mutableStateOf(true) }
     var svgData by remember { mutableStateOf<String?>(null) }
     var webViewInstance by remember { mutableStateOf<WebView?>(null) }
+    var playbackState by remember { mutableStateOf("PLAYING") }
 
     LaunchedEffect(kanji.kanji) {
         isLoading = true
@@ -151,6 +152,17 @@ fun StrokeOrderDialog(
                                     settings.javaScriptEnabled = true
                                     settings.domStorageEnabled = true
                                     setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                                    addJavascriptInterface(
+                                        object {
+                                            @android.webkit.JavascriptInterface
+                                            fun onStateChanged(state: String) {
+                                                post {
+                                                    playbackState = state
+                                                }
+                                            }
+                                        },
+                                        "AndroidBridge"
+                                    )
                                     webViewClient = WebViewClient()
                                     val html = KanjiStrokeManager.buildInteractiveStrokeHtml(
                                         svgContent = svgData!!,
@@ -170,51 +182,94 @@ fun StrokeOrderDialog(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                    // Tombol Kontrol Animasi (Simetris Seimbang)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    // Tombol Kontrol Animasi Play / Pause / Replay Adaptif
+                    Button(
+                        onClick = {
+                            when (playbackState) {
+                                "PLAYING" -> {
+                                    webViewInstance?.evaluateJavascript("pausePlay();", null)
+                                    playbackState = "PAUSED"
+                                }
+                                "PAUSED", "IDLE" -> {
+                                    webViewInstance?.evaluateJavascript("startPlay();", null)
+                                    playbackState = "PLAYING"
+                                }
+                                "COMPLETED" -> {
+                                    webViewInstance?.evaluateJavascript("replay();", null)
+                                    playbackState = "PLAYING"
+                                }
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                            .bounce(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = palette.primary,
+                            contentColor = palette.onPrimary
+                        ),
+                        shape = RoundedCornerShape(12.dp)
                     ) {
-                        Button(
-                            onClick = {
-                                webViewInstance?.evaluateJavascript("playAll();", null)
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(44.dp)
-                                .bounce(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = palette.primary,
-                                contentColor = palette.onPrimary
-                            ),
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
                         ) {
-                            Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Putar Ulang", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                webViewInstance?.evaluateJavascript("showAll();", null)
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(44.dp)
-                                .bounce(),
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, palette.primary),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = palette.primary
-                            ),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                        ) {
-                            Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(16.dp), tint = palette.primary)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Tampilkan Semua", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = palette.primary, maxLines = 1)
+                            when (playbackState) {
+                                "PLAYING" -> {
+                                    Icon(
+                                        imageVector = Icons.Default.Pause,
+                                        contentDescription = "Jeda",
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "Jeda",
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                "PAUSED" -> {
+                                    Icon(
+                                        imageVector = Icons.Default.PlayArrow,
+                                        contentDescription = "Lanjutkan",
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "Lanjutkan",
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                "COMPLETED" -> {
+                                    Icon(
+                                        imageVector = Icons.Default.Refresh,
+                                        contentDescription = "Putar Ulang",
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "Putar Ulang",
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                else -> {
+                                    Icon(
+                                        imageVector = Icons.Default.PlayArrow,
+                                        contentDescription = "Putar",
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "Putar",
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
                         }
                     }
                 } else {

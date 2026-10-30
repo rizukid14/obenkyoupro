@@ -143,22 +143,24 @@ object KanjiStrokeManager {
                         height: 180px !important;
                         z-index: 2;
                     }
-                    /* Stroke styling */
+                    /* Stroke styling - Awalnya 100% tersembunyi agar kanvas mulai bersih */
                     svg path {
                         stroke: $strokeColorHex !important;
                         stroke-width: 3.5 !important;
                         stroke-linecap: round !important;
                         stroke-linejoin: round !important;
                         fill: none !important;
-                        transition: stroke-dashoffset 0.5s ease-in-out, opacity 0.3s;
+                        opacity: 0;
+                        stroke-dashoffset: 9999;
+                        stroke-dasharray: 9999;
                     }
                     /* Nomor urutan goresan */
                     svg text {
                         fill: $textColorHex !important;
                         font-size: 10px !important;
                         font-weight: bold !important;
-                        opacity: 0.85;
-                        transition: opacity 0.3s ease;
+                        opacity: 0;
+                        transition: opacity 0.25s ease;
                     }
                 </style>
             </head>
@@ -167,40 +169,120 @@ object KanjiStrokeManager {
                     $cleanSvg
                 </div>
                 <script>
-                    function playAll() {
-                        const paths = document.querySelectorAll('svg path');
-                        const texts = document.querySelectorAll('svg text');
-                        texts.forEach(t => t.style.opacity = '0');
+                    let paths = [];
+                    let texts = [];
+                    let pathLengths = [];
+                    let currentIndex = 0;
+                    let isPlaying = false;
+                    let isPaused = false;
+                    let isFinished = false;
+                    let strokeTimeout = null;
 
-                        paths.forEach((p, index) => {
-                            const length = p.getTotalLength ? p.getTotalLength() : 200;
-                            p.style.strokeDasharray = length;
-                            p.style.strokeDashoffset = length;
-                            setTimeout(() => {
-                                p.style.transition = 'stroke-dashoffset ' + Math.max(0.35, length / 130) + 's ease-in-out';
-                                p.style.strokeDashoffset = '0';
-                                if (texts[index]) {
-                                    texts[index].style.opacity = '0.9';
-                                }
-                            }, index * 420);
-                        });
+                    function notify(state) {
+                        try {
+                            if (window.AndroidBridge && window.AndroidBridge.onStateChanged) {
+                                window.AndroidBridge.onStateChanged(state);
+                            }
+                        } catch (e) {}
                     }
 
-                    function showAll() {
-                        const paths = document.querySelectorAll('svg path');
-                        const texts = document.querySelectorAll('svg text');
-                        paths.forEach(p => {
-                            p.style.strokeDasharray = 'none';
-                            p.style.strokeDashoffset = '0';
-                            p.style.opacity = '1';
+                    function initPlayer() {
+                        paths = Array.from(document.querySelectorAll('svg path'));
+                        texts = Array.from(document.querySelectorAll('svg text'));
+
+                        pathLengths = paths.map(p => {
+                            const len = p.getTotalLength ? p.getTotalLength() : 200;
+                            p.style.strokeDasharray = len;
+                            p.style.strokeDashoffset = len;
+                            p.style.opacity = '0';
+                            p.style.transition = 'none';
+                            return len;
                         });
+
                         texts.forEach(t => {
-                            t.style.opacity = '0.9';
+                            t.style.opacity = '0';
                         });
+
+                        currentIndex = 0;
+                        isPlaying = false;
+                        isPaused = false;
+                        isFinished = false;
+                        notify('IDLE');
+                    }
+
+                    function playNextStroke() {
+                        if (currentIndex >= paths.length) {
+                            isPlaying = false;
+                            isFinished = true;
+                            notify('COMPLETED');
+                            return;
+                        }
+
+                        isPlaying = true;
+                        notify('PLAYING');
+
+                        const p = paths[currentIndex];
+                        const t = texts[currentIndex];
+                        const len = pathLengths[currentIndex];
+
+                        p.style.opacity = '1';
+                        p.style.transition = 'none';
+                        p.style.strokeDashoffset = len;
+
+                        void p.getBoundingClientRect();
+
+                        const duration = Math.max(0.38, len / 140);
+                        p.style.transition = 'stroke-dashoffset ' + duration + 's ease-in-out';
+                        p.style.strokeDashoffset = '0';
+
+                        if (t) {
+                            t.style.transition = 'opacity 0.25s ease';
+                            t.style.opacity = '0.9';
+                        }
+
+                        currentIndex++;
+
+                        strokeTimeout = setTimeout(() => {
+                            if (isPlaying) {
+                                playNextStroke();
+                            }
+                        }, (duration * 1000) + 120);
+                    }
+
+                    function startPlay() {
+                        if (isFinished) {
+                            replay();
+                            return;
+                        }
+                        isPlaying = true;
+                        isPaused = false;
+                        playNextStroke();
+                    }
+
+                    function pausePlay() {
+                        if (strokeTimeout) {
+                            clearTimeout(strokeTimeout);
+                            strokeTimeout = null;
+                        }
+                        isPlaying = false;
+                        isPaused = true;
+                        notify('PAUSED');
+                    }
+
+                    function replay() {
+                        if (strokeTimeout) {
+                            clearTimeout(strokeTimeout);
+                            strokeTimeout = null;
+                        }
+                        initPlayer();
+                        setTimeout(() => {
+                            startPlay();
+                        }, 250);
                     }
 
                     window.onload = function() {
-                        setTimeout(playAll, 150);
+                        initPlayer();
+                        setTimeout(startPlay, 350);
                     };
                 </script>
             </body>

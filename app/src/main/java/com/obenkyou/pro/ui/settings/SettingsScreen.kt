@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.foundation.horizontalScroll
@@ -75,7 +76,10 @@ import com.obenkyou.pro.ui.theme.LocalThemeUpdater
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onNavigateToOnboarding: () -> Unit = {}
+) {
     val context = LocalContext.current
     val palette = LocalObenkyouPalette.current
     val updateTheme = LocalThemeUpdater.current
@@ -646,6 +650,65 @@ fun SettingsScreen(onBack: () -> Unit) {
                             color = palette.textSecondary
                         )
                     }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // ---- Panduan Belajar (Onboarding Visual Tour) ----
+            Card(
+                modifier = Modifier
+                    .entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 180)
+                    .fillMaxWidth()
+                    .bounceClick(scaleDown = 0.98f) { onNavigateToOnboarding() },
+                colors = CardDefaults.cardColors(containerColor = palette.surface),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, palette.outline)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(palette.primary.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = null,
+                            tint = palette.primary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(14.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Panduan Belajar (Onboarding)",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = palette.textPrimary
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "Buka kembali tur visual pengenalan fitur aplikasi",
+                            fontSize = 12.sp,
+                            color = palette.textSecondary
+                        )
+                    }
+
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = "Buka Panduan",
+                        tint = palette.textSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
 

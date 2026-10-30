@@ -43,6 +43,17 @@ data class AiGeneratedQuestion(
     val explanation: String = ""
 )
 
+/**
+ * Contoh kalimat kosakata kontekstual yang dihasilkan Kyoben AI.
+ */
+data class GeneratedVocabSentence(
+    @SerializedName("situation") val situation: String = "",
+    @SerializedName("sentenceJa") val sentenceJa: String = "",
+    @SerializedName("sentenceKana") val sentenceKana: String = "",
+    @SerializedName("sentenceRomaji") val sentenceRomaji: String = "",
+    @SerializedName("translationId") val translationId: String = ""
+)
+
 object GeminiSenseiService {
 
     private val client = OkHttpClient.Builder()
@@ -54,8 +65,6 @@ object GeminiSenseiService {
 
     /** Model default: Flagship lightweight Gemini 3.5 Flash-Lite */
     const val DEFAULT_MODEL = "gemini-3.5-flash-lite"
-
-    const val GREETING_PREFIX = "Terima kasih telah bertanya ke Kyoben-sensei!"
 
     @Volatile
     var apiKey: String = com.obenkyou.pro.BuildConfig.GEMINI_API_KEY
@@ -92,28 +101,30 @@ object GeminiSenseiService {
         contextDetail: String? = null
     ): SenseiReply = withContext(Dispatchers.IO) {
         val promptPayload = """
-            Kamu adalah Kyoben-sensei (nama dari kata 'benkyo' yang dibalik), guru Bahasa Jepang resmi yang cerdas, ramah, dan to the point di aplikasi Obenkyou Pro.
+            Kamu adalah Kyoben-sensei, guru dan pakar Bahasa Jepang di aplikasi Obenkyou Pro. Jawabanmu ramah, cerdas, edukatif, dan mudah dipahami pembelajar Indonesia.
             
-            Topik Pembelajaran: $contextType '$contextItem'.
-            ${if (contextDetail.isNullOrBlank()) "" else "Konteks tambahan (jadikan dasar jawaban, jangan diulang mentah-mentah): $contextDetail"}
+            Materi: $contextType '$contextItem'.
+            ${if (contextDetail.isNullOrBlank()) "" else "Detail materi: $contextDetail"}
             Pertanyaan Pengguna: "$questionPrompt"
             
-            ATURAN WAJIB MENJAWAB (PATUHI SECARA KETAT):
-            1. AWALI respon tepat dengan kalimat: "Terima kasih telah bertanya ke Kyoben-sensei!" pada baris paling pertama.
-            2. RELEVANSI LANGSUNG: Jawab pertanyaan pengguna secara spesifik dan fokus.
-               - Jika ditanya "Dipakai di nuansa apa": Jelaskan tingkat kesopanan (apakah santai/kasual, sopan, atau resmi), kesan nuansanya, konteks situasi nyata di Jepang (obrolan teman vs situasi kerja), serta 1 contoh frasa singkat beserta artinya.
-               - Jika ditanya mnemonic/cara hafal: Berikan visualisasi radikal atau cerita pendek yang mudah diingat.
-               - Jika ditanya perbedaan kata mirip: Jelaskan titik perbedaannya secara kontras.
-            3. PANJANG OUTPUT: Sedang (sekitar 2 sampai 3 paragraf pendek atau poin-poin ringkas, 100 - 180 kata). JANGAN terlalu panjang dan JANGAN terlalu pendek.
-            4. FORMAT BERSIH (BUKAN MARKDOWN KOMPLEKS):
+            PEDOMAN JAWABAN EDUKATIF (LENGKAP & JELAS):
+            1. AWAL: Langsung berikan penjelasan inti yang jelas dan to-the-point mengenai apa yang ditanyakan pengguna.
+            2. NUANSA & KONTEKS LENGKAP:
+               - Jelaskan tingkat kesopanan (apakah santai/kasual, sopan/desu-masu, atau resmi/formal).
+               - Jelaskan situasi nyata di Jepang (kapan tepat digunakan dan kesalahan umum yang harus dihindari).
+               - Jika membedakan item yang mirip, sebutkan poin perbedaannya secara kontras.
+               - Jika tentang kanji, jelaskan kapan dibaca Onyomi vs Kunyomi atau trik visual mudah mengingatnya.
+            3. CONTOH KALIMAT UTUH & LENGKAP:
+               - Berikan 1 sampai 2 contoh kalimat bahasa Jepang alami yang berkaitan langsung dengan materi.
+               - Tuliskan kalimat kanji utuh, sertakan cara baca (Furigana / Romaji), serta arti bahasa Indonesia yang natural.
+            4. FORMAT BERSIH:
                - DILARANG menggunakan tanda heading markdown (#, ##, ###).
                - DILARANG menggunakan garis pembatas (***, ---, ___).
-               - DILARANG membuat format tabel.
-               - Gunakan simbol bullet sederhana "• " jika membuat daftar poin.
-               - Gunakan penekanan kata penting dengan huruf tebal sederhana (**kata**).
-            5. STRICT ONE-SHOT (DILARANG BERTANYA BALIK):
-               Ini adalah interaksi one-shot (satu kali). DILARANG KERAS memberikan pertanyaan balik ke pengguna (seperti "Ada yang ingin ditanyakan lagi?", "Mau contoh lain?", "Apakah sudah jelas?", dsb.).
-               Akhiri langsung dengan satu kalimat penyemangat belajar yang hangat (misal: "Tetap semangat belajarnya, がんばってください！").
+               - Gunakan simbol bullet "• " untuk rincian poin.
+               - Gunakan huruf tebal (**kata**) untuk menonjolkan istilah penting.
+            5. STRICT ONE-SHOT:
+               Ini interaksi satu kali. Dilarang bertanya balik di akhir (seperti "Apakah ada pertanyaan lagi?").
+               Tutup langsung dengan satu kalimat penyemangat belajar yang hangat (misal: "Tetap semangat belajarnya, がんばってください！").
         """.trimIndent()
 
         if (isConfigured) {
@@ -124,7 +135,7 @@ object GeminiSenseiService {
                     apiKey = apiKey,
                     generationConfig = com.google.ai.client.generativeai.type.generationConfig {
                         temperature = 0.6f
-                        maxOutputTokens = 380
+                        maxOutputTokens = 800
                     }
                 )
                 val response = generativeModel.generateContent(promptPayload)
@@ -158,7 +169,7 @@ object GeminiSenseiService {
                     }
                     add("contents", contentsArr)
                     val genConfig = JsonObject().apply {
-                        addProperty("maxOutputTokens", 380)
+                        addProperty("maxOutputTokens", 800)
                         addProperty("temperature", 0.6)
                     }
                     add("generationConfig", genConfig)
@@ -220,16 +231,8 @@ object GeminiSenseiService {
         // 3. Ubah tanda bullet mentah (* atau -) menjadi bullet rapi "• "
         text = text.replace(Regex("(?m)^\\s*[*\\-]\\s+"), "• ")
 
-        // 4. Normalisasi salam pembuka resmi Kyoben-sensei
-        if (text.contains("Terima kasih telah bertanya ke Kyoben-sensei")) {
-            // Potong teks sebelum kalimat pembuka resmi jika AI menambahkan intro basa-basi
-            val prefixIndex = text.indexOf("Terima kasih telah bertanya ke Kyoben-sensei")
-            if (prefixIndex > 0) {
-                text = text.substring(prefixIndex).trim()
-            }
-        } else {
-            text = "$GREETING_PREFIX\n\n$text"
-        }
+        // 4. Bersihkan salam statis agar pembukaan dinamis AI mengalir alami tanpa teks ganda
+        text = text.replace(Regex("(?i)Terima kasih telah bertanya ke Kyoben[- ]sensei[!.]?\\s*\\n*"), "").trim()
 
         // 5. Strict One-Shot: Hapus kalimat pertanyaan balik di bagian penutup
         text = text.replace(Regex("(?m)^.*\\?\\s*$"), "")
@@ -260,7 +263,6 @@ object GeminiSenseiService {
             // Kasus 1: Nuansa & Konteks Penggunaan (Sesuai contoh user: "Dipakai di nuansa apa")
             lowerPrompt.contains("nuansa") || lowerPrompt.contains("makna") || lowerPrompt.contains("penggunaan") -> {
                 """
-                Terima kasih telah bertanya ke Kyoben-sensei!
                 
                 Nuansa penggunaan untuk '$item' ($type):
                 
@@ -280,7 +282,6 @@ object GeminiSenseiService {
             // Kasus 2: Tips Mnemonic / Cara Menghafal
             lowerPrompt.contains("mnemonic") || lowerPrompt.contains("hafal") || lowerPrompt.contains("ingat") -> {
                 """
-                Terima kasih telah bertanya ke Kyoben-sensei!
                 
                 Tips menghafal cepat untuk '$item':
                 
@@ -300,7 +301,6 @@ object GeminiSenseiService {
             // Kasus 3: Perbedaan dengan karakter yang mirip
             lowerPrompt.contains("mirip") || lowerPrompt.contains("beda") || lowerPrompt.contains("perbedaan") -> {
                 """
-                Terima kasih telah bertanya ke Kyoben-sensei!
                 
                 Analisis perbandingan karakter untuk '$item':
                 
@@ -320,7 +320,6 @@ object GeminiSenseiService {
             // Kasus 4: Contoh Kalimat Percakapan
             lowerPrompt.contains("contoh") || lowerPrompt.contains("kalimat") || lowerPrompt.contains("percakapan") -> {
                 """
-                Terima kasih telah bertanya ke Kyoben-sensei!
                 
                 Contoh kalimat alami menggunakan '$item':
                 
@@ -343,8 +342,6 @@ object GeminiSenseiService {
             lowerPrompt.contains("onyomi") || lowerPrompt.contains("kunyomi") ||
                 lowerPrompt.contains("dibaca") || lowerPrompt.contains("bacaan") -> {
                 """
-                Terima kasih telah bertanya ke Kyoben-sensei!
-
                 Aturan bacaan untuk '$item':
 
                 • Onyomi (Bacaan Tionghoa):
@@ -366,7 +363,6 @@ object GeminiSenseiService {
             // Kasus 6: Pembahasan Kesalahan Tes / Kuis
             type == "TEST_ERROR" || lowerPrompt.contains("salah") || lowerPrompt.contains("kuis") -> {
                 """
-                Terima kasih telah bertanya ke Kyoben-sensei!
                 
                 Evaluasi kesalahan kuis untuk '$item':
                 
@@ -383,8 +379,6 @@ object GeminiSenseiService {
             // Kasus 7: Tata Bahasa (Grammar)
             type == "GRAMMAR" -> {
                 """
-                Terima kasih telah bertanya ke Kyoben-sensei!
-
                 Bedah Tata Bahasa untuk '$item':
 
                 • Nuansa & Rasa Bahasa:
@@ -403,7 +397,6 @@ object GeminiSenseiService {
             // Default: Penjelasan Komprehensif
             else -> {
                 """
-                Terima kasih telah bertanya ke Kyoben-sensei!
                 
                 Panduan untuk '$item' ($type):
                 
@@ -687,6 +680,209 @@ ATURAN KONTEN:
                 options = randomizedOptions,
                 correctIndex = newCorrectIndex,
                 explanation = q.explanation.trim()
+            )
+        }
+    }
+
+    private const val SENTENCE_SYSTEM_PROMPT = """
+Kamu adalah Kyoben-sensei, pakar linguistik dan guru bahasa Jepang profesional resmi di aplikasi Obenkyou Pro.
+Tugasmu adalah menghasilkan 1 contoh kalimat kontekstual bahasa Jepang yang alami, santun, dan sangat edukatif.
+
+PEDOMAN KETAT DAN UNIVERSAL (WAJIB DIPATUHI 100%):
+1. LOGIKA SEMANTIK NYATA:
+   - Jika kata target adalah MANUSIA, PROFESI, atau PERAN SOSIAL (misal: 看護婦/perawat, 医者/dokter, 友達/teman, 先生/guru):
+     DILARANG KERAS menggunakan kata kerja kepemilikan atau penggunaan benda mati seperti "ada/terdapat" (あります), "menggunakan", "memakai", atau "di sini ada X silakan pakai".
+     WAJIB menggambarkan interaksi sosial, tugas profesional, atau aktivitas manusia nyata yang wajar dan sopan (misal untuk perawat: merawat pasien di rumah sakit, menyapa dokter dengan ramah, dsb).
+   - Jika kata target adalah MAKANAN atau MINUMAN:
+     Gunakan situasi memesan di restoran, memasak di rumah, atau menikmati kelezatan hidangan bersama teman/keluarga.
+   - Jika kata target adalah TEMPAT atau FASILITAS:
+     Gunakan situasi berkunjung, membuat janji temu, atau menanyakan arah rute.
+   - Jika kata target adalah KATA KERJA atau KATA SIFAT:
+     Gunakan dalam percakapan sehari-hari yang sering dialami oleh pembelajar di Jepang.
+2. SITUASI HARUS UNIK (HINDARI DUPLIKASI):
+   - Jelaskan latar belakang kondisi percakapan di field "situation" dalam 1 kalimat bahasa Indonesia yang logis dan jelas. Awali selalu dengan "Situasi: ".
+   - Dilarang membuat situasi yang mirip dengan contoh kalimat yang sudah ada.
+3. KESESUAIAN TATA BAHASA & LEVEL JLPT:
+   - Kalimat harus memuat kata target secara tepat tanpa typo.
+   - Gunakan bentuk sopan (〜です / 〜ます) yang cocok untuk level JLPT yang diminta.
+   - "sentenceJa" WAJIB menggunakan format Ruby furigana {Kanji|furigana} pada setiap kanji (contoh: "{出|で}かける{前|まえ}に、{確認|かくにん}しました。"). Huruf kana/tanda baca biasa tidak perlu kurung kurawal.
+4. KANA & ROMAJI:
+   - "sentenceKana" berisi pembacaan seluruh kalimat dalam hiragana/katakana murni.
+   - "sentenceRomaji" berisi ejaan romaji standar Hepburn ber-spasi per kata secara alami dan rapi (contoh: "Dekakeru mae ni, kakunin shimashita.").
+5. FORMAT OUTPUT:
+   - Output WAJIB berupa JSON tunggal yang valid, tanpa teks pendahuluan atau penutup di luar JSON.
+"""
+
+    /**
+     * Menghasilkan 1 contoh kalimat kontekstual baru on-demand via Gemini 3.5 Flash-Lite
+     * dengan aturan semantik ketat dan guardrail anti-melenceng.
+     */
+    suspend fun generateSentenceForWord(
+        word: String,
+        readingKana: String,
+        meaningId: String,
+        jlptLevel: Int,
+        existingSituations: List<String> = emptyList()
+    ): GeneratedVocabSentence = withContext(Dispatchers.IO) {
+        val userPrompt = """
+            Kosakata Target: "$word" ($readingKana)
+            Arti Dasar: "$meaningId"
+            Level: JLPT N$jlptLevel
+            ${if (existingSituations.isNotEmpty()) "Contoh situasi yang sudah ada (JANGAN diulang):\n${existingSituations.joinToString("\n") { "- $it" }}" else ""}
+            
+            Buatlah 1 contoh kalimat baru yang berbeda situasinya dan sangat natural.
+            Format JSON:
+            {
+              "situation": "Situasi: ...",
+              "sentenceJa": "...",
+              "sentenceKana": "...",
+              "sentenceRomaji": "...",
+              "translationId": "..."
+            }
+        """.trimIndent()
+
+        val fullPrompt = "$SENTENCE_SYSTEM_PROMPT\n\n$userPrompt"
+
+        if (isConfigured) {
+            // 1. Direct REST v1beta dengan responseMimeType = application/json
+            try {
+                val url = "https://generativelanguage.googleapis.com/v1beta/models/$modelName:generateContent?key=$apiKey"
+                val jsonObject = JsonObject().apply {
+                    val contentsArr = com.google.gson.JsonArray().apply {
+                        val contentObj = JsonObject().apply {
+                            val partsArr = com.google.gson.JsonArray().apply {
+                                val partObj = JsonObject().apply {
+                                    addProperty("text", fullPrompt)
+                                }
+                                add(partObj)
+                            }
+                            add("parts", partsArr)
+                        }
+                        add(contentObj)
+                    }
+                    add("contents", contentsArr)
+                    val genConfig = JsonObject().apply {
+                        addProperty("maxOutputTokens", 400)
+                        addProperty("temperature", 0.7)
+                        addProperty("responseMimeType", "application/json")
+                    }
+                    add("generationConfig", genConfig)
+                }
+
+                val request = Request.Builder()
+                    .url(url)
+                    .post(gson.toJson(jsonObject).toRequestBody("application/json".toMediaType()))
+                    .build()
+
+                val response = client.newCall(request).execute()
+                if (response.isSuccessful) {
+                    val respStr = response.body?.string() ?: ""
+                    val root = gson.fromJson(respStr, JsonObject::class.java)
+                    val candidates = root.getAsJsonArray("candidates")
+                    if (candidates != null && candidates.size() > 0) {
+                        val content = candidates.get(0).asJsonObject.getAsJsonObject("content")
+                        val parts = content?.getAsJsonArray("parts")
+                        if (parts != null && parts.size() > 0) {
+                            val text = parts.get(0).asJsonObject.get("text")?.asString ?: ""
+                            val parsed = parseVocabSentence(text)
+                            if (parsed != null) return@withContext parsed
+                        }
+                    }
+                }
+            } catch (_: Exception) { }
+
+            // 2. Fallback GenerativeModel SDK
+            try {
+                val generativeModel = GenerativeModel(
+                    modelName = modelName,
+                    apiKey = apiKey,
+                    generationConfig = com.google.ai.client.generativeai.type.generationConfig {
+                        temperature = 0.7f
+                        maxOutputTokens = 400
+                        responseMimeType = "application/json"
+                    }
+                )
+                val response = generativeModel.generateContent(fullPrompt)
+                val text = response.text
+                if (!text.isNullOrBlank()) {
+                    val parsed = parseVocabSentence(text)
+                    if (parsed != null) return@withContext parsed
+                }
+            } catch (_: Exception) { }
+        }
+
+        // 3. Fallback cerdas offline jika jaringan atau API tidak tersedia
+        return@withContext generateSmartOfflineSentence(word, readingKana, meaningId, jlptLevel, existingSituations)
+    }
+
+    private fun parseVocabSentence(raw: String): GeneratedVocabSentence? {
+        var text = raw.trim()
+        if (text.startsWith("```json")) {
+            text = text.removePrefix("```json").trim()
+        } else if (text.startsWith("```")) {
+            text = text.removePrefix("```").trim()
+        }
+        if (text.endsWith("```")) {
+            text = text.removeSuffix("```").trim()
+        }
+        val firstBrace = text.indexOf('{')
+        val lastBrace = text.lastIndexOf('}')
+        if (firstBrace == -1 || lastBrace == -1 || lastBrace <= firstBrace) return null
+        val cleanJson = text.substring(firstBrace, lastBrace + 1)
+
+        return try {
+            val obj = gson.fromJson(cleanJson, GeneratedVocabSentence::class.java)
+            if (obj.sentenceJa.isNotBlank() && obj.translationId.isNotBlank()) {
+                val sit = if (obj.situation.startsWith("Situasi: ")) obj.situation else "Situasi: ${obj.situation.removePrefix("Situasi").trim()}"
+                obj.copy(situation = sit)
+            } else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun generateSmartOfflineSentence(
+        word: String,
+        readingKana: String,
+        meaningId: String,
+        jlptLevel: Int,
+        existingSituations: List<String>
+    ): GeneratedVocabSentence {
+        val cleanM = meaningId.split('/')[0].split(';')[0].trim()
+        val lowerM = meaningId.lowercase()
+
+        val isPerson = listOf("perawat", "dokter", "teman", "kakak", "adik", "guru", "orang", "anak", "polisi", "ayah", "ibu", "suami", "istri", "pegawai", "mahasiswa", "murid").any { lowerM.contains(it) }
+        val isFood = listOf("makan", "minum", "nasi", "roti", "daging", "ikan", "sayur", "buah", "kopi", "teh", "susu", "gula", "kari", "kue", "salad", "sarapan").any { lowerM.contains(it) } && !isPerson
+        val isPlace = listOf("tempat", "sekolah", "kampus", "stasiun", "bandara", "rumah sakit", "bank", "kantor", "perpustakaan", "taman", "restoran", "hotel", "kamar", "toko").any { lowerM.contains(it) }
+
+        return when {
+            isPerson -> GeneratedVocabSentence(
+                situation = "Situasi: Mengucapkan terima kasih dan mengapresiasi dedikasi yang diberikan oleh $cleanM.",
+                sentenceJa = "${word}さんのおかげで、とても安心することができました。",
+                sentenceKana = "${readingKana}さんのおかげで、とてもあんしんすることができました。",
+                sentenceRomaji = "${readingKana}-san no okage de, totemo anshin suru koto ga dekimashita.",
+                translationId = "Berkat pertolongan $cleanM, saya merasa sangat tenang dan terbantu."
+            )
+            isFood -> GeneratedVocabSentence(
+                situation = "Situasi: Merekomendasikan hidangan lezat kepada rekan saat bersantap di kedai makanan.",
+                sentenceJa = "こちらの${word}は香りが良くて、本当においしいですよ。",
+                sentenceKana = "こちらの${readingKana}はかおりがよくて、ほんとうにおいしいですよ。",
+                sentenceRomaji = "Kochira no ${readingKana} wa kaori ga yokute, hontou ni oishii desu yo.",
+                translationId = "$cleanM ini aromanya sangat harum dan benar-benar lezat."
+            )
+            isPlace -> GeneratedVocabSentence(
+                situation = "Situasi: Mengatur jadwal keberangkatan menuju $cleanM bersama rekan.",
+                sentenceJa = "午後の二時に${word}で待ち合わせをしましょう。",
+                sentenceKana = "ごごのにじに${readingKana}でまちあわせをしましょう。",
+                sentenceRomaji = "Gogo no niji ni ${readingKana} de machiawase o shimashou.",
+                translationId = "Mari kita bertemu di $cleanM pada pukul dua siang nanti."
+            )
+            else -> GeneratedVocabSentence(
+                situation = "Situasi: Memperhatikan dan mendiskusikan penggunaan $cleanM dalam kehidupan sehari-hari.",
+                sentenceJa = "日々の学習を通じて、${word}の使い方を深く理解しました。",
+                sentenceKana = "ひびのがくしゅうをつうじて、${readingKana}のつかいかたをふかくりかいしました。",
+                sentenceRomaji = "Hibi no gakushuu o tsuujite, ${readingKana} no tsukaikata o fukaku rikai shimashita.",
+                translationId = "Melalui pembelajaran setiap hari, saya memahami penggunaan $cleanM secara mendalam."
             )
         }
     }

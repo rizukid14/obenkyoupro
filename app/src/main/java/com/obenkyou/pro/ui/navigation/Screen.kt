@@ -1,6 +1,7 @@
 package com.obenkyou.pro.ui.navigation
 
 sealed class Screen(val route: String) {
+    object Onboarding : Screen("onboarding")
     object MainMenu : Screen("main_menu")
     
     // Learn Routes

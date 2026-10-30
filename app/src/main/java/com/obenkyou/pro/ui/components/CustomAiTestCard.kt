@@ -58,10 +58,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obenkyou.pro.ObenkyouApp
+import com.obenkyou.pro.data.AppPreferences
 import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 
 enum class AiQuestionType(
@@ -83,6 +85,7 @@ fun CustomAiTestCard(
     modifier: Modifier = Modifier,
     onStartAiTest: (jlptLevel: String, questionType: String, topic: String, count: Int) -> Unit
 ) {
+    val context = LocalContext.current
     val palette = LocalObenkyouPalette.current
     val soundManager = remember { ObenkyouApp.instance.soundEffectManager }
 
@@ -91,10 +94,28 @@ fun CustomAiTestCard(
     val aiPurpleLight = Color(0xFFBA68C8)
 
     var isExpanded by remember { mutableStateOf(false) }
-    var selectedLevel by remember { mutableStateOf("N5") }
-    var selectedType by remember { mutableStateOf(AiQuestionType.KANJI) }
-    var storyTopic by remember { mutableStateOf("") }
-    var questionCount by remember { mutableFloatStateOf(10f) }
+    var selectedLevel by remember {
+        mutableStateOf(AppPreferences.getAiLabLastLevel(context))
+    }
+    var selectedType by remember {
+        val savedCode = AppPreferences.getAiLabLastType(context)
+        mutableStateOf(AiQuestionType.values().firstOrNull { it.code == savedCode } ?: AiQuestionType.KANJI)
+    }
+    var storyTopic by remember {
+        mutableStateOf(AppPreferences.getAiLabLastTopic(context))
+    }
+    var questionCount by remember {
+        mutableFloatStateOf(AppPreferences.getAiLabLastCount(context).toFloat())
+    }
+
+    val launchTest = {
+        soundManager.playCardTap()
+        AppPreferences.setAiLabLastLevel(context, selectedLevel)
+        AppPreferences.setAiLabLastType(context, selectedType.code)
+        AppPreferences.setAiLabLastCount(context, questionCount.toInt())
+        AppPreferences.setAiLabLastTopic(context, storyTopic)
+        onStartAiTest(selectedLevel, selectedType.code, storyTopic, questionCount.toInt())
+    }
 
     val jlptLevels = listOf("N5", "N4", "N3", "N2", "N1")
 
@@ -220,10 +241,7 @@ fun CustomAiTestCard(
                     )
 
                     Button(
-                        onClick = {
-                            soundManager.playCardTap()
-                            onStartAiTest(selectedLevel, selectedType.code, storyTopic, questionCount.toInt())
-                        },
+                        onClick = launchTest,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = aiPurple,
                             contentColor = Color.White
@@ -289,6 +307,7 @@ fun CustomAiTestCard(
                                     onClick = {
                                         soundManager.playCardTap()
                                         selectedLevel = level
+                                        AppPreferences.setAiLabLastLevel(context, level)
                                     },
                                     label = {
                                         Text(
@@ -335,6 +354,7 @@ fun CustomAiTestCard(
                                         .clickable {
                                             soundManager.playCardTap()
                                             selectedType = type
+                                            AppPreferences.setAiLabLastType(context, type.code)
                                         },
                                     colors = CardDefaults.cardColors(
                                         containerColor = if (isSelected) aiPurple.copy(alpha = 0.14f) else palette.surfaceVariant
@@ -390,7 +410,10 @@ fun CustomAiTestCard(
                             )
                             OutlinedTextField(
                                 value = storyTopic,
-                                onValueChange = { storyTopic = it },
+                                onValueChange = {
+                                    storyTopic = it
+                                    AppPreferences.setAiLabLastTopic(context, it)
+                                },
                                 placeholder = {
                                     Text(
                                         text = "Misal: Kehidupan di Tokyo, memesan ramen, festival musim panas",
@@ -434,7 +457,10 @@ fun CustomAiTestCard(
 
                         Slider(
                             value = questionCount,
-                            onValueChange = { questionCount = it },
+                            onValueChange = {
+                                questionCount = it
+                                AppPreferences.setAiLabLastCount(context, it.toInt())
+                            },
                             valueRange = 5f..15f,
                             steps = 9, // 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
                             colors = SliderDefaults.colors(
@@ -448,10 +474,7 @@ fun CustomAiTestCard(
 
                     // Tombol Generate Utama
                     Button(
-                        onClick = {
-                            soundManager.playCardTap()
-                            onStartAiTest(selectedLevel, selectedType.code, storyTopic, questionCount.toInt())
-                        },
+                        onClick = launchTest,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = aiPurple,
                             contentColor = Color.White

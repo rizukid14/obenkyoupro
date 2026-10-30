@@ -1,7 +1,11 @@
 package com.obenkyou.pro.ui.test
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -142,6 +146,24 @@ fun CustomAiTestScreen(
     var streak by remember { mutableIntStateOf(0) }
     var showConfetti by remember { mutableStateOf(false) }
 
+    val scrollState = rememberScrollState()
+
+    // Reset posisi scroll ke paling atas setiap kali berganti soal
+    LaunchedEffect(currentIndex) {
+        scrollState.scrollTo(0)
+    }
+
+    // Auto-scroll ke bagian paling bawah (penjelasan & tombol Lanjut) dengan animasi halus saat menjawab
+    LaunchedEffect(isAnswerLocked) {
+        if (isAnswerLocked) {
+            delay(180)
+            scrollState.animateScrollTo(
+                value = scrollState.maxValue,
+                animationSpec = tween(durationMillis = 450, easing = FastOutSlowInEasing)
+            )
+        }
+    }
+
     // Generator Soal Kyoben AI (Live Gemini 3.5 Flash-Lite dengan fallback cerdas ke SQLite)
     fun loadQuestions() {
         session.restart()
@@ -226,8 +248,6 @@ fun CustomAiTestScreen(
     // Sisa detik sebelum auto-next. 0 = tidak ada hitungan mundur yang aktif.
     var autoNextSeconds by remember { mutableStateOf(0) }
     var isAutoNextCancelled by remember(currentIndex) { mutableStateOf(false) }
-    // Jaring pengaman auto-next: hanya untuk jawaban BENAR.
-    val autoNextLimitSeconds = 5
 
     fun cancelAutoNext() {
         if (!isAutoNextCancelled) {
@@ -250,15 +270,17 @@ fun CustomAiTestScreen(
         }
     }
 
-    // Auto-next HANYA untuk jawaban benar dan hanya setelah 10 detik tanpa ketukan.
-    // Jawaban salah tidak pernah auto-next supaya user sempat membaca pembahasannya.
+    // Auto-next HANYA untuk jawaban benar (10 detik untuk dokkai/cerita, 5 detik untuk tipe lainnya).
+    // Jawaban salah tidak pernah auto-next supaya user sempat membaca pembahasannya tanpa terburu-buru.
     LaunchedEffect(currentIndex, isAnswerLocked, selectedOptionIndex, isAutoNextCancelled) {
         val question = questions.getOrNull(currentIndex)
         if (question == null || !isAnswerLocked || selectedOptionIndex != question.correctIndex || isAutoNextCancelled) {
             autoNextSeconds = 0
             return@LaunchedEffect
         }
-        for (remaining in autoNextLimitSeconds downTo 1) {
+        val isDokkai = questionType == AiQuestionType.STORY.code || question.contextText.isNotBlank()
+        val limitSeconds = if (isDokkai) 10 else 5
+        for (remaining in limitSeconds downTo 1) {
             if (isAutoNextCancelled) break
             autoNextSeconds = remaining
             delay(1000)
@@ -736,7 +758,7 @@ fun CustomAiTestScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .verticalScroll(rememberScrollState())
+                                .verticalScroll(scrollState)
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
@@ -770,15 +792,34 @@ fun CustomAiTestScreen(
                                 trackColor = palette.outline.copy(alpha = 0.3f),
                             )
 
-                            // Kartu Pertanyaan
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .entrance(EntranceAnimation.ZOOM_IN, delayMillis = 0),
-                                shape = RoundedCornerShape(22.dp),
-                                colors = CardDefaults.cardColors(containerColor = palette.surface),
-                                border = BorderStroke(1.dp, palette.outline)
-                            ) {
+                            // Animasi transisi horizontal halus saat berpindah antar soal
+                            AnimatedContent(
+                                targetState = currentIndex,
+                                transitionSpec = {
+                                    (slideInHorizontally(
+                                        initialOffsetX = { fullWidth -> fullWidth / 4 },
+                                        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+                                    ) + fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing))) togetherWith
+                                            (slideOutHorizontally(
+                                                targetOffsetX = { fullWidth -> -fullWidth / 4 },
+                                                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+                                            ) + fadeOut(animationSpec = tween(180, easing = FastOutSlowInEasing)))
+                                },
+                                label = "ai_question_anim"
+                            ) { targetIdx ->
+                                val question = questions.getOrNull(targetIdx)
+                                if (question != null) {
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        // Kartu Pertanyaan
+                                        Card(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            shape = RoundedCornerShape(22.dp),
+                                            colors = CardDefaults.cardColors(containerColor = palette.surface),
+                                            border = BorderStroke(1.dp, palette.outline)
+                                        ) {
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -938,7 +979,8 @@ fun CustomAiTestScreen(
                                                         // user memakai tombol Lanjut, dan auto-next 10 detik hanya
                                                         // berlaku untuk jawaban benar (lihat LaunchedEffect di atas).
                                                         if (correct) {
-                                                            autoNextSeconds = autoNextLimitSeconds
+                                                            val isDokkai = questionType == AiQuestionType.STORY.code || currentQuestion.contextText.isNotBlank()
+                                                            autoNextSeconds = if (isDokkai) 10 else 5
                                                         }
                                                     }
                                                 },
@@ -991,6 +1033,10 @@ fun CustomAiTestScreen(
                                                     .offset(y = (-18).dp)
                                             )
                                         }
+                                    }
+                                }
+                            }
+
                                     }
                                 }
                             }
