@@ -42,6 +42,7 @@ import com.obenkyou.pro.ui.test.ParticleTestScreen
 import com.obenkyou.pro.ui.test.RecogniseKanjiTestScreen
 import com.obenkyou.pro.ui.test.TestModeSelectScreen
 import com.obenkyou.pro.ui.test.VocabTestScreen
+import com.obenkyou.pro.ui.test.PreTestPreviewScreen
 import androidx.compose.ui.platform.LocalContext
 import com.obenkyou.pro.data.AppPreferences
 import com.obenkyou.pro.ui.onboarding.OnboardingStoryScreen
@@ -373,10 +374,10 @@ fun AppNavigation(database: AppDatabase) {
                 database = database,
                 onNavigateToTest = { mode ->
                     when {
-                        mode == "FIND_KANJI" -> navController.navigate(Screen.FindKanjiTest.route)
-                        mode == "RECOGNISE_KANJI" -> navController.navigate(Screen.RecogniseKanjiTest.route)
-                        mode == "VOCAB_FIND" -> navController.navigate(Screen.VocabTest.createRoute("VOCAB_FIND"))
-                        mode == "VOCAB_RECOGNISE" -> navController.navigate(Screen.VocabTest.createRoute("VOCAB_RECOGNISE"))
+                        mode == "FIND_KANJI" -> navController.navigate(Screen.PreTestPreview.createRoute("KANJI", "FIND_KANJI"))
+                        mode == "RECOGNISE_KANJI" -> navController.navigate(Screen.PreTestPreview.createRoute("KANJI", "RECOGNISE_KANJI"))
+                        mode == "VOCAB_FIND" -> navController.navigate(Screen.PreTestPreview.createRoute("VOCAB", "VOCAB_FIND"))
+                        mode == "VOCAB_RECOGNISE" -> navController.navigate(Screen.PreTestPreview.createRoute("VOCAB", "VOCAB_RECOGNISE"))
                         mode == "PARTICLE_QUIZ" -> navController.navigate(Screen.ParticleTest.route)
                         mode.startsWith("GRAMMAR_QUIZ:") -> {
                             val parts = mode.split(":")
@@ -393,6 +394,52 @@ fun AppNavigation(database: AppDatabase) {
                             navController.navigate(Screen.CustomAiTest.createRoute(lvlStr, "GRAMMAR", topicStr, 10))
                         }
                         else -> navController.navigate(Screen.FindKanjiTest.route)
+                    }
+                },
+                onResumeTest = { mode ->
+                    when {
+                        mode == "FIND_KANJI" -> navController.navigate(Screen.FindKanjiTest.route)
+                        mode == "RECOGNISE_KANJI" -> navController.navigate(Screen.RecogniseKanjiTest.route)
+                        mode == "VOCAB_FIND" -> navController.navigate(Screen.VocabTest.createRoute("VOCAB_FIND"))
+                        mode == "VOCAB_RECOGNISE" -> navController.navigate(Screen.VocabTest.createRoute("VOCAB_RECOGNISE"))
+                        else -> navController.navigate(Screen.FindKanjiTest.route)
+                    }
+                },
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        // Pre-Test Preview (Kisi-kisi Ujian)
+        composable(
+            route = Screen.PreTestPreview.route,
+            arguments = listOf(
+                navArgument("category") { type = NavType.StringType },
+                navArgument("submode") { type = NavType.StringType }
+            )
+        ) { backStackEntry ->
+            val category = backStackEntry.arguments?.getString("category") ?: "VOCAB"
+            val submode = backStackEntry.arguments?.getString("submode") ?: "VOCAB_RECOGNISE"
+            PreTestPreviewScreen(
+                category = category,
+                submode = submode,
+                database = database,
+                onStartTest = {
+                    when (submode) {
+                        "FIND_KANJI" -> navController.navigate(Screen.FindKanjiTest.route) {
+                            popUpTo(Screen.PreTestPreview.route) { inclusive = true }
+                        }
+                        "RECOGNISE_KANJI" -> navController.navigate(Screen.RecogniseKanjiTest.route) {
+                            popUpTo(Screen.PreTestPreview.route) { inclusive = true }
+                        }
+                        "VOCAB_FIND" -> navController.navigate(Screen.VocabTest.createRoute("VOCAB_FIND")) {
+                            popUpTo(Screen.PreTestPreview.route) { inclusive = true }
+                        }
+                        "VOCAB_RECOGNISE" -> navController.navigate(Screen.VocabTest.createRoute("VOCAB_RECOGNISE")) {
+                            popUpTo(Screen.PreTestPreview.route) { inclusive = true }
+                        }
+                        else -> navController.navigate(Screen.FindKanjiTest.route) {
+                            popUpTo(Screen.PreTestPreview.route) { inclusive = true }
+                        }
                     }
                 },
                 onBack = { navController.popBackStack() }

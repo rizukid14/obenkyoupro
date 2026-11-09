@@ -49,6 +49,10 @@ sealed class Screen(val route: String) {
         fun createRoute(category: String) = "test_select/$category"
     }
 
+    object PreTestPreview : Screen("pre_test_preview/{category}/{submode}") {
+        fun createRoute(category: String, submode: String) = "pre_test_preview/$category/$submode"
+    }
+
     object FindKanjiTest : Screen("test_find_kanji")
     object RecogniseKanjiTest : Screen("test_recognise_kanji")
     object VocabTest : Screen("test_vocab/{submode}") {

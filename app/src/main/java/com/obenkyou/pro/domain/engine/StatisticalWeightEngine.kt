@@ -88,6 +88,22 @@ object StatisticalWeightEngine {
     }
 
     /**
+     * Mengambil [count] item unik dari [items] menggunakan pembobotan statistik tanpa pengembalian (sampling without replacement).
+     */
+    fun <T> sampleWeightedItems(items: List<T>, count: Int, weightProvider: (T) -> Int): List<T> {
+        if (items.isEmpty() || count <= 0) return emptyList()
+        val pool = items.toMutableList()
+        val targetSize = minOf(count, pool.size)
+        val result = ArrayList<T>(targetSize)
+        while (result.size < targetSize && pool.isNotEmpty()) {
+            val selected = selectWeightedItem(pool, weightProvider) ?: pool.first()
+            result.add(selected)
+            pool.remove(selected)
+        }
+        return result
+    }
+
+    /**
      * Menghasilkan kumpulan pilihan ganda dengan 1 jawaban benar dan N opsi pengecoh (distractors).
      */
     fun <T> generateChoices(

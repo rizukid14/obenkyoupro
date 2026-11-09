@@ -60,7 +60,8 @@ import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
 fun rememberTestExitGuard(
     session: TestSessionState,
     moduleLabel: String,
-    onExit: () -> Unit
+    onExit: () -> Unit,
+    promptResumeOnEntry: Boolean = true
 ): () -> Unit {
     val hasUnfinishedSession = !session.finished && session.index > 0
 
@@ -73,7 +74,7 @@ fun rememberTestExitGuard(
     LaunchedEffect(Unit) {
         if (resumePrompted) return@LaunchedEffect
         resumePrompted = true
-        if (hasUnfinishedSession) showResumeDialog = true
+        if (promptResumeOnEntry && hasUnfinishedSession) showResumeDialog = true
     }
 
     // Satu-satunya jalur keluar layar tes. Sesi yang sudah tuntas langsung dibersihkan,

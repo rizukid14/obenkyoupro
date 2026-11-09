@@ -76,6 +76,7 @@ import com.obenkyou.pro.ObenkyouApp
 import com.obenkyou.pro.data.AppDatabase
 import com.obenkyou.pro.data.HistoryEntry
 import com.obenkyou.pro.data.HistoryStore
+import com.obenkyou.pro.data.SessionStore
 import com.obenkyou.pro.data.entity.VocabEntity
 import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
 import com.obenkyou.pro.domain.engine.XpEngine
@@ -147,10 +148,29 @@ fun VocabTestScreen(
         if (filtered.isNotEmpty()) filtered else base
     }
 
-    val targetTotalQuestions = remember(activeVocabList, vocabList) {
-        val pool = if (activeVocabList.isNotEmpty()) activeVocabList else vocabList
-        val prefCount = com.obenkyou.pro.data.AppPreferences.getTestQuestionCount(context)
-        if (pool.isNotEmpty()) minOf(prefCount, pool.size) else prefCount
+    val lockedList = remember(vocabList) {
+        val inMemory = PreTestSessionStore.lockedVocabList
+        if (!inMemory.isNullOrEmpty()) {
+            inMemory
+        } else {
+            val savedIds = SessionStore.loadLockedItemIds(context, "VOCAB", submode)
+            if (savedIds.isNotEmpty() && vocabList.isNotEmpty()) {
+                val vocabMap = vocabList.associateBy { it.id }
+                savedIds.mapNotNull { rawId -> rawId.toIntOrNull()?.let { id -> vocabMap[id] } }
+            } else {
+                null
+            }
+        }
+    }
+
+    val targetTotalQuestions = remember(lockedList, activeVocabList, vocabList) {
+        if (!lockedList.isNullOrEmpty()) {
+            lockedList.size
+        } else {
+            val pool = if (activeVocabList.isNotEmpty()) activeVocabList else vocabList
+            val prefCount = com.obenkyou.pro.data.AppPreferences.getTestQuestionCount(context)
+            if (pool.isNotEmpty()) minOf(prefCount, pool.size) else prefCount
+        }
     }
 
     val session = rememberTestSession("VOCAB", submode, customTotal = targetTotalQuestions)
@@ -186,18 +206,24 @@ fun VocabTestScreen(
 
     fun loadNewQuestion() {
         val rawPool = if (activeVocabList.isNotEmpty()) activeVocabList else vocabList
-        if (rawPool.isEmpty()) return
+        if (rawPool.isEmpty() && lockedList.isNullOrEmpty()) return
         selectedChoice = null
         activeFeedback = null
         showConfetti = false
 
         val testedWords = session.testedItems.map { it.itemId }.toSet()
-        val availableList = rawPool.filter { it.word !in testedWords }
-        val pool = if (availableList.isNotEmpty()) availableList else rawPool
+        val target: VocabEntity = if (!lockedList.isNullOrEmpty()) {
+            lockedList.firstOrNull { it.word !in testedWords }
+                ?: lockedList.getOrNull(session.index)
+                ?: lockedList.first()
+        } else {
+            val availableList = rawPool.filter { it.word !in testedWords }
+            val pool = if (availableList.isNotEmpty()) availableList else rawPool
 
-        val target = StatisticalWeightEngine.selectWeightedItem(pool) { item ->
-            statsMap[AppDatabase.statKey("VOCAB", item.word)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
-        } ?: pool.firstOrNull() ?: return
+            StatisticalWeightEngine.selectWeightedItem(pool) { item ->
+                statsMap[AppDatabase.statKey("VOCAB", item.word)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
+            } ?: pool.firstOrNull() ?: return
+        }
 
         currentTargetVocab = target
         val choicesPool = if (rawPool.size >= 4) rawPool else (if (vocabList.size >= 4) vocabList else rawPool)
@@ -219,7 +245,8 @@ fun VocabTestScreen(
     val handleBack = rememberTestExitGuard(
         session = session,
         moduleLabel = if (submode == "VOCAB_FIND") "Kosakata — Tebak Kata" else "Kosakata — Kenali Arti",
-        onExit = onBack
+        onExit = onBack,
+        promptResumeOnEntry = false
     )
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -320,8 +347,8 @@ fun VocabTestScreen(
                     total = session.total,
                     testedItems = session.testedItems,
                     inputSessionBonus = session.sessionBonus,
-                    onRestart = { session.restart(); loadNewQuestion() },
-                    onFinish = { session.restart(); onBack() },
+                    onRestart = { session.restart(); PreTestSessionStore.clear(); loadNewQuestion() },
+                    onFinish = { session.restart(); PreTestSessionStore.clear(); onBack() },
                     onItemClick = { onNavigateToLearnVocab(it) },
                     sessionCategory = session.category,
                     sessionMode = session.mode

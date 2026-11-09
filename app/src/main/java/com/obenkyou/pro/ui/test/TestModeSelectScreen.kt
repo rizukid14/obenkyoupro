@@ -59,6 +59,8 @@ import com.obenkyou.pro.ObenkyouApp
 import com.obenkyou.pro.R
 import com.obenkyou.pro.data.AppDatabase
 import com.obenkyou.pro.data.ModuleFilterStore
+import com.obenkyou.pro.data.SessionState
+import com.obenkyou.pro.data.SessionStore
 import com.obenkyou.pro.domain.engine.MasteryColorMapper
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.obenkyou.pro.ui.animations.EntranceAnimation
@@ -85,17 +87,55 @@ private val GRAMMAR_CATEGORIES_TEST = listOf(
     "Waktu, Sambil & Saat Ini" to "Waktu, Sambil & Saat Ini"
 )
 
+data class PendingResumeInfo(
+    val modeCode: String,
+    val sessionCategory: String,
+    val sessionMode: String,
+    val moduleLabel: String,
+    val state: SessionState
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TestModeSelectScreen(
     category: String, // "KANJI", "VOCAB", "PARTICLES", "GRAMMAR"
     database: AppDatabase,
     onNavigateToTest: (String) -> Unit,
+    onResumeTest: (String) -> Unit = onNavigateToTest,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
     val palette = LocalObenkyouPalette.current
     val soundManager = remember { ObenkyouApp.instance.soundEffectManager }
+
+    var pendingResumeInfo by remember { mutableStateOf<PendingResumeInfo?>(null) }
+
+    fun handleModeClick(modeCode: String) {
+        soundManager.playCardTap()
+        val resumeTarget = when (modeCode) {
+            "FIND_KANJI" -> Triple("KANJI", "FIND", "Find Kanji — Tebak Karakter")
+            "RECOGNISE_KANJI" -> Triple("KANJI", "RECOGNISE", "Recognise Kanji — Arti & Bacaan")
+            "VOCAB_RECOGNISE" -> Triple("VOCAB", "VOCAB_RECOGNISE", "Kosakata — Kenali Arti")
+            "VOCAB_FIND" -> Triple("VOCAB", "VOCAB_FIND", "Kosakata — Tebak Kata")
+            else -> null
+        }
+
+        if (resumeTarget != null) {
+            val (sessCat, sessMode, label) = resumeTarget
+            val saved = SessionStore.load(context, sessCat, sessMode)
+            if (saved != null && !saved.finished && saved.index > 0) {
+                pendingResumeInfo = PendingResumeInfo(
+                    modeCode = modeCode,
+                    sessionCategory = sessCat,
+                    sessionMode = sessMode,
+                    moduleLabel = label,
+                    state = saved
+                )
+                return
+            }
+        }
+        onNavigateToTest(modeCode)
+    }
 
     // State pemilihan level (persisten)
     var levelType by remember { mutableStateOf(ModuleFilterStore.getTestKanjiLevelType(context)) } // "JLPT" or "GRADE"
@@ -577,8 +617,7 @@ fun TestModeSelectScreen(
                     subtitle = "Tebak kanji yang tepat dari arti & bacaan • Target: $levelName",
                     modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 80),
                     onClick = {
-                        soundManager.playCardTap()
-                        onNavigateToTest("FIND_KANJI")
+                        handleModeClick("FIND_KANJI")
                     }
                 )
 
@@ -589,8 +628,7 @@ fun TestModeSelectScreen(
                     subtitle = "Tebak arti & cara baca dari kanji yang muncul • Target: $levelName",
                     modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 140),
                     onClick = {
-                        soundManager.playCardTap()
-                        onNavigateToTest("RECOGNISE_KANJI")
+                        handleModeClick("RECOGNISE_KANJI")
                     }
                 )
             } else if (category == "VOCAB") {
@@ -601,8 +639,7 @@ fun TestModeSelectScreen(
                     subtitle = "Tebak arti kosakata dari karakter Jepang yang muncul • Target: $levelName",
                     modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 80),
                     onClick = {
-                        soundManager.playCardTap()
-                        onNavigateToTest("VOCAB_RECOGNISE")
+                        handleModeClick("VOCAB_RECOGNISE")
                     }
                 )
                 TestModeItem(
@@ -612,8 +649,7 @@ fun TestModeSelectScreen(
                     subtitle = "Pilih karakter Jepang yang tepat dari arti kosakata • Target: $levelName",
                     modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 140),
                     onClick = {
-                        soundManager.playCardTap()
-                        onNavigateToTest("VOCAB_FIND")
+                        handleModeClick("VOCAB_FIND")
                     }
                 )
             } else if (category == "GRAMMAR") {
@@ -655,6 +691,28 @@ fun TestModeSelectScreen(
                 )
             }
         }
+    }
+
+    pendingResumeInfo?.let { pending ->
+        ResumeTestSessionDialog(
+            moduleLabel = pending.moduleLabel,
+            answeredCount = pending.state.index,
+            total = pending.state.total,
+            score = pending.state.score,
+            errors = pending.state.errors,
+            onContinue = {
+                val mode = pending.modeCode
+                pendingResumeInfo = null
+                onResumeTest(mode)
+            },
+            onStartOver = {
+                SessionStore.clear(context, pending.sessionCategory, pending.sessionMode)
+                PreTestSessionStore.clear()
+                val mode = pending.modeCode
+                pendingResumeInfo = null
+                onNavigateToTest(mode)
+            }
+        )
     }
 }
 

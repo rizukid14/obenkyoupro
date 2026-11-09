@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -57,6 +58,16 @@ import com.obenkyou.pro.ui.theme.LocalObenkyouPalette
  * - Descending Order: Soal terbaru (#N) berada di paling atas, sedangkan soal #1 berada di paling bawah.
  * - Interaktif: Ketuk kartu soal untuk langsung membuka detail materi kanji.
  */
+private fun formatShortMeaning(text: String, maxItems: Int = 1): String {
+    if (text.isBlank()) return text
+    val parts = text.split(",", "、", ";", "/").map { it.trim() }.filter { it.isNotEmpty() }
+    return if (parts.size > maxItems) {
+        parts.take(maxItems).joinToString(", ")
+    } else {
+        text.trim()
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TestSessionHistoryBox(
@@ -85,6 +96,7 @@ fun TestSessionHistoryBox(
     ) {
         Surface(
             modifier = Modifier
+                .widthIn(max = 350.dp)
                 .shadow(2.dp, RoundedCornerShape(16.dp))
                 .clip(RoundedCornerShape(16.dp))
                 .clickable { isExpanded = true },
@@ -132,25 +144,34 @@ fun TestSessionHistoryBox(
                         color = palette.textPrimary
                     )
                 } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.weight(1f, fill = false),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
                             text = "Salah: ",
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = statusColor
                         )
-                        if (!lastItem.selectedAnswer.isNullOrBlank()) {
+                        val shortSelected = formatShortMeaning(lastItem.selectedAnswer.orEmpty(), 1)
+                        val shortCorrect = formatShortMeaning(lastItem.correctAnswer, 1)
+                        if (shortSelected.isNotBlank()) {
                             Text(
-                                text = "${lastItem.selectedAnswer} → ",
+                                text = "$shortSelected → ",
                                 fontSize = 11.sp,
-                                color = palette.textSecondary
+                                color = palette.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         Text(
-                            text = lastItem.correctAnswer,
+                            text = shortCorrect,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = palette.masteryMastered
+                            color = palette.masteryMastered,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -408,8 +429,9 @@ fun TestSessionHistoryBox(
                                             color = rowColor
                                         )
                                         if (!item.wasCorrect && !item.selectedAnswer.isNullOrBlank()) {
+                                            val shortSelected = formatShortMeaning(item.selectedAnswer, 2)
                                             Text(
-                                                text = " (Pilih: ${item.selectedAnswer})",
+                                                text = " (Pilih: $shortSelected)",
                                                 fontSize = 11.sp,
                                                 color = palette.textSecondary,
                                                 maxLines = 1,

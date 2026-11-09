@@ -20,6 +20,12 @@ interface VocabSentenceDao {
     @Query("SELECT * FROM vocab_sentences WHERE vocabId = :vocabId ORDER BY orderIndex ASC")
     suspend fun getSentencesForVocabSync(vocabId: Int): List<VocabSentenceEntity>
 
+    @Query("SELECT * FROM vocab_sentences WHERE vocabId IN (:vocabIds) ORDER BY vocabId, orderIndex ASC")
+    suspend fun getSentencesForVocabIdsSync(vocabIds: List<Int>): List<VocabSentenceEntity>
+
+    @Query("SELECT * FROM vocab_sentences WHERE word IN (:words) ORDER BY word, orderIndex ASC")
+    suspend fun getSentencesForWordsSync(words: List<String>): List<VocabSentenceEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSentence(sentence: VocabSentenceEntity): Long
 

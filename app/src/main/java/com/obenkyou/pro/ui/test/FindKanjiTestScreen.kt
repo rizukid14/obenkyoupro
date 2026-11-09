@@ -72,6 +72,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obenkyou.pro.ObenkyouApp
 import com.obenkyou.pro.data.AppDatabase
+import com.obenkyou.pro.data.AppPreferences
+import com.obenkyou.pro.data.SessionStore
 import com.obenkyou.pro.data.HistoryEntry
 import com.obenkyou.pro.data.HistoryStore
 import com.obenkyou.pro.data.ModuleFilterStore
@@ -137,7 +139,32 @@ fun FindKanjiTestScreen(
         )
     }
 
-    val session = rememberTestSession("KANJI", "FIND")
+    val lockedList = remember(kanjiList) {
+        val inMemory = PreTestSessionStore.lockedKanjiList
+        if (!inMemory.isNullOrEmpty()) {
+            inMemory
+        } else {
+            val savedIds = SessionStore.loadLockedItemIds(context, "KANJI", "FIND_KANJI")
+            if (savedIds.isNotEmpty() && kanjiList.isNotEmpty()) {
+                val kanjiMap = kanjiList.associateBy { it.kanji }
+                savedIds.mapNotNull { kanjiMap[it] }
+            } else {
+                null
+            }
+        }
+    }
+
+    val targetTotalQuestions = remember(lockedList, activeKanjiList, kanjiList) {
+        if (!lockedList.isNullOrEmpty()) {
+            lockedList.size
+        } else {
+            val prefCount = AppPreferences.getTestQuestionCount(context)
+            val pool = if (activeKanjiList.isNotEmpty()) activeKanjiList else kanjiList
+            if (pool.isNotEmpty()) minOf(prefCount, pool.size) else prefCount
+        }
+    }
+
+    val session = rememberTestSession("KANJI", "FIND", customTotal = targetTotalQuestions)
     var streak by remember { mutableIntStateOf(0) }
 
     var currentTargetKanji by remember { mutableStateOf<KanjiEntity?>(null) }
@@ -174,10 +201,16 @@ fun FindKanjiTestScreen(
         activeFeedback = null
         showConfetti = false
 
-        // Pilih kanji target menggunakan Statistical Weight Obenkyou (Weighted Roulette Wheel)
-        val target = StatisticalWeightEngine.selectWeightedItem(pool) { item ->
-            statsMap[AppDatabase.statKey("KANJI", item.kanji)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
-        } ?: pool.random()
+        val testedChars = session.testedItems.map { it.itemId }.toSet()
+        val target: KanjiEntity = if (!lockedList.isNullOrEmpty()) {
+            lockedList.firstOrNull { it.kanji !in testedChars }
+                ?: lockedList.getOrNull(session.index)
+                ?: lockedList.first()
+        } else {
+            StatisticalWeightEngine.selectWeightedItem(pool) { item ->
+                statsMap[AppDatabase.statKey("KANJI", item.kanji)] ?: StatisticalWeightEngine.INITIAL_WEIGHT
+            } ?: pool.random()
+        }
 
         currentTargetKanji = target
         // Format standar JLPT: 4 Pilihan Ganda (Grid 2x2 yang lega dan besar)
@@ -199,7 +232,8 @@ fun FindKanjiTestScreen(
     val handleBack = rememberTestExitGuard(
         session = session,
         moduleLabel = "Find Kanji — Tebak Karakter",
-        onExit = onBack
+        onExit = onBack,
+        promptResumeOnEntry = false
     )
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -301,8 +335,8 @@ fun FindKanjiTestScreen(
                 total = session.total,
                 testedItems = session.testedItems,
                 inputSessionBonus = session.sessionBonus,
-                onRestart = { session.restart(); loadNewQuestion() },
-                onFinish = { session.restart(); onBack() },
+                onRestart = { session.restart(); PreTestSessionStore.clear(); loadNewQuestion() },
+                onFinish = { session.restart(); PreTestSessionStore.clear(); onBack() },
                 onItemClick = { onNavigateToLearnKanji(it) },
                 sessionCategory = session.category,
                 sessionMode = session.mode

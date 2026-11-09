@@ -59,10 +59,21 @@ object SessionStore {
         }.getOrDefault(emptyList())
     }
 
+    fun saveLockedItemIds(context: Context, category: String, mode: String, ids: List<String>) {
+        prefs(context).edit().putString("${key(category, mode)}|locked_ids", ids.joinToString(",")).apply()
+    }
+
+    fun loadLockedItemIds(context: Context, category: String, mode: String): List<String> {
+        val raw = prefs(context).getString("${key(category, mode)}|locked_ids", null) ?: return emptyList()
+        if (raw.isBlank()) return emptyList()
+        return raw.split(",")
+    }
+
     fun clear(context: Context, category: String, mode: String) {
         prefs(context).edit()
             .remove(key(category, mode))
             .remove("${key(category, mode)}|items")
+            .remove("${key(category, mode)}|locked_ids")
             .apply()
         clearFinishedInProcess(category, mode)
         clearFanfarePlayed(category, mode)

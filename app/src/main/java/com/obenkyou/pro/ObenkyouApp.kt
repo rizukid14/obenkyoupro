@@ -43,7 +43,7 @@ class ObenkyouApp : Application() {
         appScope.launch {
             try {
                 // Auto-sync dataset referensi (partikel, tata bahasa, kosakata, bank soal & contoh kalimat 16.276 item) dari asset ke database lokal
-                val currentVersion = 15
+                val currentVersion = 16
                 val lastVersion = AppPreferences.getCatalogSyncVersion(this@ObenkyouApp)
                 val grammarCount = database.grammarDao().getGrammarCount()
                 val particleCount = database.particleDao().getParticlesCount()
