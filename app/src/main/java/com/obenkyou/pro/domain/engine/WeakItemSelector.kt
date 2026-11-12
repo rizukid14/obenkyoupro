@@ -89,6 +89,18 @@ object WeakItemSelector {
                 .map { it.particle }
         }
 
+        "KUMITATE" -> {
+            val allPatterns = GrammarPatternDetector.getAllTrackedPatterns()
+            val stats = database.userStatDao().getStatsByCategory("KUMITATE").first()
+                .associateBy({ it.itemId }, { it.statisticalWeight })
+            val weak = allPatterns.filter { (stats[AppDatabase.statKey("KUMITATE", it.id)] ?: StatisticalWeightEngine.INITIAL_WEIGHT) > StatisticalWeightEngine.INITIAL_WEIGHT }.shuffled()
+            val remaining = (allPatterns - weak.toSet()).shuffled()
+            (weak + remaining)
+                .take(limit)
+                .shuffled()
+                .map { "${it.title} (${it.formula})" }
+        }
+
         else -> emptyList()
     }
 }

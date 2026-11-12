@@ -43,4 +43,13 @@ interface VocabSentenceDao {
 
     @Query("SELECT COUNT(*) FROM vocab_sentences")
     suspend fun countSentences(): Int
+
+    @Query("""
+        SELECT s.* FROM vocab_sentences s
+        INNER JOIN vocabulary v ON s.vocabId = v.id
+        WHERE (:jlptLevel = 0 OR v.jlptLevel = :jlptLevel)
+        ORDER BY RANDOM()
+        LIMIT :limit
+    """)
+    suspend fun getSentencesByLevelSync(jlptLevel: Int, limit: Int = 150): List<VocabSentenceEntity>
 }

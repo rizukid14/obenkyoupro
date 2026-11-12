@@ -59,10 +59,10 @@ sealed class Screen(val route: String) {
         fun createRoute(submode: String) = "test_vocab/$submode"
     }
     object ParticleTest : Screen("test_particle")
-    object GrammarTest : Screen("test_grammar/{level}/{category}") {
-        fun createRoute(level: Int = 0, category: String = "ALL"): String {
+    object GrammarTest : Screen("test_grammar/{level}/{category}?tab={tab}") {
+        fun createRoute(level: Int = 0, category: String = "ALL", tab: Int = 0): String {
             val safeCategory = if (category.isBlank()) "ALL" else android.net.Uri.encode(category)
-            return "test_grammar/$level/$safeCategory"
+            return "test_grammar/$level/$safeCategory?tab=$tab"
         }
     }
     object KanaTest : Screen("test_kana/{type}") {

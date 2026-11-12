@@ -667,6 +667,18 @@ fun TestModeSelectScreen(
                 )
 
                 TestModeItem(
+                    diagramLeft = "Lego 3D\nSintaksis",
+                    diagramRight = "Rakit\nKalimat",
+                    title = "Susun Kalimat (組み立て - Kumi-tate)",
+                    subtitle = "Rakit kalimat utuh dari potongan Lego 3D • Latih produksi aktif ($levelName)",
+                    modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 110),
+                    onClick = {
+                        soundManager.playCardTap()
+                        onNavigateToTest("GRAMMAR_KUMITATE:$selectedLevelValue:$selectedGrammarCategory")
+                    }
+                )
+
+                TestModeItem(
                     diagramLeft = "Kyoben\nGemini",
                     diagramRight = "Live AI\nQuiz",
                     title = "Tantangan Kyoben Generative AI (Live AI)",

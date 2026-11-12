@@ -383,7 +383,13 @@ fun AppNavigation(database: AppDatabase) {
                             val parts = mode.split(":")
                             val lvl = parts.getOrNull(1)?.toIntOrNull() ?: 0
                             val cat = parts.getOrNull(2) ?: "ALL"
-                            navController.navigate(Screen.GrammarTest.createRoute(lvl, cat))
+                            navController.navigate(Screen.GrammarTest.createRoute(lvl, cat, tab = 0))
+                        }
+                        mode.startsWith("GRAMMAR_KUMITATE:") -> {
+                            val parts = mode.split(":")
+                            val lvl = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                            val cat = parts.getOrNull(2) ?: "ALL"
+                            navController.navigate(Screen.GrammarTest.createRoute(lvl, cat, tab = 1))
                         }
                         mode.startsWith("GRAMMAR_AI:") -> {
                             val parts = mode.split(":")
@@ -503,16 +509,19 @@ fun AppNavigation(database: AppDatabase) {
             route = Screen.GrammarTest.route,
             arguments = listOf(
                 navArgument("level") { type = NavType.IntType; defaultValue = 0 },
-                navArgument("category") { type = NavType.StringType; defaultValue = "ALL" }
+                navArgument("category") { type = NavType.StringType; defaultValue = "ALL" },
+                navArgument("tab") { type = NavType.IntType; defaultValue = 0 }
             )
         ) { backStackEntry ->
             val level = backStackEntry.arguments?.getInt("level") ?: 0
             val rawCategory = backStackEntry.arguments?.getString("category") ?: "ALL"
             val category = if (rawCategory == "ALL" || rawCategory == "none") "ALL" else android.net.Uri.decode(rawCategory)
+            val tab = backStackEntry.arguments?.getInt("tab") ?: 0
             GrammarTestScreen(
                 database = database,
                 jlptLevel = level,
                 categoryScope = category,
+                initialTab = tab,
                 onBack = { navController.popBackStack() }
             )
         }
