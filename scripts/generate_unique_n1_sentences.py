@@ -28,7 +28,7 @@ sys.stdout.reconfigure(encoding='utf-8')
 DB_PATH = 'app/src/main/assets/databases/obenkyou_pro.db'
 CACHE_PATH = 'scripts/n1_sentences_cache.json'
 API_KEY = os.environ.get('GEMINI_API_KEY', '')
-MODEL_NAME = 'gemini-2.5-flash-lite'
+MODEL_NAME = 'gemini-4-hydrogen'
 URL = f'https://generativelanguage.googleapis.com/v1beta/models/{MODEL_NAME}:generateContent?key={API_KEY}'
 
 BATCH_SIZE = 6

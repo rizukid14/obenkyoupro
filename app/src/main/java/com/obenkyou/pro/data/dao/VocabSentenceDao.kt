@@ -48,6 +48,8 @@ interface VocabSentenceDao {
         SELECT s.* FROM vocab_sentences s
         INNER JOIN vocabulary v ON s.vocabId = v.id
         WHERE (:jlptLevel = 0 OR v.jlptLevel = :jlptLevel)
+          AND s.sentenceJa NOT LIKE '%\_%' ESCAPE '\'
+          AND s.sentenceKana NOT LIKE '%\_%' ESCAPE '\'
         ORDER BY RANDOM()
         LIMIT :limit
     """)

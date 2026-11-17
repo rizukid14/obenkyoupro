@@ -1,5 +1,6 @@
 package com.obenkyou.pro.domain.engine
 
+import android.util.Log
 import com.google.ai.client.generativeai.GenerativeModel
 import com.google.gson.Gson
 import com.google.gson.JsonObject
@@ -26,7 +27,7 @@ data class SenseiReply(
 )
 
 /**
- * Soal latihan kuis yang dihasilkan secara dinamis oleh Kyoben AI (Gemini 3.5 Flash-Lite).
+ * Soal latihan kuis yang dihasilkan secara dinamis oleh Kyoben AI (Gemini 4 Hydrogen).
  */
 data class AiGeneratedQuestion(
     @SerializedName(value = "prompt", alternate = ["question", "soal"])
@@ -56,15 +57,17 @@ data class GeneratedVocabSentence(
 
 object GeminiSenseiService {
 
+    private const val TAG = "GeminiSenseiService"
+
     private val client = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
         .build()
 
     private val gson = Gson()
 
-    /** Model default: Flagship lightweight Gemini 3.5 Flash-Lite */
-    const val DEFAULT_MODEL = "gemini-3.5-flash-lite"
+    /** Model default: Flagship lightweight Gemini 4 Hydrogen */
+    const val DEFAULT_MODEL = "gemini-4-hydrogen"
 
     @Volatile
     var apiKey: String = com.obenkyou.pro.BuildConfig.GEMINI_API_KEY
@@ -91,8 +94,8 @@ object GeminiSenseiService {
 
     /**
      * Meminta penjelasan cerdas dari Kyoben-sensei untuk Kanji, Vocab, atau pembahasan tes.
-     * Menggunakan Google GenAI SDK (Gemini 3.5 Flash-Lite) jika key terpasang & online,
-     * fallback ke REST v1beta, atau Hybrid Sensei Engine bawaan jika offline.
+     * Menggunakan Direct REST v1beta (Gemini 4 Hydrogen) jika key terpasang & online,
+     * fallback ke Google GenAI SDK, atau Hybrid Sensei Engine bawaan jika offline.
      */
     suspend fun askSensei(
         contextItem: String,
@@ -100,7 +103,37 @@ object GeminiSenseiService {
         contextType: String = "KANJI",
         contextDetail: String? = null
     ): SenseiReply = withContext(Dispatchers.IO) {
-        val promptPayload = """
+        val isKumitate = contextType == "KUMITATE"
+        val promptPayload = if (isKumitate) {
+            """
+            Kamu adalah Kyoben-sensei, guru dan pakar Bahasa Jepang di aplikasi Obenkyou Pro. Jawabanmu ramah, cerdas, edukatif, to-the-point, dan mudah dipahami pembelajar Indonesia.
+            
+            Tugasmu: Menjelaskan kalimat bahasa Jepang dari sesi perakitan kalimat (Kumi-tate / 組み立て) yang baru saja dijawab benar oleh pengguna.
+            
+            Kalimat Jepang: $contextItem
+            ${if (contextDetail.isNullOrBlank()) "" else "Potongan Balok & Detail: $contextDetail"}
+            
+            PEDOMAN JAWABAN EDUKATIF WAJIB:
+            1. ARTI LENGKAP & NUANSA:
+               - Jelaskan arti kalimat secara utuh dalam Bahasa Indonesia yang natural dan situasi kapan kalimat ini diucapkan (santai/sopan/bisnis).
+            2. BEDAH URUTAN SINTAKSIS & ALASAN:
+               - Jelaskan secara gamblang MENGAPA urutan potongan kalimatnya harus seperti ini.
+               - Jelaskan logika tata bahasa Jepang (SOV: Keterangan Waktu/Topik di awal, Objek di tengah, Predikat/Kata Kerja di akhir).
+            3. BEDAH FUNGSI PARTIKEL:
+               - Jelaskan fungsi setiap partikel penghubung yang muncul pada kalimat (seperti は, が, を, に, で, と, から, まで, dll.).
+            4. TIPS POLA TATA BAHASA:
+               - Berikan 1 tips ringkas agar pembelajar mudah mengingat pola susunan kalimat ini.
+            5. FORMAT BERSIH:
+               - DILARANG menggunakan tanda heading markdown (#, ##, ###).
+               - DILARANG menggunakan garis pembatas (***, ---, ___).
+               - Gunakan simbol bullet "• " untuk rincian poin.
+               - Gunakan huruf tebal (**kata**) untuk menonjolkan istilah penting.
+            6. STRICT ONE-SHOT:
+               Ini penjelasan langsung. DILARANG memberikan pilihan pertanyaan baru dan dilarang bertanya balik di akhir.
+               Tutup langsung dengan satu kalimat apresiasi belajar yang hangat (misal: "Hebat sekali kamu berhasil menyusunnya dengan tepat, tetap semangat ya!").
+            """.trimIndent()
+        } else {
+            """
             Kamu adalah Kyoben-sensei, guru dan pakar Bahasa Jepang di aplikasi Obenkyou Pro. Jawabanmu ramah, cerdas, edukatif, dan mudah dipahami pembelajar Indonesia.
             
             Materi: $contextType '$contextItem'.
@@ -125,32 +158,11 @@ object GeminiSenseiService {
             5. STRICT ONE-SHOT:
                Ini interaksi satu kali. Dilarang bertanya balik di akhir (seperti "Apakah ada pertanyaan lagi?").
                Tutup langsung dengan satu kalimat penyemangat belajar yang hangat (misal: "Tetap semangat belajarnya, がんばってください！").
-        """.trimIndent()
+            """.trimIndent()
+        }
 
         if (isConfigured) {
-            // 1. Google GenAI SDK Resmi (gemini-3.5-flash-lite)
-            try {
-                val generativeModel = GenerativeModel(
-                    modelName = modelName,
-                    apiKey = apiKey,
-                    generationConfig = com.google.ai.client.generativeai.type.generationConfig {
-                        temperature = 0.6f
-                        maxOutputTokens = 800
-                    }
-                )
-                val response = generativeModel.generateContent(promptPayload)
-                val text = response.text
-                if (!text.isNullOrBlank()) {
-                    return@withContext SenseiReply(
-                        text = sanitizeKyobenReply(text),
-                        fromOfflineTemplate = false
-                    )
-                }
-            } catch (_: Exception) {
-                // Jika SDK terkendala, lanjut ke fallback HTTP REST
-            }
-
-            // 2. Fallback: Direct Google Generative Language REST v1beta
+            // 1. Direct Google Generative Language REST v1beta (Gemini 4 Hydrogen)
             try {
                 val url = "https://generativelanguage.googleapis.com/v1beta/models/$modelName:generateContent?key=$apiKey"
 
@@ -169,7 +181,7 @@ object GeminiSenseiService {
                     }
                     add("contents", contentsArr)
                     val genConfig = JsonObject().apply {
-                        addProperty("maxOutputTokens", 800)
+                        addProperty("maxOutputTokens", 4000)
                         addProperty("temperature", 0.6)
                     }
                     add("generationConfig", genConfig)
@@ -189,8 +201,11 @@ object GeminiSenseiService {
                         val content = candidates.get(0).asJsonObject.getAsJsonObject("content")
                         val parts = content?.getAsJsonArray("parts")
                         if (parts != null && parts.size() > 0) {
-                            val reply = parts.get(0).asJsonObject.get("text")?.asString
-                            if (!reply.isNullOrBlank()) {
+                            val reply = (0 until parts.size())
+                                .mapNotNull { i -> parts.get(i).asJsonObject.get("text")?.asString }
+                                .joinToString("")
+                                .trim()
+                            if (reply.isNotBlank()) {
                                 return@withContext SenseiReply(
                                     text = sanitizeKyobenReply(reply),
                                     fromOfflineTemplate = false
@@ -198,9 +213,33 @@ object GeminiSenseiService {
                             }
                         }
                     }
+                } else {
+                    Log.e(TAG, "askSensei REST error: ${response.code} ${response.message}")
                 }
-            } catch (_: Exception) {
-                // Offline atau network limit
+            } catch (e: Exception) {
+                Log.e(TAG, "askSensei REST exception", e)
+            }
+
+            // 2. Fallback: Google GenAI SDK Resmi
+            try {
+                val generativeModel = GenerativeModel(
+                    modelName = modelName,
+                    apiKey = apiKey,
+                    generationConfig = com.google.ai.client.generativeai.type.generationConfig {
+                        temperature = 0.6f
+                        maxOutputTokens = 4000
+                    }
+                )
+                val response = generativeModel.generateContent(promptPayload)
+                val text = response.text
+                if (!text.isNullOrBlank()) {
+                    return@withContext SenseiReply(
+                        text = sanitizeKyobenReply(text),
+                        fromOfflineTemplate = false
+                    )
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "askSensei SDK exception", e)
             }
         }
 
@@ -394,6 +433,27 @@ object GeminiSenseiService {
                 """.trimIndent()
             }
 
+            // Kasus 8: Perakitan Kalimat (Kumi-tate / 組み立て)
+            type == "KUMITATE" -> {
+                """
+                Bedah Struktur Kalimat oleh Kyoben-sensei:
+
+                • Makna Kalimat:
+                  Kalimat '$item' tersusun dengan makna yang utuh dan wajar dalam percakapan nyata.
+
+                • Logika Urutan Balok (SOV):
+                  Dalam tata bahasa Jepang, urutan kalimat mengikuti pola Subjek/Topik di awal (ditandai partikel は atau が), keterangan waktu/tempat di tengah, objek penderita yang dikenai perbuatan (ditandai partikel を atau に), dan ditutup oleh predikat/kata kerja di akhir kalimat.
+
+                • Peran Partikel Penghubung:
+                  Partikel berfungsi seperti 'semen perekat' antar balok kalimat. Penempatan partikel menentukan secara tegas apakah sebuah kata berperan sebagai pelaku aksi, sasaran, alat/cara, atau tempat terjadinya peristiwa.
+
+                • Tips Pola & Pengingat:
+                  Kunci membaca atau merakit kalimat bahasa Jepang adalah selalu melihat kata kerja di bagian paling belakang terlebih dahulu untuk memahami inti tindakan, lalu melihat ke depan untuk menentukan pelaku dan objeknya.
+
+                Hebat sekali, susunan kalimatmu sudah tepat dan presisi!
+                """.trimIndent()
+            }
+
             // Default: Penjelasan Komprehensif
             else -> {
                 """
@@ -436,7 +496,7 @@ ATURAN KONTEN:
 """
 
     /**
-     * Memanggil Gemini 3.5 Flash-Lite secara live untuk meracik soal kuis pilihan ganda.
+     * Memanggil Gemini 4 Hydrogen secara live untuk meracik soal kuis pilihan ganda.
      * Mengembalikan daftar [AiGeneratedQuestion] yang sudah diparsing dan disanitasi.
      * Jika terjadi kegagalan jaringan atau API error, mengembalikan list kosong (agar caller bisa fallback).
      */
@@ -472,7 +532,7 @@ ATURAN KONTEN:
                 }
                 add("contents", contentsArr)
                 val genConfig = JsonObject().apply {
-                    addProperty("maxOutputTokens", (targetCount * 380).coerceIn(1200, 4000))
+                    addProperty("maxOutputTokens", (targetCount * 450 + 1500).coerceIn(3000, 6000))
                     addProperty("temperature", 0.85)
                     addProperty("responseMimeType", "application/json")
                 }
@@ -493,8 +553,11 @@ ATURAN KONTEN:
                     val content = candidates.get(0).asJsonObject.getAsJsonObject("content")
                     val parts = content?.getAsJsonArray("parts")
                     if (parts != null && parts.size() > 0) {
-                        val rawText = parts.get(0).asJsonObject.get("text")?.asString
-                        if (!rawText.isNullOrBlank()) {
+                        val rawText = (0 until parts.size())
+                            .mapNotNull { i -> parts.get(i).asJsonObject.get("text")?.asString }
+                            .joinToString("")
+                            .trim()
+                        if (rawText.isNotBlank()) {
                             val parsed = parseAndSanitizeQuestions(rawText)
                             if (parsed.isNotEmpty()) {
                                 return@withContext parsed
@@ -502,9 +565,11 @@ ATURAN KONTEN:
                         }
                     }
                 }
+            } else {
+                Log.e(TAG, "generateQuizQuestions REST error: ${response.code} ${response.message}")
             }
-        } catch (_: Exception) {
-            // Lanjut ke fallback SDK
+        } catch (e: Exception) {
+            Log.e(TAG, "generateQuizQuestions REST failed", e)
         }
 
         // 2. Google GenAI SDK Resmi
@@ -514,7 +579,7 @@ ATURAN KONTEN:
                 apiKey = apiKey,
                 generationConfig = com.google.ai.client.generativeai.type.generationConfig {
                     temperature = 0.85f
-                    maxOutputTokens = (targetCount * 380).coerceIn(1200, 4000)
+                    maxOutputTokens = (targetCount * 450 + 1500).coerceIn(3000, 6000)
                     responseMimeType = "application/json"
                 }
             )
@@ -526,8 +591,8 @@ ATURAN KONTEN:
                     return@withContext parsed
                 }
             }
-        } catch (_: Exception) {
-            // SDK error
+        } catch (e: Exception) {
+            Log.e(TAG, "generateQuizQuestions SDK failed", e)
         }
 
         return@withContext emptyList()
@@ -714,7 +779,7 @@ PEDOMAN KETAT DAN UNIVERSAL (WAJIB DIPATUHI 100%):
 """
 
     /**
-     * Menghasilkan 1 contoh kalimat kontekstual baru on-demand via Gemini 3.5 Flash-Lite
+     * Menghasilkan 1 contoh kalimat kontekstual baru on-demand via Gemini 4 Hydrogen
      * dengan aturan semantik ketat dan guardrail anti-melenceng.
      */
     suspend fun generateSentenceForWord(
@@ -762,7 +827,7 @@ PEDOMAN KETAT DAN UNIVERSAL (WAJIB DIPATUHI 100%):
                     }
                     add("contents", contentsArr)
                     val genConfig = JsonObject().apply {
-                        addProperty("maxOutputTokens", 400)
+                        addProperty("maxOutputTokens", 2500)
                         addProperty("temperature", 0.7)
                         addProperty("responseMimeType", "application/json")
                     }
@@ -783,13 +848,22 @@ PEDOMAN KETAT DAN UNIVERSAL (WAJIB DIPATUHI 100%):
                         val content = candidates.get(0).asJsonObject.getAsJsonObject("content")
                         val parts = content?.getAsJsonArray("parts")
                         if (parts != null && parts.size() > 0) {
-                            val text = parts.get(0).asJsonObject.get("text")?.asString ?: ""
-                            val parsed = parseVocabSentence(text)
-                            if (parsed != null) return@withContext parsed
+                            val text = (0 until parts.size())
+                                .mapNotNull { i -> parts.get(i).asJsonObject.get("text")?.asString }
+                                .joinToString("")
+                                .trim()
+                            if (text.isNotBlank()) {
+                                val parsed = parseVocabSentence(text)
+                                if (parsed != null) return@withContext parsed
+                            }
                         }
                     }
+                } else {
+                    Log.e(TAG, "generateSentenceForWord REST error: ${response.code} ${response.message}")
                 }
-            } catch (_: Exception) { }
+            } catch (e: Exception) {
+                Log.e(TAG, "generateSentenceForWord REST failed", e)
+            }
 
             // 2. Fallback GenerativeModel SDK
             try {
@@ -798,7 +872,7 @@ PEDOMAN KETAT DAN UNIVERSAL (WAJIB DIPATUHI 100%):
                     apiKey = apiKey,
                     generationConfig = com.google.ai.client.generativeai.type.generationConfig {
                         temperature = 0.7f
-                        maxOutputTokens = 400
+                        maxOutputTokens = 2500
                         responseMimeType = "application/json"
                     }
                 )
@@ -808,7 +882,9 @@ PEDOMAN KETAT DAN UNIVERSAL (WAJIB DIPATUHI 100%):
                     val parsed = parseVocabSentence(text)
                     if (parsed != null) return@withContext parsed
                 }
-            } catch (_: Exception) { }
+            } catch (e: Exception) {
+                Log.e(TAG, "generateSentenceForWord SDK failed", e)
+            }
         }
 
         // 3. Fallback cerdas offline jika jaringan atau API tidak tersedia

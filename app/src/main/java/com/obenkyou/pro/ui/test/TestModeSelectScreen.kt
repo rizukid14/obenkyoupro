@@ -33,6 +33,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
@@ -53,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obenkyou.pro.ObenkyouApp
@@ -193,7 +195,7 @@ fun TestModeSelectScreen(
     val activeGrammarList = remember(allGrammar, selectedLevelValue, selectedGrammarCategory) {
         allGrammar.filter { item ->
             val matchLevel = selectedLevelValue == 0 || item.jlptLevel == selectedLevelValue
-            val matchCategory = selectedGrammarCategory == "ALL" || item.category == selectedGrammarCategory
+            val matchCategory = selectedLevelValue in listOf(10, 20) || selectedGrammarCategory == "ALL" || item.category == selectedGrammarCategory
             matchLevel && matchCategory
         }
     }
@@ -219,6 +221,8 @@ fun TestModeSelectScreen(
 
     val levelName = when {
         selectedLevelValue == 0 -> "Semua Level"
+        selectedLevelValue == 10 -> "Daily Convo"
+        selectedLevelValue == 20 -> "Business Convo"
         category == "KANJI" && levelType == "GRADE" -> if (selectedLevelValue == 8) "Grade Jouyou" else "Grade $selectedLevelValue"
         else -> "JLPT N$selectedLevelValue"
     }
@@ -416,89 +420,104 @@ fun TestModeSelectScreen(
                         }
                     }
                 } else if (category == "GRAMMAR") {
-                    // Chips Pilihan Level Grammar (JLPT N5, N4, N3)
+                    // Segmented Button Pilihan Level Grammar (Semua, N5, N4, N3, DLY, BIZ) - Muat 1 layar tanpa scroll & proporsional
                     Row(
                         modifier = Modifier
                             .entrance(EntranceAnimation.FADE_IN_DOWN, durationMillis = 300, delayMillis = 50)
                             .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val grammarLevels = listOf(0 to "Semua Level", 5 to "JLPT N5", 4 to "JLPT N4", 3 to "JLPT N3")
+                        val grammarLevels = listOf(0 to "Semua", 5 to "N5", 4 to "N4", 3 to "N3", 10 to "DLY", 20 to "BIZ")
                         grammarLevels.forEach { (valInt, label) ->
                             val isSelected = selectedLevelValue == valInt
                             val chipInteraction = remember { MutableInteractionSource() }
-                            FilterChip(
-                                selected = isSelected,
-                                interactionSource = chipInteraction,
-                                onClick = {
-                                    selectedLevelValue = valInt
-                                    soundManager.playCardTap()
-                                },
-                                modifier = Modifier.bounce(interactionSource = chipInteraction, scaleDown = 0.94f),
-                                label = {
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(38.dp)
+                                    .bounce(interactionSource = chipInteraction, scaleDown = 0.93f)
+                                    .clickable(
+                                        interactionSource = chipInteraction,
+                                        indication = null
+                                    ) {
+                                        selectedLevelValue = valInt
+                                        soundManager.playCardTap()
+                                    },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isSelected) palette.primary else palette.surface,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isSelected) palette.primary else palette.outline.copy(alpha = 0.6f)
+                                ),
+                                shadowElevation = if (isSelected) 2.dp else 0.dp
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 2.dp)
+                                ) {
                                     Text(
                                         text = label,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                        fontSize = 12.sp
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 11.5.sp,
+                                        color = if (isSelected) palette.onPrimary else palette.textPrimary,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        textAlign = TextAlign.Center
                                     )
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = palette.primary,
-                                    selectedLabelColor = palette.onPrimary,
-                                    containerColor = palette.surface,
-                                    labelColor = palette.textSecondary
-                                ),
-                                border = BorderStroke(1.dp, if (isSelected) palette.primary else palette.outline)
-                            )
+                                }
+                            }
                         }
                     }
 
-                    // Chips Pilihan Cakupan Kelompok (Per Group / Acak)
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                        Text(
-                            text = "Cakupan Soal (Acak vs Per Kelompok Tematik):",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = palette.textSecondary
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Row(
-                            modifier = Modifier
-                                .entrance(EntranceAnimation.FADE_IN_DOWN, durationMillis = 300, delayMillis = 80)
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            GRAMMAR_CATEGORIES_TEST.forEach { (catKey, catLabel) ->
-                                val isSelected = selectedGrammarCategory == catKey
-                                val chipInteraction = remember { MutableInteractionSource() }
-                                FilterChip(
-                                    selected = isSelected,
-                                    interactionSource = chipInteraction,
-                                    onClick = {
-                                        selectedGrammarCategory = catKey
-                                        soundManager.playCardTap()
-                                    },
-                                    modifier = Modifier.bounce(interactionSource = chipInteraction, scaleDown = 0.94f),
-                                    label = {
-                                        Text(
-                                            text = catLabel,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                            fontSize = 11.sp
-                                        )
-                                    },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = palette.accent,
-                                        selectedLabelColor = palette.onPrimary,
-                                        containerColor = palette.surfaceVariant.copy(alpha = 0.6f),
-                                        labelColor = palette.textPrimary
-                                    ),
-                                    border = BorderStroke(1.dp, if (isSelected) palette.accent else palette.outline.copy(alpha = 0.5f))
-                                )
+                    // Chips Pilihan Cakupan Kelompok (Per Group / Acak) - Hanya tampil untuk JLPT N5-N3 & Semua
+                    if (selectedLevelValue in listOf(0, 5, 4, 3)) {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                            Text(
+                                text = "Cakupan Soal (Acak vs Per Kelompok Tematik):",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.textSecondary
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Row(
+                                modifier = Modifier
+                                    .entrance(EntranceAnimation.FADE_IN_DOWN, durationMillis = 300, delayMillis = 80)
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                GRAMMAR_CATEGORIES_TEST.forEach { (catKey, catLabel) ->
+                                    val isSelected = selectedGrammarCategory == catKey
+                                    val chipInteraction = remember { MutableInteractionSource() }
+                                    FilterChip(
+                                        selected = isSelected,
+                                        interactionSource = chipInteraction,
+                                        onClick = {
+                                            selectedGrammarCategory = catKey
+                                            soundManager.playCardTap()
+                                        },
+                                        modifier = Modifier.bounce(interactionSource = chipInteraction, scaleDown = 0.94f),
+                                        label = {
+                                            Text(
+                                                text = catLabel,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                                fontSize = 11.sp
+                                            )
+                                        },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = palette.accent,
+                                            selectedLabelColor = palette.onPrimary,
+                                            containerColor = palette.surfaceVariant.copy(alpha = 0.6f),
+                                            labelColor = palette.textPrimary
+                                        ),
+                                        border = BorderStroke(1.dp, if (isSelected) palette.accent else palette.outline.copy(alpha = 0.5f))
+                                    )
+                                }
                             }
                         }
                     }
@@ -654,41 +673,56 @@ fun TestModeSelectScreen(
                 )
             } else if (category == "GRAMMAR") {
                 val catScopeName = if (selectedGrammarCategory == "ALL") "Acak Semua Kelompok" else selectedGrammarCategory
-                TestModeItem(
-                    diagramLeft = "Kalimat\nObrolan",
-                    diagramRight = "Konjugasi\nPola",
-                    title = "Kuis Tata Bahasa Cerdas (Data Kurasi)",
-                    subtitle = "Lengkapi kalimat percakapan rumpang • Target: $levelName ($catScopeName)",
-                    modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 80),
-                    onClick = {
-                        soundManager.playCardTap()
-                        onNavigateToTest("GRAMMAR_QUIZ:$selectedLevelValue:$selectedGrammarCategory")
-                    }
-                )
 
-                TestModeItem(
-                    diagramLeft = "Lego 3D\nSintaksis",
-                    diagramRight = "Rakit\nKalimat",
-                    title = "Susun Kalimat (組み立て - Kumi-tate)",
-                    subtitle = "Rakit kalimat utuh dari potongan Lego 3D • Latih produksi aktif ($levelName)",
-                    modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 110),
-                    onClick = {
-                        soundManager.playCardTap()
-                        onNavigateToTest("GRAMMAR_KUMITATE:$selectedLevelValue:$selectedGrammarCategory")
-                    }
-                )
+                if (selectedLevelValue in listOf(10, 20)) {
+                    TestModeItem(
+                        diagramLeft = "Lego 3D\nSintaksis",
+                        diagramRight = "Rakit\nKalimat",
+                        title = "Susun Kalimat (組み立て - Kumi-tate)",
+                        subtitle = "Rakit percakapan otentik dari balok Lego 3D • Target: $levelName",
+                        modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 80),
+                        onClick = {
+                            soundManager.playCardTap()
+                            onNavigateToTest("GRAMMAR_KUMITATE:$selectedLevelValue:$selectedGrammarCategory")
+                        }
+                    )
+                } else {
+                    TestModeItem(
+                        diagramLeft = "Kalimat\nObrolan",
+                        diagramRight = "Konjugasi\nPola",
+                        title = "Kuis Tata Bahasa Cerdas (Data Kurasi)",
+                        subtitle = "Lengkapi kalimat percakapan rumpang • Target: $levelName ($catScopeName)",
+                        modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 80),
+                        onClick = {
+                            soundManager.playCardTap()
+                            onNavigateToTest("GRAMMAR_QUIZ:$selectedLevelValue:$selectedGrammarCategory")
+                        }
+                    )
 
-                TestModeItem(
-                    diagramLeft = "Kyoben\nGemini",
-                    diagramRight = "Live AI\nQuiz",
-                    title = "Tantangan Kyoben Generative AI (Live AI)",
-                    subtitle = "Gemini AI meracik soal interaktif obrolan baru secara live • Topik: $catScopeName",
-                    modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 140),
-                    onClick = {
-                        soundManager.playCardTap()
-                        onNavigateToTest("GRAMMAR_AI:$selectedLevelValue:$selectedGrammarCategory")
-                    }
-                )
+                    TestModeItem(
+                        diagramLeft = "Lego 3D\nSintaksis",
+                        diagramRight = "Rakit\nKalimat",
+                        title = "Susun Kalimat (組み立て - Kumi-tate)",
+                        subtitle = "Rakit kalimat utuh dari potongan Lego 3D • Latih produksi aktif ($levelName)",
+                        modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 110),
+                        onClick = {
+                            soundManager.playCardTap()
+                            onNavigateToTest("GRAMMAR_KUMITATE:$selectedLevelValue:$selectedGrammarCategory")
+                        }
+                    )
+
+                    TestModeItem(
+                        diagramLeft = "Kyoben\nGemini",
+                        diagramRight = "Live AI\nQuiz",
+                        title = "Tantangan Kyoben Generative AI (Live AI)",
+                        subtitle = "Gemini AI meracik soal interaktif obrolan baru secara live • Topik: $catScopeName",
+                        modifier = Modifier.entrance(EntranceAnimation.BOUNCE_IN_UP, durationMillis = 350, delayMillis = 140),
+                        onClick = {
+                            soundManager.playCardTap()
+                            onNavigateToTest("GRAMMAR_AI:$selectedLevelValue:$selectedGrammarCategory")
+                        }
+                    )
+                }
             } else {
                 TestModeItem(
                     diagramLeft = "Kalimat",

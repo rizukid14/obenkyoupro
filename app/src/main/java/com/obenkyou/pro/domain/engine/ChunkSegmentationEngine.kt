@@ -46,7 +46,8 @@ data class SentenceChunk(
     val textKana: String,
     val textKanji: String,
     val role: GrammaticalRole,
-    val originalIndex: Int
+    val originalIndex: Int,
+    val meaningHint: String = ""
 )
 
 /**
@@ -72,6 +73,8 @@ object ChunkSegmentationEngine {
 
     private val FURIGANA_KANJI_REGEX = Regex("""\{([^|]+)\|[^}]+\}""")
     private val FURIGANA_KANA_REGEX = Regex("""\{[^|]+\|([^}]+)\}""")
+    private val DUPLICATE_RUBY_MULTI_REGEX = Regex("""\{([一-龯々]+)\|([ぁ-んァ-ン]{2,})\}\2""")
+    private val DUPLICATE_RUBY_SINGLE_REGEX = Regex("""\{([一-龯々])\|([ぁ-んァ-ン])\}\2([はがをにでのともねよ、。！？\s]|じゃ)""")
     private val TOKEN_SPLIT_REGEX = Regex("""(\{[^|]+\|[^}]+\}[^\{]*|[^{]+)""")
 
     private val TIME_WORDS = setOf(
@@ -83,17 +86,29 @@ object ChunkSegmentationEngine {
     private val DETERMINERS = setOf("この", "その", "あの", "どの", "また", "そして", "しかし")
 
     /**
+     * Membersihkan teks furigana dari duplikasi pembacaan {Kata|bacaan}bacaan atau simbol liar
+     * sebelum diproses ke segmen chunk atau dirender ke UI.
+     */
+    fun cleanRubyFurigana(text: String): String {
+        return text
+            .replace(DUPLICATE_RUBY_MULTI_REGEX, "{$1|$2}")
+            .replace(DUPLICATE_RUBY_SINGLE_REGEX, "{$1|$2}$3")
+            .replace("]", "")
+            .replace("=", "")
+    }
+
+    /**
      * Menghapus kurung furigana {漢字|よみ} dan hanya menyisakan karakter kanji murni.
-     * Mencegah kebocoran kurung di UI.
+     * Mencegah kebocoran kurung di UI dan duplikasi pembacaan.
      */
     fun stripFurigana(text: String): String =
-        text.replace(FURIGANA_KANJI_REGEX, "$1")
+        cleanRubyFurigana(text).replace(FURIGANA_KANJI_REGEX, "$1")
 
     /**
      * Mengambil pembacaan kana saja dari teks furigana {漢字|よみ}.
      */
     fun extractKanaOnly(text: String): String =
-        text.replace(FURIGANA_KANA_REGEX, "$1")
+        cleanRubyFurigana(text).replace(FURIGANA_KANA_REGEX, "$1")
 
     /**
      * Memotong satu kalimat [sentenceJa] menjadi pecahan chunk bermakna.
@@ -107,7 +122,11 @@ object ChunkSegmentationEngine {
         translationId: String,
         situation: String
     ): SegmentedSentence? {
-        val rawTokens = TOKEN_SPLIT_REGEX.findAll(sentenceJa)
+        val sanitizedJa = cleanRubyFurigana(sentenceJa)
+        // Abaikan kalimat rumpang / cloze test yang mengandung karakter garis bawah
+        if (sanitizedJa.contains('_') || sentenceKana.contains('_')) return null
+
+        val rawTokens = TOKEN_SPLIT_REGEX.findAll(sanitizedJa)
             .map { it.value.trim() }
             .filter { it.isNotBlank() }
             .toList()

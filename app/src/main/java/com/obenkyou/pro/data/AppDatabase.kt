@@ -17,11 +17,13 @@ import com.obenkyou.pro.data.dao.ParticleDao
 import com.obenkyou.pro.data.dao.QuizQuestionDao
 import com.obenkyou.pro.data.dao.UserStatDao
 import com.obenkyou.pro.data.dao.VocabDao
+import com.obenkyou.pro.data.dao.KumitateSentenceDao
 import com.obenkyou.pro.data.dao.VocabSentenceDao
 import com.obenkyou.pro.data.entity.CompoundEntity
 import com.obenkyou.pro.data.entity.GrammarEntity
 import com.obenkyou.pro.data.entity.KanaEntity
 import com.obenkyou.pro.data.entity.KanjiEntity
+import com.obenkyou.pro.data.entity.KumitateSentenceEntity
 import com.obenkyou.pro.data.entity.NumberEntity
 import com.obenkyou.pro.data.entity.ParticleEntity
 import com.obenkyou.pro.data.entity.QuizQuestionEntity
@@ -41,9 +43,10 @@ import com.obenkyou.pro.domain.engine.StatisticalWeightEngine
         GrammarEntity::class,
         QuizQuestionEntity::class,
         UserStatEntity::class,
-        VocabSentenceEntity::class
+        VocabSentenceEntity::class,
+        KumitateSentenceEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -51,6 +54,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun kanjiDao(): KanjiDao
     abstract fun vocabDao(): VocabDao
     abstract fun vocabSentenceDao(): VocabSentenceDao
+    abstract fun kumitateSentenceDao(): KumitateSentenceDao
     abstract fun kanaDao(): KanaDao
     abstract fun numberDao(): NumberDao
     abstract fun particleDao(): ParticleDao
@@ -76,7 +80,7 @@ abstract class AppDatabase : RoomDatabase() {
                     "obenkyou_pro.db"
                 )
                     .createFromAsset("databases/obenkyou_pro.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                     .build()
                 INSTANCE = instance
                 instance
@@ -199,6 +203,33 @@ abstract class AppDatabase : RoomDatabase() {
                 """.trimIndent())
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_vocab_sentences_vocabId` ON `vocab_sentences` (`vocabId`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_vocab_sentences_word` ON `vocab_sentences` (`word`)")
+            }
+        }
+
+        /**
+         * v7 → v8: Menambahkan tabel `kumitate_sentences` untuk mode latihan susun kalimat
+         * cerdas Kumi-tate dengan balok deterministik terverifikasi per pola tata bahasa.
+         */
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `kumitate_sentences` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `grammarId` TEXT NOT NULL,
+                        `jlptLevel` INTEGER NOT NULL,
+                        `patternTitle` TEXT NOT NULL,
+                        `patternFormula` TEXT NOT NULL,
+                        `sentenceJa` TEXT NOT NULL,
+                        `sentenceKana` TEXT NOT NULL,
+                        `sentenceRomaji` TEXT NOT NULL,
+                        `translationId` TEXT NOT NULL,
+                        `situation` TEXT NOT NULL,
+                        `chunksJson` TEXT NOT NULL,
+                        `orderIndex` INTEGER NOT NULL
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_kumitate_sentences_grammarId` ON `kumitate_sentences` (`grammarId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_kumitate_sentences_jlptLevel` ON `kumitate_sentences` (`jlptLevel`)")
             }
         }
     }
@@ -418,7 +449,38 @@ data class StatUpdateResult(
                     }
                 }
 
-                Log.d("ObenkyouPro", "Catalog sync success: ${particleList.size} particles, ${grammarList.size} grammar, ${vocabList.size} vocab, ${quizList.size} quiz, ${sentenceList.size} sentences updated into Room")
+                // 6. Sync Kumitate Sentences (192+ kalimat terstruktur Kumi-tate N5-N3, DAILY & BIZ)
+                val kumitateList = mutableListOf<KumitateSentenceEntity>()
+                val kCursor = runCatching {
+                    seedDb.rawQuery("SELECT id, grammarId, jlptLevel, patternTitle, patternFormula, sentenceJa, sentenceKana, sentenceRomaji, translationId, situation, chunksJson, orderIndex FROM kumitate_sentences", null)
+                }.getOrNull()
+                kCursor?.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        kumitateList.add(
+                            KumitateSentenceEntity(
+                                id = cursor.getInt(0),
+                                grammarId = cursor.getString(1) ?: "",
+                                jlptLevel = cursor.getInt(2),
+                                patternTitle = cursor.getString(3) ?: "",
+                                patternFormula = cursor.getString(4) ?: "",
+                                sentenceJa = cursor.getString(5) ?: "",
+                                sentenceKana = cursor.getString(6) ?: "",
+                                sentenceRomaji = cursor.getString(7) ?: "",
+                                translationId = cursor.getString(8) ?: "",
+                                situation = cursor.getString(9) ?: "",
+                                chunksJson = cursor.getString(10) ?: "[]",
+                                orderIndex = cursor.getInt(11)
+                            )
+                        )
+                    }
+                }
+                if (kumitateList.isNotEmpty()) {
+                    kumitateList.chunked(100).forEach { chunk ->
+                        kumitateSentenceDao().insertSentences(chunk)
+                    }
+                }
+
+                Log.d("ObenkyouPro", "Catalog sync success: ${particleList.size} particles, ${grammarList.size} grammar, ${vocabList.size} vocab, ${quizList.size} quiz, ${sentenceList.size} sentences, ${kumitateList.size} kumitate updated into Room")
             } finally {
                 seedDb.close()
             }

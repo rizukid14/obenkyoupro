@@ -1,0 +1,1860 @@
+{
+  "grammarId": "g_daily_01",
+  "jlptLevel": 10,
+  "patternTitle": "Daily Japanese (Percakapan Sehari-hari)",
+  "patternFormula": "Ekspresi & Kosakata Alami Percakapan Jepang Sehari-hari",
+  "sentences": [
+    {
+      "orderIndex": 1,
+      "sentenceJa": "すみませんが、このお{弁当|べんとう}を{温|あたた}めてもらえますか？",
+      "sentenceKana": "すみませんが、このおべんとうをあたためてもらえますか？",
+      "sentenceRomaji": "Sumimasen ga, kono obentou o atatamete moraemasu ka ？",
+      "translationId": "Permisi, boleh tolong hangatkan kotak bekal bento ini?",
+      "situation": "Situasi: Meminta tolong kasir konbini untuk menghangatkan makanan bekal.",
+      "chunks": [
+        {
+          "textKanji": "すみませんが、",
+          "textKana": "すみませんが、",
+          "role": "CONJUNCTIVE",
+          "hint": "permisi / maaf,"
+        },
+        {
+          "textKanji": "このお弁当を",
+          "textKana": "このおべんとうを",
+          "role": "OBJECT_NOUN",
+          "hint": "kotak bekal bento ini (objek)"
+        },
+        {
+          "textKanji": "温めてもらえますか？",
+          "textKana": "あたためてもらえますか？",
+          "role": "PREDICATE_VERB",
+          "hint": "bisakah tolong dihangatkan?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "sentenceJa": "レジ{袋|ぶくろ}はいりませんので、このままで{大丈夫|だいじょうぶ}です。",
+      "sentenceKana": "れじぶくろはいりませんので、このままでだいじょうぶです。",
+      "sentenceRomaji": "Rejibukuro wa irimasen node, kono mama de daijoubu desu.",
+      "translationId": "Karena tidak perlu kantong kresek, begini saja sudah tidak apa-apa.",
+      "situation": "Situasi: Menolak kantong plastik di kasir supermarket karena membawa tas sendiri.",
+      "chunks": [
+        {
+          "textKanji": "レジ袋はいりませんので、",
+          "textKana": "れじぶくろはいりませんので、",
+          "role": "CONJUNCTIVE",
+          "hint": "karena tidak perlu kantong kresek,"
+        },
+        {
+          "textKanji": "このままで",
+          "textKana": "このままで",
+          "role": "TIME_PLACE",
+          "hint": "begini saja"
+        },
+        {
+          "textKanji": "大丈夫です。",
+          "textKana": "だいじょうぶです。",
+          "role": "PREDICATE_VERB",
+          "hint": "sudah tidak apa-apa / oke."
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "sentenceJa": "お{会計|かいけい}は、スマホのQRコードで{支払|しはら}いたいです。",
+      "sentenceKana": "おかいけいは、すまほのきゅーあーるこーどでしはらいたいです。",
+      "sentenceRomaji": "Okaikei wa, sumaho no kyuuaaru koudo de shiharaitai desu.",
+      "translationId": "Untuk pembayarannya, saya ingin bayar dengan QR code smartphone.",
+      "situation": "Situasi: Memilih metode pembayaran non-tunai di mesin kasir toko.",
+      "chunks": [
+        {
+          "textKanji": "お会計は、",
+          "textKana": "おかいけいは、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "untuk pembayarannya,"
+        },
+        {
+          "textKanji": "スマホのQRコードで",
+          "textKana": "すまほのきゅーあーるこーどで",
+          "role": "TIME_PLACE",
+          "hint": "dengan kode QR ponsel"
+        },
+        {
+          "textKanji": "支払いたいです。",
+          "textKana": "しはらいたいです。",
+          "role": "PREDICATE_VERB",
+          "hint": "ingin membayar."
+        }
+      ]
+    },
+    {
+      "orderIndex": 4,
+      "sentenceJa": "アイスコーヒーのMサイズを、テイクアウトでお{願|ねが}いします。",
+      "sentenceKana": "あいすこーひーのえむさいずを、ていくあうとでおねがいします。",
+      "sentenceRomaji": "Aisu koohii no emu saizu o, teikuauto de onegaishimasu.",
+      "translationId": "Es kopi ukuran M, tolong dibungkus untuk dibawa pulang ya.",
+      "situation": "Situasi: Memesan kopi untuk dibawa pulang di kedai kopi.",
+      "chunks": [
+        {
+          "textKanji": "アイスコーヒーのMサイズを、",
+          "textKana": "あいすこーひーのえむさいずを、",
+          "role": "OBJECT_NOUN",
+          "hint": "es kopi ukuran M (objek),"
+        },
+        {
+          "textKanji": "テイクアウトで",
+          "textKana": "ていくあうとで",
+          "role": "TIME_PLACE",
+          "hint": "untuk dibawa pulang (take out)"
+        },
+        {
+          "textKanji": "お願いします。",
+          "textKana": "おねがいします。",
+          "role": "PREDICATE_VERB",
+          "hint": "tolong ya / minta ya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 5,
+      "sentenceJa": "この{店|みせ}で、一番人{気|き}のメニューを{教|おし}えてください。",
+      "sentenceKana": "このみせで、いちばんにんきのめにゅーをおしえてください。",
+      "sentenceRomaji": "Kono mise de, ichiban ninki no menyuu o oshiete kudasai.",
+      "translationId": "Di kedai ini, tolong beri tahu menu yang paling populer.",
+      "situation": "Situasi: Meminta rekomendasi menu paling favorit kepada pelayan restoran.",
+      "chunks": [
+        {
+          "textKanji": "この店で、",
+          "textKana": "このみせで、",
+          "role": "TIME_PLACE",
+          "hint": "di kedai / toko ini,"
+        },
+        {
+          "textKanji": "一番人気のメニューを",
+          "textKana": "いちばんにんきのめにゅーを",
+          "role": "OBJECT_NOUN",
+          "hint": "menu yang paling populer (objek)"
+        },
+        {
+          "textKanji": "教えてください。",
+          "textKana": "おしえてください。",
+          "role": "PREDICATE_VERB",
+          "hint": "tolong beri tahu."
+        }
+      ]
+    },
+    {
+      "orderIndex": 6,
+      "sentenceJa": "すみません、レシートをもらってもいいですか？",
+      "sentenceKana": "すみません、れしーとをもらってもいいですか？",
+      "sentenceRomaji": "Sumimasen, reshiito o moratte mo ii desu ka ？",
+      "translationId": "Permisi, bolehkah saya meminta struk belanjanya?",
+      "situation": "Situasi: Meminta struk belanja sebagai bukti pembelian.",
+      "chunks": [
+        {
+          "textKanji": "すみません、",
+          "textKana": "すみません、",
+          "role": "CONJUNCTIVE",
+          "hint": "すみません (CONJUNCTIVE)"
+        },
+        {
+          "textKanji": "レシートを",
+          "textKana": "れしーとを",
+          "role": "OBJECT_NOUN",
+          "hint": "struk belanja (objek)"
+        },
+        {
+          "textKanji": "もらってもいいですか？",
+          "textKana": "もらってもいいですか？",
+          "role": "PREDICATE_VERB",
+          "hint": "bolehkah saya minta?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 7,
+      "sentenceJa": "{禁煙|きんえん}{席|せき}のテーブルは、まだ{空|あ}いていますか？",
+      "sentenceKana": "きんえんせきのてーぶるは、まだあいていますか？",
+      "sentenceRomaji": "Kin'enseki no teeburu wa, mada aiteimasu ka ？",
+      "translationId": "Meja di area bebas rokok, apakah masih kosong?",
+      "situation": "Situasi: Menanyakan ketersediaan tempat duduk bebas rokok di kafe.",
+      "chunks": [
+        {
+          "textKanji": "禁煙席のテーブルは、",
+          "textKana": "きんえんせきのてーぶるは、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "meja di area bebas rokok,"
+        },
+        {
+          "textKanji": "まだ",
+          "textKana": "まだ",
+          "role": "TIME_PLACE",
+          "hint": "masih"
+        },
+        {
+          "textKanji": "空いていますか？",
+          "textKana": "あいていますか？",
+          "role": "PREDICATE_VERB",
+          "hint": "apakah kosong?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 8,
+      "sentenceJa": "ごはんのおかわりを、もう{一杯|いっぱい}お{願|ねが}いできますか？",
+      "sentenceKana": "ごはんのおかわりを、もういっぱいおねがいできますか？",
+      "sentenceRomaji": "Gohan no okawari o, mou ippai onegai dekimasu ka ？",
+      "translationId": "Bolehkah saya minta tambah nasi satu mangkuk lagi?",
+      "situation": "Situasi: Menambah porsi nasi di warung makan.",
+      "chunks": [
+        {
+          "textKanji": "ごはんのおかわりを、",
+          "textKana": "ごはんのおかわりを、",
+          "role": "OBJECT_NOUN",
+          "hint": "tambah nasi (objek),"
+        },
+        {
+          "textKanji": "もう一杯",
+          "textKana": "もういっぱい",
+          "role": "TIME_PLACE",
+          "hint": "satu mangkuk lagi"
+        },
+        {
+          "textKanji": "お願いできますか？",
+          "textKana": "おねがいできますか？",
+          "role": "PREDICATE_VERB",
+          "hint": "bisakah saya minta tolong?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 9,
+      "sentenceJa": "このスープは、{子供|こども}でも{飲|の}めるくらい{辛|から}くないですか？",
+      "sentenceKana": "このすーぷは、こどもでものめるくらいからくないですか？",
+      "sentenceRomaji": "Kono suupu wa, kodomo demo nomeru kurai karakunai desu ka ？",
+      "translationId": "Sup ini, tidak terlalu pedas sampai anak-anak pun bisa meminumnya kan?",
+      "situation": "Situasi: Menanyakan apakah makanan ini pedas sebelum memesan.",
+      "chunks": [
+        {
+          "textKanji": "このスープは、",
+          "textKana": "このすーぷは、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "sup ini,"
+        },
+        {
+          "textKanji": "子供でも飲めるくらい",
+          "textKana": "こどもでものめるくらい",
+          "role": "TIME_PLACE",
+          "hint": "sampai anak-anak pun bisa meminumnya"
+        },
+        {
+          "textKanji": "辛くないですか？",
+          "textKana": "からくないですか？",
+          "role": "PREDICATE_VERB",
+          "hint": "apakah tidak pedas?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 10,
+      "sentenceJa": "お{会計|かいけい}を、{別々|べつべつ}に分けることはできますか？",
+      "sentenceKana": "おかいけいを、べつべつにわけることはできますか？",
+      "sentenceRomaji": "Okaikei o, betsubetsu ni wakeru koto wa dekimasu ka ？",
+      "translationId": "Apakah tagihan pembayarannya bisa dipisah sendiri-sendiri?",
+      "situation": "Situasi: Meminta tagihan dipisah untuk masing-masing orang.",
+      "chunks": [
+        {
+          "textKanji": "お会計を、",
+          "textKana": "おかいけいを、",
+          "role": "OBJECT_NOUN",
+          "hint": "tagihan pembayarannya,"
+        },
+        {
+          "textKanji": "別々に分けることは",
+          "textKana": "べつべつにわけることは",
+          "role": "TOPIC_SUBJECT",
+          "hint": "memisahkan sendiri-sendiri"
+        },
+        {
+          "textKanji": "できますか？",
+          "textKana": "できますか？",
+          "role": "PREDICATE_VERB",
+          "hint": "apakah bisa?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 11,
+      "sentenceJa": "{明日|あした}の{待|ま}ち{合|あ}わせは、{何時|なんじ}にどこへ{行|い}けばいい？",
+      "sentenceKana": "あしたのまちあわせは、なんじにどこへいけばいい？",
+      "sentenceRomaji": "Ashita no machiawase wa, nanji ni doko e ikeba ii ？",
+      "translationId": "Janjian besok, sebaiknya jam berapa dan ke mana aku harus pergi?",
+      "situation": "Situasi: Menanyakan lokasi dan waktu janjian lewat chat LINE.",
+      "chunks": [
+        {
+          "textKanji": "明日の待ち合わせは、",
+          "textKana": "あしたのまちあわせは、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "janjian besok,"
+        },
+        {
+          "textKanji": "何時にどこへ",
+          "textKana": "なんじにどこへ",
+          "role": "TIME_PLACE",
+          "hint": "jam berapa dan ke mana"
+        },
+        {
+          "textKanji": "行けばいい？",
+          "textKana": "いけばいい？",
+          "role": "PREDICATE_VERB",
+          "hint": "sebaiknya pergi?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 12,
+      "sentenceJa": "{今|いま}、{電車|でんしゃ}に{乗|の}ってそっちに{向|む}かっているところだよ。",
+      "sentenceKana": "いま、でんしゃにのってそっちにむかっているところだよ。",
+      "sentenceRomaji": "Ima, densha ni notte socchi ni mukatteiru tokoro da yo.",
+      "translationId": "Sekarang aku sudah naik kereta dan sedang menuju ke tempatmu kok.",
+      "situation": "Situasi: Mengabari teman bahwa kita sedang di perjalanan menuju tempat kumpul.",
+      "chunks": [
+        {
+          "textKanji": "今、",
+          "textKana": "いま、",
+          "role": "TIME_PLACE",
+          "hint": "sekarang,"
+        },
+        {
+          "textKanji": "電車に乗って",
+          "textKana": "でんしゃにのって",
+          "role": "TIME_PLACE",
+          "hint": "naik kereta dan"
+        },
+        {
+          "textKanji": "そっちに向かっている",
+          "textKana": "そっちにむかっている",
+          "role": "OBJECT_NOUN",
+          "hint": "menuju ke tempatmu"
+        },
+        {
+          "textKanji": "ところだよ。",
+          "textKana": "ところだよ。",
+          "role": "PREDICATE_VERB",
+          "hint": "sedang dalam proses nih."
+        }
+      ]
+    },
+    {
+      "orderIndex": 13,
+      "sentenceJa": "{電車|でんしゃ}が{少|すこ}し{遅|おく}れているから、{先|さき}に{店|みせ}に{入|はい}ってて！",
+      "sentenceKana": "でんしゃがすこしおくれているから、さきにみせにはいってて！",
+      "sentenceRomaji": "Densha ga sukoshi okureteiru kara, saki ni mise ni haittete ！",
+      "translationId": "Karena keretanya sedikit terlambat, kamu masuk duluan ke restorannya ya!",
+      "situation": "Situasi: Mengabarkan bahwa kereta sedikit terlambat karena kendala sinyal.",
+      "chunks": [
+        {
+          "textKanji": "電車が少し遅れているから、",
+          "textKana": "でんしゃがすこしおくれているから、",
+          "role": "CONJUNCTIVE",
+          "hint": "karena kereta agak terlambat,"
+        },
+        {
+          "textKanji": "先に店に",
+          "textKana": "さきにみせに",
+          "role": "TIME_PLACE",
+          "hint": "ke restorannya duluan"
+        },
+        {
+          "textKanji": "入ってて！",
+          "textKana": "はいってて！",
+          "role": "PREDICATE_VERB",
+          "hint": "masuk duluan ya!"
+        }
+      ]
+    },
+    {
+      "orderIndex": 14,
+      "sentenceJa": "{時間|じかん}があるなら、{駅前|えきまえ}のカフェでちょっとおしゃべりしない？",
+      "sentenceKana": "じかんがあるなら、えきまえのかふぇでちょっとおしゃべりしない？",
+      "sentenceRomaji": "Jikan ga aru nara, ekimae no kafe de chotto oshaberi shinai ？",
+      "translationId": "Kalau kamu ada waktu, mau ngobrol sebentar di kafe depan stasiun nggak?",
+      "situation": "Situasi: Mengajak teman mampir ke kafe dekat stasiun untuk ngobrol santai.",
+      "chunks": [
+        {
+          "textKanji": "時間があるなら、",
+          "textKana": "じかんがあるなら、",
+          "role": "CONJUNCTIVE",
+          "hint": "kalau kamu ada waktu,"
+        },
+        {
+          "textKanji": "駅前のカフェで",
+          "textKana": "えきまえのかふぇで",
+          "role": "TIME_PLACE",
+          "hint": "di kafe depan stasiun"
+        },
+        {
+          "textKanji": "ちょっと",
+          "textKana": "ちょっと",
+          "role": "TIME_PLACE",
+          "hint": "sebentar / sedikit"
+        },
+        {
+          "textKanji": "おしゃべりしない？",
+          "textKana": "おしゃべりしない？",
+          "role": "PREDICATE_VERB",
+          "hint": "mau ngobrol santai nggak?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 15,
+      "sentenceJa": "{最近|さいきん}どう？{仕事|しごと}は{忙|いそが}しい？",
+      "sentenceKana": "さいきんどう？しごとはいそがしい？",
+      "sentenceRomaji": "Saikin dou ？ Shigoto wa isogashii ？",
+      "translationId": "Gimana kabarmu akhir-akhir ini? Kerjaan lagi sibuk?",
+      "situation": "Situasi: Menanyakan kabar teman yang sudah lama tidak bersua di media sosial.",
+      "chunks": [
+        {
+          "textKanji": "最近どう？",
+          "textKana": "さいきんどう？",
+          "role": "TIME_PLACE",
+          "hint": "gimana akhir-akhir ini?"
+        },
+        {
+          "textKanji": "仕事は",
+          "textKana": "しごとは",
+          "role": "TOPIC_SUBJECT",
+          "hint": "pekerjaan (topik)"
+        },
+        {
+          "textKanji": "忙しい？",
+          "textKana": "いそがしい？",
+          "role": "PREDICATE_VERB",
+          "hint": "apakah sibuk?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 16,
+      "sentenceJa": "{家|いえ}に{着|つ}いたら、すぐにLINEでメッセージを{送|おく}るね。",
+      "sentenceKana": "いえについたら、すぐにらいんでめっせーじをおくるね。",
+      "sentenceRomaji": "Ie ni tsuitara, sugu ni rain de messeeji o okuru ne.",
+      "translationId": "Kalau sudah sampai di rumah, aku bakal langsung kirim pesan lewat LINE ya.",
+      "situation": "Situasi: Berjanji akan menghubungi teman lagi setelah sampai di rumah.",
+      "chunks": [
+        {
+          "textKanji": "家に着いたら、",
+          "textKana": "いえについたら、",
+          "role": "CONJUNCTIVE",
+          "hint": "kalau sudah sampai di rumah,"
+        },
+        {
+          "textKanji": "すぐにLINEで",
+          "textKana": "すぐにらいんで",
+          "role": "TIME_PLACE",
+          "hint": "segera lewat aplikasi LINE"
+        },
+        {
+          "textKanji": "メッセージを",
+          "textKana": "めっせーじを",
+          "role": "OBJECT_NOUN",
+          "hint": "pesan teks (objek)"
+        },
+        {
+          "textKanji": "送るね。",
+          "textKana": "おくるね。",
+          "role": "PREDICATE_VERB",
+          "hint": "akan kukirim ya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 17,
+      "sentenceJa": "きれいな{景色|けしき}だから、みんなで{一緒|いっしょ}に{写真|しゃしん}を{撮|と}ろうよ！",
+      "sentenceKana": "きれいなけしきだから、みんなでいっしょにしゃしんをとろうよ！",
+      "sentenceRomaji": "Kirei na keshiki dakara, minna de issho ni shashin o torou yo ！",
+      "translationId": "Karena pemandangannya indah, ayo kita berfoto bersama semuanya!",
+      "situation": "Situasi: Mengajak kawan berfoto bersama untuk kenang-kenangan jalan-jalan.",
+      "chunks": [
+        {
+          "textKanji": "きれいな景色だから、",
+          "textKana": "きれいなけしきだから、",
+          "role": "CONJUNCTIVE",
+          "hint": "karena pemandangannya indah,"
+        },
+        {
+          "textKanji": "みんなで一緒に",
+          "textKana": "みんなでいっしょに",
+          "role": "TOPIC_SUBJECT",
+          "hint": "bersama-sama semuanya"
+        },
+        {
+          "textKanji": "写真を",
+          "textKana": "しゃしんを",
+          "role": "OBJECT_NOUN",
+          "hint": "foto (objek)"
+        },
+        {
+          "textKanji": "撮ろうよ！",
+          "textKana": "とろうよ！",
+          "role": "PREDICATE_VERB",
+          "hint": "ayo kita potret!"
+        }
+      ]
+    },
+    {
+      "orderIndex": 18,
+      "sentenceJa": "テーブルの{上|うえ}に、{財布|さいふ}を{忘|わす}れていないか{確|たし}かめてね。",
+      "sentenceKana": "てーぶるのうえに、さいふをわすれていないかたしかめてね。",
+      "sentenceRomaji": "Teeburu no ue ni, saifu o wasureteinai ka tashikamete ne.",
+      "translationId": "Pastikan apakah dompetmu tidak tertinggal di atas meja ya.",
+      "situation": "Situasi: Mengingatkan kawan agar tidak melupakan barang bawaan di meja.",
+      "chunks": [
+        {
+          "textKanji": "テーブルの上に、",
+          "textKana": "てーぶるのうえに、",
+          "role": "TIME_PLACE",
+          "hint": "di atas meja,"
+        },
+        {
+          "textKanji": "財布を",
+          "textKana": "さいふを",
+          "role": "OBJECT_NOUN",
+          "hint": "dompet (objek)"
+        },
+        {
+          "textKanji": "忘れていないか",
+          "textKana": "わすれていないか",
+          "role": "CONJUNCTIVE",
+          "hint": "apakah tidak tertinggal"
+        },
+        {
+          "textKanji": "確かめてね。",
+          "textKana": "たしかめてね。",
+          "role": "PREDICATE_VERB",
+          "hint": "tolong pastikan ya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 19,
+      "sentenceJa": "{今日|きょう}はありがとう！また{来週|らいしゅう}の{土曜日|どようび}に{遊|あそ}ぼうね。",
+      "sentenceKana": "きょうはありがとう！またらいしゅうのどようびにあそぼうね。",
+      "sentenceRomaji": "Kyou wa arigatou ！ Mata raishuu no doyoubi ni asobou ne.",
+      "translationId": "Makasih ya untuk hari ini! Ayo main bareng lagi Sabtu depan.",
+      "situation": "Situasi: Berpamitan santai kepada kawan akrab saat hendak berpisah di stasiun.",
+      "chunks": [
+        {
+          "textKanji": "今日はありがとう！",
+          "textKana": "きょうはありがとう！",
+          "role": "CONJUNCTIVE",
+          "hint": "terima kasih untuk hari ini!"
+        },
+        {
+          "textKanji": "また来週の土曜日に",
+          "textKana": "またらいしゅうのどようびに",
+          "role": "TIME_PLACE",
+          "hint": "Sabtu depan lagi"
+        },
+        {
+          "textKanji": "遊ぼうね。",
+          "textKana": "あそぼうね。",
+          "role": "PREDICATE_VERB",
+          "hint": "main bareng lagi ya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 20,
+      "sentenceJa": "{今日|きょう}は何時ごろに{家|いえ}へ{帰|かえ}るつもりなの？",
+      "sentenceKana": "きょうはなんじごろにいえへかえるつもりなの？",
+      "sentenceRomaji": "Kyou wa nanji goro ni ie e kaeru tsumori na no ？",
+      "translationId": "Hari ini kamu berencana pulang ke rumah sekitar jam berapa?",
+      "situation": "Situasi: Menanyakan jam berapa teman berencana pulang ke asrama.",
+      "chunks": [
+        {
+          "textKanji": "今日は何時ごろに",
+          "textKana": "きょうはなんじごろに",
+          "role": "TIME_PLACE",
+          "hint": "hari ini kira-kira jam berapa"
+        },
+        {
+          "textKanji": "家へ",
+          "textKana": "いえへ",
+          "role": "TIME_PLACE",
+          "hint": "ke rumah"
+        },
+        {
+          "textKanji": "帰るつもりなの？",
+          "textKana": "かえるつもりなの？",
+          "role": "PREDICATE_VERB",
+          "hint": "kamu berencana pulang?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 21,
+      "sentenceJa": "えっ、マジで？！それは{本当|ほんとう}にびっくりしたよ！",
+      "sentenceKana": "えっ、まじで？！それはほんとうにびっくりしたよ！",
+      "sentenceRomaji": "E', maji de ？！ Sore wa hontou ni bikkuri shita yo ！",
+      "translationId": "Eh, seriusan?! Itu benar-benar bikin kaget banget lho!",
+      "situation": "Situasi: Terkejut mendengar cerita teman yang luar biasa tak terduga.",
+      "chunks": [
+        {
+          "textKanji": "えっ、マジで？！",
+          "textKana": "えっ、まじで？！",
+          "role": "CONJUNCTIVE",
+          "hint": "eh, seriusan?!"
+        },
+        {
+          "textKanji": "それは本当に",
+          "textKana": "それはほんとうに",
+          "role": "TIME_PLACE",
+          "hint": "hal itu sungguh"
+        },
+        {
+          "textKanji": "びっくりしたよ！",
+          "textKana": "びっくりしたよ！",
+          "role": "PREDICATE_VERB",
+          "hint": "bikin kaget banget!"
+        }
+      ]
+    },
+    {
+      "orderIndex": 22,
+      "sentenceJa": "さすが田中くん、やっぱり期待を裏切らないね！",
+      "sentenceKana": "さすがたなかくん、やっぱりきたいをうらぎらないね！",
+      "sentenceRomaji": "Sasuga Tanaka-kun, yappari kitai o uragiranai ne ！",
+      "translationId": "Hebat banget Tanaka-kun, memang nggak pernah mengecewakan harapan!",
+      "situation": "Situasi: Memuji kehebatan teman yang berhasil memenangkan kompetisi.",
+      "chunks": [
+        {
+          "textKanji": "さすが田中くん、",
+          "textKana": "さすがたなかくん、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "hebat sekali Tanaka-kun,"
+        },
+        {
+          "textKanji": "やっぱり期待を",
+          "textKana": "やっぱりきたいを",
+          "role": "OBJECT_NOUN",
+          "hint": "memang benar harapan (objek)"
+        },
+        {
+          "textKanji": "裏切らないね！",
+          "textKana": "うらぎらないね！",
+          "role": "PREDICATE_VERB",
+          "hint": "tidak pernah mengecewakan ya!"
+        }
+      ]
+    },
+    {
+      "orderIndex": 23,
+      "sentenceJa": "よかった、{無事|ぶじ}に{見|み}つかって本当に安心したよ。",
+      "sentenceKana": "よかった、ぶじにみつかってほんとうにあんしんしたよ。",
+      "sentenceRomaji": "Yokatta, buji ni mitsukatte hontou ni anshin shita yo.",
+      "translationId": "Syukurlah, karena ketemu dengan selamat aku beneran lega banget.",
+      "situation": "Situasi: Merasa lega setelah barang yang hilang akhirnya ditemukan.",
+      "chunks": [
+        {
+          "textKanji": "よかった、",
+          "textKana": "よかった、",
+          "role": "CONJUNCTIVE",
+          "hint": "syukurlah,"
+        },
+        {
+          "textKanji": "無事に見つかって",
+          "textKana": "ぶじにみつかって",
+          "role": "TIME_PLACE",
+          "hint": "karena ketemu dengan selamat"
+        },
+        {
+          "textKanji": "本当に安心したよ。",
+          "textKana": "ほんとうにあんしんしたよ。",
+          "role": "PREDICATE_VERB",
+          "hint": "benar-benar lega banget."
+        }
+      ]
+    },
+    {
+      "orderIndex": 24,
+      "sentenceJa": "それは大変だったね、大丈夫？無理しないでね。",
+      "sentenceKana": "それはたいへんだったね、だいじょうぶ？むりしないでね。",
+      "sentenceRomaji": "Sore wa taihen datta ne, daijoubu ？ Muri shinaide ne.",
+      "translationId": "Pasti berat banget ya, kamu nggak apa-apa? Jangan dipaksakan ya.",
+      "situation": "Situasi: Menunjukkan rasa empati saat teman tertimpa hal sial.",
+      "chunks": [
+        {
+          "textKanji": "それは大変だったね、",
+          "textKana": "それはたいへんだったね、",
+          "role": "CONJUNCTIVE",
+          "hint": "itu pasti berat banget ya,"
+        },
+        {
+          "textKanji": "大丈夫？",
+          "textKana": "だいじょうぶ？",
+          "role": "TIME_PLACE",
+          "hint": "kamu tidak apa-apa?"
+        },
+        {
+          "textKanji": "無理しないでね。",
+          "textKana": "むりしないでね。",
+          "role": "PREDICATE_VERB",
+          "hint": "jangan dipaksakan ya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 25,
+      "sentenceJa": "いいね！そのアイデア、すごく面白そうだから賛成だよ。",
+      "sentenceKana": "いいね！そのあいであ、すごくおもしろそうだからさんせいだよ。",
+      "sentenceRomaji": "Ii ne ！ Sono aidea, sugoku omoshirosou dakara sansei da yo.",
+      "translationId": "Bagus tuh! Ide itu kedengarannya seru banget jadi aku setuju.",
+      "situation": "Situasi: Menyetujui ide bagus teman dengan antusias.",
+      "chunks": [
+        {
+          "textKanji": "いいね！",
+          "textKana": "いいね！",
+          "role": "CONJUNCTIVE",
+          "hint": "bagus tuh!"
+        },
+        {
+          "textKanji": "そのアイデア、",
+          "textKana": "そのあいであ、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "ide itu,"
+        },
+        {
+          "textKanji": "すごく面白そうだから",
+          "textKana": "すごくおもしろそうだから",
+          "role": "CONJUNCTIVE",
+          "hint": "karena kedengarannya seru sekali"
+        },
+        {
+          "textKanji": "賛成だよ。",
+          "textKana": "さんせいだよ。",
+          "role": "PREDICATE_VERB",
+          "hint": "aku setuju kok."
+        }
+      ]
+    },
+    {
+      "orderIndex": 26,
+      "sentenceJa": "わあ、そのコート{凄|すご}くおしゃれで{似合|にあ}ってる！",
+      "sentenceKana": "わあ、そのこーとすごくおしゃれでにあってる！",
+      "sentenceRomaji": "Waa, sono kooto sugoku oshare de niatteru ！",
+      "translationId": "Wah, mantel itu modis banget dan cocok banget buatmu!",
+      "situation": "Situasi: Memuji pakaian baru kawan yang tampak modis.",
+      "chunks": [
+        {
+          "textKanji": "わあ、",
+          "textKana": "わあ、",
+          "role": "CONJUNCTIVE",
+          "hint": "wah,"
+        },
+        {
+          "textKanji": "そのコート凄く",
+          "textKana": "そのこーとすごく",
+          "role": "OBJECT_NOUN",
+          "hint": "mantel itu sangat"
+        },
+        {
+          "textKanji": "おしゃれで似合ってる！",
+          "textKana": "おしゃれでにあってる！",
+          "role": "PREDICATE_VERB",
+          "hint": "modis dan cocok untukmu!"
+        }
+      ]
+    },
+    {
+      "orderIndex": 27,
+      "sentenceJa": "うーん、その話はちょっと信じられないなあ。",
+      "sentenceKana": "うーん、そのはなしはちょっとしんじられないなあ。",
+      "sentenceRomaji": "Uun, sono hanashi wa chotto shinjirarenai naa.",
+      "translationId": "Hmm, cerita itu agak sulit dipercaya deh rasanya.",
+      "situation": "Situasi: Mengutarakan keraguan terhadap rumor yang belum pasti kebenarannya.",
+      "chunks": [
+        {
+          "textKanji": "うーん、",
+          "textKana": "うーん、",
+          "role": "CONJUNCTIVE",
+          "hint": "hmm,"
+        },
+        {
+          "textKanji": "その話はちょっと",
+          "textKana": "そのはなしはちょっと",
+          "role": "TOPIC_SUBJECT",
+          "hint": "cerita itu rasanya agak"
+        },
+        {
+          "textKanji": "信じられないなあ。",
+          "textKana": "しんじられないなあ。",
+          "role": "PREDICATE_VERB",
+          "hint": "sulit dipercaya ya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 28,
+      "sentenceJa": "お誕生日おめでとう！素敵な一年にしてね。",
+      "sentenceKana": "おたんじょうびおめでとう！すてきないちねんにしてね。",
+      "sentenceRomaji": "Otanjoubi omedetou ！ Suteki na ichinen ni shite ne.",
+      "translationId": "Selamat ulang tahun! Semoga tahun ini menjadi tahun yang luar biasa ya.",
+      "situation": "Situasi: Mengucapkan selamat ulang tahun dengan hangat kepada sahabat.",
+      "chunks": [
+        {
+          "textKanji": "お誕生日おめでとう！",
+          "textKana": "おたんじょうびおめでとう！",
+          "role": "CONJUNCTIVE",
+          "hint": "selamat ulang tahun!"
+        },
+        {
+          "textKanji": "素敵な一年に",
+          "textKana": "すてきないちねんに",
+          "role": "TIME_PLACE",
+          "hint": "menjadi tahun yang indah"
+        },
+        {
+          "textKanji": "してね。",
+          "textKana": "してね。",
+          "role": "PREDICATE_VERB",
+          "hint": "jadikanlah ya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 29,
+      "sentenceJa": "うっかり傘を忘れてきちゃったから、困ったなあ。",
+      "sentenceKana": "うっかりかさをわすれてきちゃったから、こまったなあ。",
+      "sentenceRomaji": "Ukkari kasa o wasuretekichatta kara, komatta naa.",
+      "translationId": "Karena keteledoran lupa bawa payung, gawat juga nih ya.",
+      "situation": "Situasi: Mengaku lupa membawa payung saat hujan tiba-tiba turun deras.",
+      "chunks": [
+        {
+          "textKanji": "うっかり傘を",
+          "textKana": "うっかりかさを",
+          "role": "OBJECT_NOUN",
+          "hint": "gara-gara teledor payung (objek)"
+        },
+        {
+          "textKanji": "忘れてきちゃったから、",
+          "textKana": "わすれてきちゃったから、",
+          "role": "CONJUNCTIVE",
+          "hint": "karena lupa kebawa,"
+        },
+        {
+          "textKanji": "困ったなあ。",
+          "textKana": "こまったなあ。",
+          "role": "PREDICATE_VERB",
+          "hint": "repot juga nih ya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 30,
+      "sentenceJa": "緊張すると思うけど、自分を信じて頑張ってね！",
+      "sentenceKana": "きんちょうするとおもうけど、じぶんをしんじてがんばってね！",
+      "sentenceRomaji": "Kinchousuru to omou kedo, jibun o shinjite ganbatte ne ！",
+      "translationId": "Aku tahu pasti gugup, tapi percayalah pada dirimu dan semangat ya!",
+      "situation": "Situasi: Menyemangati kawan yang hendak maju presentasi atau ujian.",
+      "chunks": [
+        {
+          "textKanji": "緊張すると思うけど、",
+          "textKana": "きんちょうするとおもうけど、",
+          "role": "CONJUNCTIVE",
+          "hint": "meski pasti merasa gugup,"
+        },
+        {
+          "textKanji": "自分を信じて",
+          "textKana": "じぶんをしんじて",
+          "role": "TOPIC_SUBJECT",
+          "hint": "percaya pada diri sendiri dan"
+        },
+        {
+          "textKanji": "頑張ってね！",
+          "textKana": "がんばってね！",
+          "role": "PREDICATE_VERB",
+          "hint": "semangat terus ya!"
+        }
+      ]
+    },
+    {
+      "orderIndex": 31,
+      "sentenceJa": "{洗濯物|せんたくもの}を{干|ほ}したいけど、{午後|ごご}から{雨|あめ}が{降|ふ}りそうだな。",
+      "sentenceKana": "せんたくものをほしたいけど、ごごからあめがふりそうだな。",
+      "sentenceRomaji": "Sentakumono o hoshitai kedo, gogo kara ame ga furisou da na.",
+      "translationId": "Pengen jemur cucian baju, tapi kayaknya bakal hujan dari siang nih ya.",
+      "situation": "Situasi: Ingin menjemur pakaian di balkon tetapi sepertinya langit mendung dan akan hujan.",
+      "chunks": [
+        {
+          "textKanji": "洗濯物を干したいけど、",
+          "textKana": "せんたくものをほしたいけど、",
+          "role": "CONJUNCTIVE",
+          "hint": "pengen menjemur cucian tapi,"
+        },
+        {
+          "textKanji": "午後から雨が",
+          "textKana": "ごごからあめが",
+          "role": "OBJECT_NOUN",
+          "hint": "hujan sejak siang hari"
+        },
+        {
+          "textKanji": "降りそうだな。",
+          "textKana": "ふりそうだな。",
+          "role": "PREDICATE_VERB",
+          "hint": "kayaknya bakal turun deh."
+        }
+      ]
+    },
+    {
+      "orderIndex": 32,
+      "sentenceJa": "{部屋|へや}の{掃除|そうじ}が{終|お}わったら、ゆっくり{映画|えいが}でも{見|み}よう。",
+      "sentenceKana": "へやのそうじがおわったら、ゆっくりえいがでもみよう。",
+      "sentenceRomaji": "Heya no souji ga owattara, yukkuri eiga demo miyou.",
+      "translationId": "Kalau beres-beres kamar sudah kelar, santai sambil nonton film aja yuk.",
+      "situation": "Situasi: Berencana bersantai nonton film setelah selesai beres-beres kamar.",
+      "chunks": [
+        {
+          "textKanji": "部屋の掃除が終わったら、",
+          "textKana": "へやのそうじがおわったら、",
+          "role": "CONJUNCTIVE",
+          "hint": "kalau beres-beres kamar selesai,"
+        },
+        {
+          "textKanji": "ゆっくり映画でも",
+          "textKana": "ゆっくりえいがでも",
+          "role": "TIME_PLACE",
+          "hint": "santai sambil nonton film"
+        },
+        {
+          "textKanji": "見よう。",
+          "textKana": "みよう。",
+          "role": "PREDICATE_VERB",
+          "hint": "ayo tonton."
+        }
+      ]
+    },
+    {
+      "orderIndex": 33,
+      "sentenceJa": "{今日|きょう}はすごく{暑|あつ}いから、{冷|つめ}たい{麦茶|むぎちゃ}が{飲|の}みたい。",
+      "sentenceKana": "きょうはすごくあついから、つめたいむぎちゃがのみたい。",
+      "sentenceRomaji": "Kyou wa sugoku atsui kara, tsumetai mugicha ga nomitai.",
+      "translationId": "Karena hari ini panas banget, aku pengen minum teh gandum dingin.",
+      "situation": "Situasi: Cuaca musim panas begitu terik sehingga ingin menenggak teh gandum dingin.",
+      "chunks": [
+        {
+          "textKanji": "今日はすごく暑いから、",
+          "textKana": "きょうはすごくあついから、",
+          "role": "CONJUNCTIVE",
+          "hint": "karena hari ini sangat panas,"
+        },
+        {
+          "textKanji": "冷たい麦茶が",
+          "textKana": "つめたいむぎちゃが",
+          "role": "OBJECT_NOUN",
+          "hint": "teh gandum dingin"
+        },
+        {
+          "textKanji": "飲みたい。",
+          "textKana": "のみたい。",
+          "role": "PREDICATE_VERB",
+          "hint": "pengen minum."
+        }
+      ]
+    },
+    {
+      "orderIndex": 34,
+      "sentenceJa": "お{腹|なか}がペコペコだから、{早|はや}く{夜|よる}ご飯を{食|た}べようよ。",
+      "sentenceKana": "おなかがぺこぺこだから、はやくよるごはんをたべようよ。",
+      "sentenceRomaji": "Onaka ga pekopeko dakara, hayaku yorugohan o tabeyou yo.",
+      "translationId": "Karena perutku sudah keroncongan lapar, yuk cepat makan malam.",
+      "situation": "Situasi: Perut sudah keroncongan sehingga mengajak makan malam lebih cepat.",
+      "chunks": [
+        {
+          "textKanji": "お腹がペコペコだから、",
+          "textKana": "おなかがぺこぺこだから、",
+          "role": "CONJUNCTIVE",
+          "hint": "karena perut keroncongan lapar,"
+        },
+        {
+          "textKanji": "早く",
+          "textKana": "はやく",
+          "role": "TIME_PLACE",
+          "hint": "cepat"
+        },
+        {
+          "textKanji": "夜ご飯を",
+          "textKana": "よるごはんを",
+          "role": "OBJECT_NOUN",
+          "hint": "makan malam (objek)"
+        },
+        {
+          "textKanji": "食べようよ。",
+          "textKana": "たべようよ。",
+          "role": "PREDICATE_VERB",
+          "hint": "ayo kita makan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 35,
+      "sentenceJa": "{明日|あした}の{朝|あさ}は{早|はや}いから、{今夜|こんや}は{早|はや}めに{寝|ね}るね。",
+      "sentenceKana": "あしたのあさははやいから、こんやははやめにねるね。",
+      "sentenceRomaji": "Ashita no asa wa hayai kara, kon'ya wa hayame ni neru ne.",
+      "translationId": "Karena besok pagi harus bangun cepat, malam ini aku tidur lebih awal ya.",
+      "situation": "Situasi: Mengabarkan bahwa besok harus bangun pagi jadi malam ini tidur lebih awal.",
+      "chunks": [
+        {
+          "textKanji": "明日の朝は早いから、",
+          "textKana": "あしたのあさははやいから、",
+          "role": "CONJUNCTIVE",
+          "hint": "karena besok pagi-pagi sekali,"
+        },
+        {
+          "textKanji": "今夜は早めに",
+          "textKana": "こんやははやめに",
+          "role": "TIME_PLACE",
+          "hint": "malam ini lebih awal"
+        },
+        {
+          "textKanji": "寝るね。",
+          "textKana": "ねるね。",
+          "role": "PREDICATE_VERB",
+          "hint": "aku tidur ya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 36,
+      "sentenceJa": "{冷蔵庫|れいぞうこ}の{中|なか}に、{何|なに}も{食|た}べるものが{入|はい}っていない。",
+      "sentenceKana": "れいぞうこのなかに、なにもたべるものがはいっていない。",
+      "sentenceRomaji": "Reizouko no naka ni, nani mo taberu mono ga haitteinai.",
+      "translationId": "Di dalam kulkas, sama sekali tidak ada makanan apa pun yang tersimpan.",
+      "situation": "Situasi: Membuka kulkas dan menyadari isinya kosong tidak ada makanan sama sekali.",
+      "chunks": [
+        {
+          "textKanji": "冷蔵庫の中に、",
+          "textKana": "れいぞうこのなかに、",
+          "role": "TIME_PLACE",
+          "hint": "di dalam kulkas,"
+        },
+        {
+          "textKanji": "何も食べるものが",
+          "textKana": "なにもたべるものが",
+          "role": "TOPIC_SUBJECT",
+          "hint": "makanan apa pun"
+        },
+        {
+          "textKanji": "入っていない。",
+          "textKana": "はいっていない。",
+          "role": "PREDICATE_VERB",
+          "hint": "tidak ada tersimpan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 37,
+      "sentenceJa": "お{風呂|ふろ}に{入|はい}って、{一日|いちにち}の{疲|つか}れをすっきり{癒|いや}そう。",
+      "sentenceKana": "おふろにはいって、いちにちのつかれをすっきりいやそう。",
+      "sentenceRomaji": "Ofuro ni haitte, ichinichi no tsukare o sukkiri iyasou.",
+      "translationId": "Ayo berendam di bak mandi air hangat, lalu segarkan rasa lelah seharian.",
+      "situation": "Situasi: Mengajak diri sendiri berendam di ofuro hangat untuk menghilangkan rasa lelah seharian.",
+      "chunks": [
+        {
+          "textKanji": "お風呂に入って、",
+          "textKana": "おふろにはいって、",
+          "role": "CONJUNCTIVE",
+          "hint": "berendam air hangat dan,"
+        },
+        {
+          "textKanji": "一日の疲れを",
+          "textKana": "いちにちのつかれを",
+          "role": "OBJECT_NOUN",
+          "hint": "rasa lelah seharian (objek)"
+        },
+        {
+          "textKanji": "すっきり癒そう。",
+          "textKana": "すっきりいやそう。",
+          "role": "PREDICATE_VERB",
+          "hint": "segarkan kembali."
+        }
+      ]
+    },
+    {
+      "orderIndex": 38,
+      "sentenceJa": "{今日|きょう}の{夕焼|ゆうや}けは、{信|しん}じられないくらい{綺麗|きれい}だね。",
+      "sentenceKana": "きょうのゆうやけは、しんじられないくらいきれいだね。",
+      "sentenceRomaji": "Kyou no yuuyake wa, shinjirarenai kurai kirei da ne.",
+      "translationId": "Langit senja hari ini, sungguh indah sampai tidak bisa dipercaya ya.",
+      "situation": "Situasi: Mengagumi pemandangan matahari terbenam senja yang luar biasa indah di langit.",
+      "chunks": [
+        {
+          "textKanji": "今日の夕焼けは、",
+          "textKana": "きょうのゆうやけは、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "langit senja hari ini,"
+        },
+        {
+          "textKanji": "信じられないくらい",
+          "textKana": "しんじられないくらい",
+          "role": "TIME_PLACE",
+          "hint": "sampai tak bisa dipercaya"
+        },
+        {
+          "textKanji": "綺麗だね。",
+          "textKana": "きれいだね。",
+          "role": "PREDICATE_VERB",
+          "hint": "indah sekali ya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 39,
+      "sentenceJa": "{目覚|めざ}まし{時計|どけい}を、{朝|あさ}の{六時半|ろくじはん}にセットしておいたよ。",
+      "sentenceKana": "めざましどけいを、あさのろくじはんにせっとしておいたよ。",
+      "sentenceRomaji": "Mezamashidokei o, asa no rokujihan ni setto shiteoita yo.",
+      "translationId": "Jam alarm weker sudah kusetel pada jam enam lewat tiga puluh pagi ya.",
+      "situation": "Situasi: Memasang alarm weker di jam setengah tujuh pagi agar tidak kesiangan.",
+      "chunks": [
+        {
+          "textKanji": "目覚まし時計を、",
+          "textKana": "めざましどけいを、",
+          "role": "OBJECT_NOUN",
+          "hint": "jam alarm weker (objek),"
+        },
+        {
+          "textKanji": "朝の六時半に",
+          "textKana": "あさのろくじはんに",
+          "role": "TIME_PLACE",
+          "hint": "pada jam 06:30 pagi"
+        },
+        {
+          "textKanji": "セットしておいたよ。",
+          "textKana": "せっとしておいたよ。",
+          "role": "PREDICATE_VERB",
+          "hint": "sudah kusetel ya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 40,
+      "sentenceJa": "{週末|しゅうまつ}はずっと、ベッドの{上|うえ}でゴロゴロしていたい。",
+      "sentenceKana": "しゅうまつはずっと、べっどのうえでごろごろしていたい。",
+      "sentenceRomaji": "Shuumatsu wa zutto, beddo no ue de gorogoro shiteitai.",
+      "translationId": "Sepanjang akhir pekan, aku cuma ingin berguling rebahan santai di kasur.",
+      "situation": "Situasi: Menginginkan akhir pekan rebahan santai saja di atas kasur tanpa kemana-mana.",
+      "chunks": [
+        {
+          "textKanji": "週末はずっと、",
+          "textKana": "しゅうまつはずっと、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "sepanjang akhir pekan,"
+        },
+        {
+          "textKanji": "ベッドの上で",
+          "textKana": "べっどのうえで",
+          "role": "TIME_PLACE",
+          "hint": "di atas kasur / ranjang"
+        },
+        {
+          "textKanji": "ゴロゴロしていたい。",
+          "textKana": "ごろごろしていたい。",
+          "role": "PREDICATE_VERB",
+          "hint": "pengen rebahan guling-guling."
+        }
+      ]
+    },
+    {
+      "orderIndex": 41,
+      "sentenceJa": "すみません、この{服|ふく}を{試着|しちゃく}してもいいですか？",
+      "sentenceKana": "すみません、このふくをしちゃくしてもいいですか？",
+      "sentenceRomaji": "Sumimasen, kono fuku o shichaku shitemo ii desu ka ？",
+      "translationId": "Permisi, bolehkah saya mencoba pakaian ini di kamar pas?",
+      "situation": "Situasi: Meminta izin pada staf toko baju untuk mencoba pakaian di kamar pas.",
+      "chunks": [
+        {
+          "textKanji": "すみません、",
+          "textKana": "すみません、",
+          "role": "CONJUNCTIVE",
+          "hint": "すみません (CONJUNCTIVE)"
+        },
+        {
+          "textKanji": "この服を",
+          "textKana": "このふくを",
+          "role": "OBJECT_NOUN",
+          "hint": "pakaian ini (objek)"
+        },
+        {
+          "textKanji": "試着してもいいですか？",
+          "textKana": "しちゃくしてもいいですか？",
+          "role": "PREDICATE_VERB",
+          "hint": "bolehkah saya coba pas?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 42,
+      "sentenceJa": "{頭|あたま}が{痛|いた}いので、{効|き}き{目|め}の{早|はや}い{頭痛薬|ずつうやく}はありますか？",
+      "sentenceKana": "あたまがいたいので、ききめのはやいずつうやくはありますか？",
+      "sentenceRomaji": "Atama ga itai node, kikime no hayai zutsuuyaku wa arimasu ka ？",
+      "translationId": "Karena kepala saya sakit, apakah ada obat pereda sakit kepala yang reaksinya cepat?",
+      "situation": "Situasi: Menanyakan obat sakit kepala yang reaksinya cepat di apotek drugstore.",
+      "chunks": [
+        {
+          "textKanji": "頭が痛いので、",
+          "textKana": "あたまがいたいので、",
+          "role": "CONJUNCTIVE",
+          "hint": "karena kepala pusing,"
+        },
+        {
+          "textKanji": "効き目の早い頭痛薬は",
+          "textKana": "ききめのはやいずつうやくは",
+          "role": "TOPIC_SUBJECT",
+          "hint": "obat sakit kepala reaksi cepat"
+        },
+        {
+          "textKanji": "ありますか？",
+          "textKana": "ありますか？",
+          "role": "PREDICATE_VERB",
+          "hint": "apakah ada?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 43,
+      "sentenceJa": "もう少し{小|ちい}さいサイズのものは、{在庫|ざいこ}にありますか？",
+      "sentenceKana": "もうすこしちいさいさいずのものは、ざいこにありますか？",
+      "sentenceRomaji": "Mou sukoshi chiisai saizu no mono wa, zaiko ni arimasu ka ？",
+      "translationId": "Barang dengan ukuran yang sedikit lebih kecil, apakah masih ada di stok persediaan?",
+      "situation": "Situasi: Menanyakan apakah masih ada stok ukuran baju yang lebih kecil di gudang.",
+      "chunks": [
+        {
+          "textKanji": "もう少し小さいサイズのものは、",
+          "textKana": "もうすこしちいさいさいずのものは、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "barang berukuran sedikit lebih kecil,"
+        },
+        {
+          "textKanji": "在庫に",
+          "textKana": "ざいこに",
+          "role": "TIME_PLACE",
+          "hint": "di stok persediaan"
+        },
+        {
+          "textKanji": "ありますか？",
+          "textKana": "ありますか？",
+          "role": "PREDICATE_VERB",
+          "hint": "apakah ada?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 44,
+      "sentenceJa": "ポイントカードをお{持|も}ちでしたら、ご{提示|ていじ}ください。",
+      "sentenceKana": "ぽいんとかーどをおもちでしたら、ごていじください。",
+      "sentenceRomaji": "Pointo kaado o omochi deshitara, goteiji kudasai.",
+      "translationId": "Jika Anda membawa kartu poin, mohon ditunjukkan.",
+      "situation": "Situasi: Kasir menanyakan apakah pelanggan memiliki kartu poin belanja.",
+      "chunks": [
+        {
+          "textKanji": "ポイントカードを",
+          "textKana": "ぽいんとかーどを",
+          "role": "OBJECT_NOUN",
+          "hint": "kartu poin (objek)"
+        },
+        {
+          "textKanji": "お持ちでしたら、",
+          "textKana": "おもちでしたら、",
+          "role": "CONJUNCTIVE",
+          "hint": "jika Anda membawanya,"
+        },
+        {
+          "textKanji": "ご提示ください。",
+          "textKana": "ごていじください。",
+          "role": "PREDICATE_VERB",
+          "hint": "mohon ditunjukkan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 45,
+      "sentenceJa": "ちょっと{喉|のど}が{痛|いた}いから、のど{飴|あめ}を{買|か}って{帰|かえ}ろう。",
+      "sentenceKana": "ちょっとのどがいたいから、のどあめをかってかえろう。",
+      "sentenceRomaji": "Chotto nodo ga itai kara, nodoame o katte kaerou.",
+      "translationId": "Karena tenggorokan agak sakit, yuk beli permen pereda tenggorokan sebelum pulang.",
+      "situation": "Situasi: Merasa tenggorokan gatal dan sakit sehingga ingin mampir beli permen pelega tenggorokan.",
+      "chunks": [
+        {
+          "textKanji": "ちょっと喉が痛いから、",
+          "textKana": "ちょっとのどがいたいから、",
+          "role": "CONJUNCTIVE",
+          "hint": "karena tenggorokan agak sakit,"
+        },
+        {
+          "textKanji": "のど飴を",
+          "textKana": "のどあめを",
+          "role": "OBJECT_NOUN",
+          "hint": "permen pelega tenggorokan (objek)"
+        },
+        {
+          "textKanji": "買って帰ろう。",
+          "textKana": "かってかえろう。",
+          "role": "PREDICATE_VERB",
+          "hint": "beli sebelum pulang yuk."
+        }
+      ]
+    },
+    {
+      "orderIndex": 46,
+      "sentenceJa": "この{靴|くつ}はとても{軽|かる}くて、{歩|ある}きやすいデザインだね。",
+      "sentenceKana": "このくつはとてもかるくて、あるきやすいでざいんだね。",
+      "sentenceRomaji": "Kono kutsu wa totemo karukute, arukiyasui dezain da ne.",
+      "translationId": "Sepatu ini sangat ringan, dan desainnya sangat nyaman untuk dipakai berjalan ya.",
+      "situation": "Situasi: Memuji sepatu yang dicoba karena terasa sangat ringan dan nyaman dipakai jalan.",
+      "chunks": [
+        {
+          "textKanji": "この靴は",
+          "textKana": "このくつは",
+          "role": "TOPIC_SUBJECT",
+          "hint": "sepatu ini"
+        },
+        {
+          "textKanji": "とても軽くて、",
+          "textKana": "とてもかるくて、",
+          "role": "TIME_PLACE",
+          "hint": "sangat ringan dan,"
+        },
+        {
+          "textKanji": "歩きやすいデザインだね。",
+          "textKana": "あるきやすいでざいんだね。",
+          "role": "PREDICATE_VERB",
+          "hint": "desain yang enak untuk jalan ya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 47,
+      "sentenceJa": "すみません、{絆創膏|ばんそうこう}はどの{棚|たな}に{置|お}いてありますか？",
+      "sentenceKana": "すみません、ばんそうこうはどのたなにおいてありますか？",
+      "sentenceRomaji": "Sumimasen, bansoukou wa dono tana ni oitearimasu ka ？",
+      "translationId": "Permisi, plester luka ditaruh di rak sebelah mana ya?",
+      "situation": "Situasi: Menanyakan letak rak plester luka perban di toko obat.",
+      "chunks": [
+        {
+          "textKanji": "すみません、",
+          "textKana": "すみません、",
+          "role": "CONJUNCTIVE",
+          "hint": "すみません (CONJUNCTIVE)"
+        },
+        {
+          "textKanji": "絆創膏は",
+          "textKana": "ばんそうこうは",
+          "role": "TOPIC_SUBJECT",
+          "hint": "plester luka"
+        },
+        {
+          "textKanji": "どの棚に",
+          "textKana": "どのたなに",
+          "role": "TIME_PLACE",
+          "hint": "di rak yang mana"
+        },
+        {
+          "textKanji": "置いてありますか？",
+          "textKana": "おいてありますか？",
+          "role": "PREDICATE_VERB",
+          "hint": "diletakkan?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 48,
+      "sentenceJa": "セール{中|ちゅう}だから、{二着|にちゃく}{買|か}うと{割引|わりびき}になるみたいだよ。",
+      "sentenceKana": "せーるちゅうだから、にちゃくかうとわりびきになるみたいだよ。",
+      "sentenceRomaji": "Seeruchuu dakara, nichaku kau to waribiki ni naru mitai da yo.",
+      "translationId": "Karena lagi masa diskon sale, sepertinya kalau beli dua potong baju bakal dapat potongan.",
+      "situation": "Situasi: Memberitahu teman bahwa jika membeli dua baju sekaligus akan mendapat potongan harga diskon.",
+      "chunks": [
+        {
+          "textKanji": "セール中だから、",
+          "textKana": "せーるちゅうだから、",
+          "role": "CONJUNCTIVE",
+          "hint": "karena lagi diskon obral,"
+        },
+        {
+          "textKanji": "二着買うと",
+          "textKana": "にちゃくかうと",
+          "role": "CONJUNCTIVE",
+          "hint": "jika membeli dua potong"
+        },
+        {
+          "textKanji": "割引になるみたいだよ。",
+          "textKana": "わりびきになるみたいだよ。",
+          "role": "PREDICATE_VERB",
+          "hint": "sepertinya dapat potongan harga."
+        }
+      ]
+    },
+    {
+      "orderIndex": 49,
+      "sentenceJa": "プレゼント{用|よう}に、{可愛|かわい}くラッピングしてもらえますか？",
+      "sentenceKana": "ぷれぜんとように、かわいくらっぴんぐしてもらえますか？",
+      "sentenceRomaji": "Purezento you ni, kawaiku rappingu shitemoraemasu ka ？",
+      "translationId": "Untuk keperluan kado hadiah, bisakah tolong dibungkus kado dengan lucu?",
+      "situation": "Situasi: Meminta bantuan kasir agar barang belanjaan dibungkus rapi sebagai kado hadiah.",
+      "chunks": [
+        {
+          "textKanji": "プレゼント用に、",
+          "textKana": "ぷれぜんとように、",
+          "role": "TIME_PLACE",
+          "hint": "untuk keperluan kado hadiah,"
+        },
+        {
+          "textKanji": "可愛くラッピングして",
+          "textKana": "かわいくらっぴんぐして",
+          "role": "TIME_PLACE",
+          "hint": "dibungkus kado dengan lucu"
+        },
+        {
+          "textKanji": "もらえますか？",
+          "textKana": "もらえますか？",
+          "role": "PREDICATE_VERB",
+          "hint": "もらえますか (PREDICATE_VERB)"
+        }
+      ]
+    },
+    {
+      "orderIndex": 50,
+      "sentenceJa": "{熱|ねつ}を{測|はか}ったら、三十八{度|ど}もあってびっくりしたよ。",
+      "sentenceKana": "ねつをはかったら、さんじゅうはちどもあってびっくりしたよ。",
+      "sentenceRomaji": "Netsu o hakattara, sanjuuhachido mo atte bikkuri shita yo.",
+      "translationId": "Saat kuukur suhu badanku, ternyata sampai tiga puluh delapan derajat dan bikin kaget.",
+      "situation": "Situasi: Kaget saat mengukur suhu tubuh dengan termometer ternyata mencapai 38 derajat celsius.",
+      "chunks": [
+        {
+          "textKanji": "熱を測ったら、",
+          "textKana": "ねつをはかったら、",
+          "role": "CONJUNCTIVE",
+          "hint": "saat diukur suhu badan,"
+        },
+        {
+          "textKanji": "三十八度もあって",
+          "textKana": "さんじゅうはちどもあって",
+          "role": "TIME_PLACE",
+          "hint": "sampai 38 derajat dan"
+        },
+        {
+          "textKanji": "びっくりしたよ。",
+          "textKana": "びっくりしたよ。",
+          "role": "PREDICATE_VERB",
+          "hint": "bikin kaget banget!"
+        }
+      ]
+    },
+    {
+      "orderIndex": 51,
+      "sentenceJa": "{新宿|しんじゅく}{駅|えき}に{行|い}くには、どの{電車|でんしゃ}に{乗|の}ればいいですか？",
+      "sentenceKana": "しんじゅくえきにいくには、どのでんしゃにのればいいですか？",
+      "sentenceRomaji": "Shinjukueki ni iku ni wa, dono densha ni noreba ii desu ka ？",
+      "translationId": "Untuk pergi ke Stasiun Shinjuku, kereta yang mana sebaiknya saya naiki?",
+      "situation": "Situasi: Bertanya di peron stasiun tentang kereta jurusan Shinjuku.",
+      "chunks": [
+        {
+          "textKanji": "新宿駅に行くには、",
+          "textKana": "しんじゅくえきにいくには、",
+          "role": "TIME_PLACE",
+          "hint": "untuk pergi ke Stasiun Shinjuku,"
+        },
+        {
+          "textKanji": "どの電車に",
+          "textKana": "どのでんしゃに",
+          "role": "TIME_PLACE",
+          "hint": "pada kereta yang mana"
+        },
+        {
+          "textKanji": "乗ればいいですか？",
+          "textKana": "のればいいですか？",
+          "role": "PREDICATE_VERB",
+          "hint": "sebaiknya saya naik?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 52,
+      "sentenceJa": "Suicaにチャージしたいのですが、{精算|せいさん}{機|き}はどこですか？",
+      "sentenceKana": "すいかにちゃーじしたいのですが、せいさんきはどこですか？",
+      "sentenceRomaji": "Suica ni chaaji shitai no desu ga, seisanki wa doko desu ka ？",
+      "translationId": "Saya ingin mengisi saldo kartu Suica, mesin pembayarannya di mana ya?",
+      "situation": "Situasi: Bertanya letak mesin isi ulang saldo kartu elektronik Suica di stasiun.",
+      "chunks": [
+        {
+          "textKanji": "Suicaにチャージしたいのですが、",
+          "textKana": "すいかにちゃーじしたいのですが、",
+          "role": "CONJUNCTIVE",
+          "hint": "saya ingin mengisi saldo kartu Suica tapi,"
+        },
+        {
+          "textKanji": "精算機は",
+          "textKana": "せいさんきは",
+          "role": "TOPIC_SUBJECT",
+          "hint": "mesin pembayaran / isi ulang"
+        },
+        {
+          "textKanji": "どこですか？",
+          "textKana": "どこですか？",
+          "role": "PREDICATE_VERB",
+          "hint": "di mana?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 53,
+      "sentenceJa": "{快速|かいそく}{電車|でんしゃ}に{乗|の}ると、{次|つぎ}の{駅|えき}には{止|と}まりませんよ。",
+      "sentenceKana": "かいそくでんしゃにのると、つぎのえきにはとまりませんよ。",
+      "sentenceRomaji": "Kaisoku densha ni noru to, tsugi no eki ni wa tomarimasen yo.",
+      "translationId": "Kalau kamu naik kereta cepat ekspres, tidak akan berhenti di stasiun berikutnya lho.",
+      "situation": "Situasi: Mengingatkan kawan bahwa kereta ekspres tidak akan berhenti di stasiun tujuan mereka.",
+      "chunks": [
+        {
+          "textKanji": "快速電車に乗ると、",
+          "textKana": "かいそくでんしゃにのると、",
+          "role": "CONJUNCTIVE",
+          "hint": "jika naik kereta cepat ekspres,"
+        },
+        {
+          "textKanji": "次の駅には",
+          "textKana": "つぎのえきには",
+          "role": "TIME_PLACE",
+          "hint": "di stasiun berikutnya"
+        },
+        {
+          "textKanji": "止まりませんよ。",
+          "textKana": "とまりませんよ。",
+          "role": "PREDICATE_VERB",
+          "hint": "tidak akan berhenti lho."
+        }
+      ]
+    },
+    {
+      "orderIndex": 54,
+      "sentenceJa": "すみません、この{近|ちか}くにコインロッカーはありますか？",
+      "sentenceKana": "すみません、このちかくにこいんろっかーはありますか？",
+      "sentenceRomaji": "Sumimasen, kono chikaku ni koinrokkaa wa arimasu ka ？",
+      "translationId": "Permisi, apakah di sekitar dekat sini ada loker koin penyimpan barang?",
+      "situation": "Situasi: Bertanya kepada petugas stasiun perihal loker koin penyimpan koper terdekat.",
+      "chunks": [
+        {
+          "textKanji": "すみません、",
+          "textKana": "すみません、",
+          "role": "CONJUNCTIVE",
+          "hint": "すみません (CONJUNCTIVE)"
+        },
+        {
+          "textKanji": "この近くに",
+          "textKana": "このちかくに",
+          "role": "TIME_PLACE",
+          "hint": "di sekitar dekat sini"
+        },
+        {
+          "textKanji": "コインロッカーは",
+          "textKana": "こいんろっかーは",
+          "role": "TOPIC_SUBJECT",
+          "hint": "loker koin penyimpan barang"
+        },
+        {
+          "textKanji": "ありますか？",
+          "textKana": "ありますか？",
+          "role": "PREDICATE_VERB",
+          "hint": "apakah ada?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 55,
+      "sentenceJa": "{次|つぎ}の{信号|しんごう}を{右|みぎ}に{曲|ま}がると、{大|おお}きな{郵便局|ゆうびんきょく}が{見|み}えます。",
+      "sentenceKana": "つぎのしんごうをみぎにまがると、おおきなゆうびんきょくがみえます。",
+      "sentenceRomaji": "Tsugi no shingou o migi ni magaru to, ookina yuubinkyoku ga miemasu.",
+      "translationId": "Jika berbelok ke kanan di lampu merah berikutnya, akan terlihat kantor pos besar.",
+      "situation": "Situasi: Memberi petunjuk arah jalan ke kantor pos besar di lampu merah berikutnya.",
+      "chunks": [
+        {
+          "textKanji": "次の信号を",
+          "textKana": "つぎのしんごうを",
+          "role": "TIME_PLACE",
+          "hint": "pada lampu merah berikutnya"
+        },
+        {
+          "textKanji": "右に曲がると、",
+          "textKana": "みぎにまがると、",
+          "role": "CONJUNCTIVE",
+          "hint": "jika berbelok ke kanan,"
+        },
+        {
+          "textKanji": "大きな郵便局が",
+          "textKana": "おおきなゆうびんきょくが",
+          "role": "TOPIC_SUBJECT",
+          "hint": "kantor pos besar"
+        },
+        {
+          "textKanji": "見えます。",
+          "textKana": "みえます。",
+          "role": "PREDICATE_VERB",
+          "hint": "akan terlihat."
+        }
+      ]
+    },
+    {
+      "orderIndex": 56,
+      "sentenceJa": "{富士山|ふじさん}がよく{見|み}える{展望台|てんぼうだい}へ、{一緒|いっしょ}に{行|い}ってみない？",
+      "sentenceKana": "ふじさんがよくみえるてんぼうだいへ、いっしょにいってみない？",
+      "sentenceRomaji": "Fujisan ga yoku mieru tenboudai e, issho ni itteminai ？",
+      "translationId": "Ke gardu pandang observasi tempat melihat Gunung Fuji dengan jelas, mau pergi bareng nggak?",
+      "situation": "Situasi: Mengajak kawan pergi ke gardu pandang observasi untuk melihat keindahan Gunung Fuji.",
+      "chunks": [
+        {
+          "textKanji": "富士山がよく見える",
+          "textKana": "ふじさんがよくみえる",
+          "role": "TOPIC_SUBJECT",
+          "hint": "tempat melihat Gunung Fuji dengan jelas"
+        },
+        {
+          "textKanji": "展望台へ、",
+          "textKana": "てんぼうだいへ、",
+          "role": "TIME_PLACE",
+          "hint": "ke gardu observasi pandang,"
+        },
+        {
+          "textKanji": "一緒に行ってみない？",
+          "textKana": "いっしょにいってみない？",
+          "role": "PREDICATE_VERB",
+          "hint": "mau pergi bareng nggak?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 57,
+      "sentenceJa": "{切符|きっぷ}を無くしちゃったので、{駅員|えきいん}さんに{聞|き}いてみるね。",
+      "sentenceKana": "きっぷをなくしちゃったので、えきいんさんにきいてみるね。",
+      "sentenceRomaji": "Kippu o nakushichatta node, ekiin-san ni kiitemiru ne.",
+      "translationId": "Karena tiket keretaku hilang, aku coba tanyakan ke petugas stasiun ya.",
+      "situation": "Situasi: Tiket kereta hilang dan memberitahu teman akan melapor ke loket stasiun.",
+      "chunks": [
+        {
+          "textKanji": "切符を無くしちゃったので、",
+          "textKana": "きっぷをなくしちゃったので、",
+          "role": "CONJUNCTIVE",
+          "hint": "karena tiket kereta hilang,"
+        },
+        {
+          "textKanji": "駅員さんに",
+          "textKana": "えきいんさんに",
+          "role": "TIME_PLACE",
+          "hint": "kepada petugas stasiun"
+        },
+        {
+          "textKanji": "聞いてみるね。",
+          "textKana": "きいてみるね。",
+          "role": "PREDICATE_VERB",
+          "hint": "aku coba tanyakan ya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 58,
+      "sentenceJa": "{終電|しゅうでん}を{逃|のが}しちゃったから、タクシーで{帰|かえ}るしかないよ。",
+      "sentenceKana": "しゅうでんをのがしちゃったから、たくしーでかえるしかないよ。",
+      "sentenceRomaji": "Shuuden o nogashichatta kara, takushii de kaeru shika nai yo.",
+      "translationId": "Karena sudah ketinggalan kereta terakhir, tidak ada pilihan selain pulang naik taksi.",
+      "situation": "Situasi: Ketinggalan kereta terakhir dan terpaksa harus naik taksi untuk pulang.",
+      "chunks": [
+        {
+          "textKanji": "終電を逃しちゃったから、",
+          "textKana": "しゅうでんをのがしちゃったから、",
+          "role": "CONJUNCTIVE",
+          "hint": "karena ketinggalan kereta terakhir,"
+        },
+        {
+          "textKanji": "タクシーで",
+          "textKana": "たくしーで",
+          "role": "TIME_PLACE",
+          "hint": "naik taksi"
+        },
+        {
+          "textKanji": "帰るしかないよ。",
+          "textKana": "かえるしかないよ。",
+          "role": "PREDICATE_VERB",
+          "hint": "tidak ada pilihan selain pulang."
+        }
+      ]
+    },
+    {
+      "orderIndex": 59,
+      "sentenceJa": "ここからの{夜景|やけい}は、{息|いき}をのむほど{素晴|すば}らしいね。",
+      "sentenceKana": "ここからのやけいは、いきをのむほどすばらしいね。",
+      "sentenceRomaji": "Koko kara no yakei wa, iki o nomu hodo subarashii ne.",
+      "translationId": "Pemandangan malam dari sini, begitu memukau sampai menahan napas ya.",
+      "situation": "Situasi: Mengagumi pemandangan panorama lampu kota malam hari dari puncak gedung.",
+      "chunks": [
+        {
+          "textKanji": "ここからの夜景は、",
+          "textKana": "ここからのやけいは、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "pemandangan malam dari sini,"
+        },
+        {
+          "textKanji": "息をのむほど",
+          "textKana": "いきをのむほど",
+          "role": "TIME_PLACE",
+          "hint": "begitu memukau menahan napas"
+        },
+        {
+          "textKanji": "素晴らしいね。",
+          "textKana": "すばらしいね。",
+          "role": "PREDICATE_VERB",
+          "hint": "luar biasa ya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 60,
+      "sentenceJa": "{空港|くうこう}{行|ゆ}きのリムジンバスは、{何番|なんばん}のりばから{出|で}ますか？",
+      "sentenceKana": "くうこうゆきのりむじんばすは、なんばんのりばからでますか？",
+      "sentenceRomaji": "Kuukouyuki no rimujin basu wa, nanban noriba kara demasu ka ？",
+      "translationId": "Bus limusin tujuan bandara, berangkat dari halte nomor berapa?",
+      "situation": "Situasi: Bertanya peron nomor berapa untuk bus limusin menuju bandara.",
+      "chunks": [
+        {
+          "textKanji": "空港行きのリムジンバスは、",
+          "textKana": "くうこうゆきのりむじんばすは、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "bus limusin tujuan bandara,"
+        },
+        {
+          "textKanji": "何番のりばから",
+          "textKana": "なんばんのりばから",
+          "role": "TIME_PLACE",
+          "hint": "dari peron nomor berapa"
+        },
+        {
+          "textKanji": "出ますか？",
+          "textKana": "でますか？",
+          "role": "PREDICATE_VERB",
+          "hint": "berangkat?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 61,
+      "sentenceJa": "{今日|きょう}も{一日|いちにち}お{疲|つか}れさま！ゆっくり{休|やす}んでね。",
+      "sentenceKana": "きょうもいちにちおつかれさま！ゆっくりやすんでね。",
+      "sentenceRomaji": "Kyou mo ichinichi otsukaresama ！ Yukkuri yasunde ne.",
+      "translationId": "Hari ini juga terima kasih atas kerja kerasnya seharian! Istirahat yang santai ya.",
+      "situation": "Situasi: Mengucapkan terima kasih atas kerja keras seharian kepada sahabat dan menyuruhnya istirahat.",
+      "chunks": [
+        {
+          "textKanji": "今日も一日",
+          "textKana": "きょうもいちにち",
+          "role": "TIME_PLACE",
+          "hint": "hari ini juga seharian"
+        },
+        {
+          "textKanji": "お疲れさま！",
+          "textKana": "おつかれさま！",
+          "role": "CONJUNCTIVE",
+          "hint": "terima kasih atas kerja kerasnya!"
+        },
+        {
+          "textKanji": "ゆっくり休んでね。",
+          "textKana": "ゆっくりやすんでね。",
+          "role": "PREDICATE_VERB",
+          "hint": "istirahat yang santai ya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 62,
+      "sentenceJa": "{暗|くら}くなってきたから、{足元|あしもと}に{気|き}をつけて{帰|かえ}ってね。",
+      "sentenceKana": "くらくなってきたから、あしもとにきをつけてかえってね。",
+      "sentenceRomaji": "Kuraku nattekita kara, ashimoto ni ki o tsukete kaette ne.",
+      "translationId": "Karena sudah mulai gelap, hati-hati langkah kakimu saat pulang ya.",
+      "situation": "Situasi: Hari sudah mulai gelap dan mengingatkan teman agar berhati-hati melangkah di jalan.",
+      "chunks": [
+        {
+          "textKanji": "暗くなってきたから、",
+          "textKana": "くらくなってきたから、",
+          "role": "CONJUNCTIVE",
+          "hint": "karena sudah mulai gelap,"
+        },
+        {
+          "textKanji": "足元に気をつけて",
+          "textKana": "あしもとにきをつけて",
+          "role": "TIME_PLACE",
+          "hint": "berhati-hati langkah kakimu dan"
+        },
+        {
+          "textKanji": "帰ってね。",
+          "textKana": "かえってね。",
+          "role": "PREDICATE_VERB",
+          "hint": "pulanglah ya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 63,
+      "sentenceJa": "{久|ひさ}しぶりに{会|あ}えて、{本当|ほんとう}に{楽|たの}しかったよ！",
+      "sentenceKana": "ひさしぶりにあえて、ほんとうにたのしかったよ！",
+      "sentenceRomaji": "Hisashiburi ni aete, hontou ni tanoshikatta yo ！",
+      "translationId": "Bisa bertemu setelah sekian lama, sungguh menyenangkan banget!",
+      "situation": "Situasi: Merasa sangat senang dan berterima kasih karena bisa bertemu kembali setelah sekian lama.",
+      "chunks": [
+        {
+          "textKanji": "久しぶりに会えて、",
+          "textKana": "ひさしぶりにあえて、",
+          "role": "CONJUNCTIVE",
+          "hint": "bisa bertemu setelah sekian lama,"
+        },
+        {
+          "textKanji": "本当に",
+          "textKana": "ほんとうに",
+          "role": "TIME_PLACE",
+          "hint": "sungguh / benar-benar"
+        },
+        {
+          "textKanji": "楽しかったよ！",
+          "textKana": "たのしかったよ！",
+          "role": "PREDICATE_VERB",
+          "hint": "sangat menyenangkan!"
+        }
+      ]
+    },
+    {
+      "orderIndex": 64,
+      "sentenceJa": "{明日|あした}も{早|はや}いから、そろそろお{布団|ふとん}に{入|はい}ろうかな。",
+      "sentenceKana": "あしたもはやいから、そろそろおふとんにはいろうかな。",
+      "sentenceRomaji": "Ashita mo hayai kara, sorosoro ofuton ni hairou kana.",
+      "translationId": "Karena besok juga bangun pagi, sepertinya sudah saatnya masuk ke kasur futon deh.",
+      "situation": "Situasi: Mengantuk dan bersiap masuk ke kasur futon karena besok harus bangun pagi.",
+      "chunks": [
+        {
+          "textKanji": "明日も早いから、",
+          "textKana": "あしたもはやいから、",
+          "role": "CONJUNCTIVE",
+          "hint": "karena besok juga harus pagi,"
+        },
+        {
+          "textKanji": "そろそろ",
+          "textKana": "そろそろ",
+          "role": "TIME_PLACE",
+          "hint": "sudah saatnya"
+        },
+        {
+          "textKanji": "お布団に入ろうかな。",
+          "textKana": "おふとんにはいろうかな。",
+          "role": "PREDICATE_VERB",
+          "hint": "masuk ke kasur futon deh."
+        }
+      ]
+    }
+  ]
+}

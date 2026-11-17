@@ -21,6 +21,9 @@ object ModuleFilterStore {
     private const val VOCAB_JLPT = "vocab_jlpt"
     private const val VOCAB_SEARCH = "vocab_search"
     private const val VOCAB_MASTERY = "vocab_mastery"
+    private const val VOCAB_IS_COMPACT = "vocab_is_compact"
+    private const val VOCAB_LAST_INDEX = "vocab_last_index"
+    private const val VOCAB_CHUNK_RANGE = "vocab_chunk_range"
 
     private const val GRAMMAR_JLPT = "grammar_jlpt"
     private const val GRAMMAR_SEARCH = "grammar_search"
@@ -86,11 +89,21 @@ object ModuleFilterStore {
     fun getVocabMastery(context: Context): String = prefs(context).getString(VOCAB_MASTERY, "ALL") ?: "ALL"
     fun setVocabMastery(context: Context, mastery: String) = prefs(context).edit().putString(VOCAB_MASTERY, mastery).apply()
 
+    fun getVocabIsCompact(context: Context): Boolean = prefs(context).getBoolean(VOCAB_IS_COMPACT, true)
+    fun setVocabIsCompact(context: Context, isCompact: Boolean) = prefs(context).edit().putBoolean(VOCAB_IS_COMPACT, isCompact).apply()
+
+    fun getVocabLastIndex(context: Context): Int = prefs(context).getInt(VOCAB_LAST_INDEX, 0)
+    fun setVocabLastIndex(context: Context, index: Int) = prefs(context).edit().putInt(VOCAB_LAST_INDEX, index).apply()
+
+    fun getVocabChunkRange(context: Context): Int = prefs(context).getInt(VOCAB_CHUNK_RANGE, 0)
+    fun setVocabChunkRange(context: Context, range: Int) = prefs(context).edit().putInt(VOCAB_CHUNK_RANGE, range).apply()
+
     fun resetVocabFilters(context: Context) {
         prefs(context).edit()
             .putInt(VOCAB_JLPT, 0)
             .putString(VOCAB_SEARCH, "")
             .putString(VOCAB_MASTERY, "ALL")
+            .putInt(VOCAB_CHUNK_RANGE, 0)
             .apply()
     }
 

@@ -59,4 +59,6 @@ __pycache__/
 *.pyc
 *.pyo
 scripts/*_cache.json
+scripts/*_dump.json
+scripts/*_checkpoint.json
 

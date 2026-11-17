@@ -1,0 +1,1806 @@
+{
+  "grammarId": "g_biz_01",
+  "jlptLevel": 20,
+  "patternTitle": "Business Japanese (Bahasa Jepang Kantor & Bisnis)",
+  "patternFormula": "Keigo Otentik (Sonkeigo, Kenjougo, Teineigo) & Etika Bisnis",
+  "sentences": [
+    {
+      "orderIndex": 1,
+      "sentenceJa": "いつもお{世話|せわ}になっております。{株式会社|かぶしきがいしゃ}ABCの{田中|たなか}と{申|もう}します。",
+      "sentenceKana": "いつもおせわになっております。かぶしきがいしゃえーびーしーのたなかともうします。",
+      "sentenceRomaji": "Itsumo osewa ni natteorimasu. Kabushikigaisha eibiishii no Tanaka to moushimasu.",
+      "translationId": "Terima kasih selalu atas kerjasamanya. Saya Tanaka dari ABC Corporation.",
+      "situation": "Situasi: Membuka percakapan telepon bisnis dengan menyebutkan nama perusahaan dan identitas diri.",
+      "chunks": [
+        {
+          "textKanji": "いつもお世話になっております。",
+          "textKana": "いつもおせわになっております。",
+          "role": "CONJUNCTIVE",
+          "hint": "terima kasih selalu atas kerjasamanya / bantuannya."
+        },
+        {
+          "textKanji": "株式会社ABCの田中と",
+          "textKana": "かぶしきがいしゃえーびーしーのたなかと",
+          "role": "OBJECT_NOUN",
+          "hint": "dengan Tanaka dari PT ABC"
+        },
+        {
+          "textKanji": "申します。",
+          "textKana": "もうします。",
+          "role": "PREDICATE_VERB",
+          "hint": "bernama / melapor (sopan kenjougo)."
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "sentenceJa": "{恐|おそ}れ{入|い}りますが、{少々|しょうしょう}お{待|ま}ちいただけますでしょうか？",
+      "sentenceKana": "おそれいりますが、しょうしょうおまちいただけますでしょうか？",
+      "sentenceRomaji": "Osoreirimasu ga, shoushou omachi itadakemasu deshou ka ？",
+      "translationId": "Mohon maaf sebelumnya, apakah Anda bersedia menunggu sebentar?",
+      "situation": "Situasi: Meminta lawan bicara di telepon untuk menunggu sebentar dengan sangat sopan.",
+      "chunks": [
+        {
+          "textKanji": "恐れ入りますが、",
+          "textKana": "おそれいりますが、",
+          "role": "CONJUNCTIVE",
+          "hint": "mohon maaf sebelumnya / merepotkan,"
+        },
+        {
+          "textKanji": "少々",
+          "textKana": "しょうしょう",
+          "role": "TIME_PLACE",
+          "hint": "sebentar / sedikit"
+        },
+        {
+          "textKanji": "お待ちいただけますでしょうか？",
+          "textKana": "おまちいただけますでしょうか？",
+          "role": "PREDICATE_VERB",
+          "hint": "bersediakah Anda menunggu sebentar?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "sentenceJa": "あいにく{山田|やまだ}は、ただいま{席|せき}を{外|はず}しております。",
+      "sentenceKana": "あいにくやまだは、ただいませきをはずしております。",
+      "sentenceRomaji": "Ainiku Yamada wa, tadaima seki o hazushiteorimasu.",
+      "translationId": "Sayang sekali saat ini Yamada sedang meninggalkan mejanya.",
+      "situation": "Situasi: Mengabarkan bahwa rekan kerja (Yamada) saat ini sedang tidak berada di meja kerjanya.",
+      "chunks": [
+        {
+          "textKanji": "あいにく山田は、",
+          "textKana": "あいにくやまだは、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "sayang sekali rekan Yamada,"
+        },
+        {
+          "textKanji": "ただいま席を",
+          "textKana": "ただいませきを",
+          "role": "OBJECT_NOUN",
+          "hint": "saat ini mejanya (objek)"
+        },
+        {
+          "textKanji": "外しております。",
+          "textKana": "はずしております。",
+          "role": "PREDICATE_VERB",
+          "hint": "sedang meninggalkan meja kerja."
+        }
+      ]
+    },
+    {
+      "orderIndex": 4,
+      "sentenceJa": "{戻|もど}り{次第|しだい}、こちらから{折|お}り{返|かえ}しお{電話|でんわ}{差|さ}し{上|あ}げます。",
+      "sentenceKana": "もどりしだい、こちらからおりかえしおでんわさしあげます。",
+      "sentenceRomaji": "Modorishidai, kochira kara orikaeshi odenwa sashiagemasu.",
+      "translationId": "Segera setelah kembali, pihak kami yang akan menelepon balik ke Anda.",
+      "situation": "Situasi: Berjanji bahwa pihak kita akan segera menelepon balik begitu orang yang bersangkutan kembali.",
+      "chunks": [
+        {
+          "textKanji": "戻り次第、",
+          "textKana": "もどりしだい、",
+          "role": "CONJUNCTIVE",
+          "hint": "segera setelah beliau kembali,"
+        },
+        {
+          "textKanji": "こちらから折り返し",
+          "textKana": "こちらからおりかえし",
+          "role": "TIME_PLACE",
+          "hint": "telepon kembali dari pihak kami"
+        },
+        {
+          "textKanji": "お電話差し上げます。",
+          "textKana": "おでんわさしあげます。",
+          "role": "PREDICATE_VERB",
+          "hint": "akan kami hubungi lewat telepon."
+        }
+      ]
+    },
+    {
+      "orderIndex": 5,
+      "sentenceJa": "よろしければ、ご{伝言|でんごん}を{承|うけたまわ}りましょうか？",
+      "sentenceKana": "よろしければ、ごでんごんをうけたまわりましょうか？",
+      "sentenceRomaji": "Yoroshikereba, godengon o uketamawari mashou ka ？",
+      "translationId": "Jika berkenan, apakah ada pesan yang bisa saya catatkan untuk beliau?",
+      "situation": "Situasi: Menawarkan diri untuk mencatat pesan jika penelepon ingin menitipkan pesan.",
+      "chunks": [
+        {
+          "textKanji": "よろしければ、",
+          "textKana": "よろしければ、",
+          "role": "CONJUNCTIVE",
+          "hint": "apabila berkenan,"
+        },
+        {
+          "textKanji": "ご伝言を",
+          "textKana": "ごでんごんを",
+          "role": "OBJECT_NOUN",
+          "hint": "pesan titipan (objek)"
+        },
+        {
+          "textKanji": "承りましょうか？",
+          "textKana": "うけたまわりましょうか？",
+          "role": "PREDICATE_VERB",
+          "hint": "bolehkah saya catat / terima?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 6,
+      "sentenceJa": "お{電話口|でんわぐち}のところ、{大変|たいへん}{失礼|しつれい}いたしました。",
+      "sentenceKana": "おでんわぐちのところ、たいへんしつれいいたしました。",
+      "sentenceRomaji": "Odenwaguchi no tokoro, taihen shitsurei itashimashita.",
+      "translationId": "Saat di saluran telepon, saya sangat mohon maaf atas ketidaknyamanannya.",
+      "situation": "Situasi: Meminta maaf karena sambungan telepon sempat terputus atau ada kendala komunikasi.",
+      "chunks": [
+        {
+          "textKanji": "お電話口のところ、",
+          "textKana": "おでんわぐちのところ、",
+          "role": "CONJUNCTIVE",
+          "hint": "saat di sambungan telepon,"
+        },
+        {
+          "textKanji": "大変",
+          "textKana": "たいへん",
+          "role": "TIME_PLACE",
+          "hint": "amat / sangat"
+        },
+        {
+          "textKanji": "失礼いたしました。",
+          "textKana": "しつれいいたしました。",
+          "role": "PREDICATE_VERB",
+          "hint": "saya mohon maaf atas ketidaksopanannya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 7,
+      "sentenceJa": "{恐縮|きょうしゅく}ですが、{営業部|えいぎょうぶ}の{鈴木|すずき}{様|さま}をお{呼|よ}び{出|だ}しいただけますか？",
+      "sentenceKana": "きょうしゅくですが、えいぎょうぶのすずきさまをおよびだしいただけますか？",
+      "sentenceRomaji": "Kyoushuku desu ga, eigyoubu no Suzuki-sama o oyobidashi itadakemasu ka ？",
+      "translationId": "Mohon maaf merepotkan, bisakah tolong disambungkan dengan Bapak Suzuki di divisi Sales?",
+      "situation": "Situasi: Meminta bantuan operator resepsionis untuk menyambungkan ke Bapak Suzuki di bagian Sales.",
+      "chunks": [
+        {
+          "textKanji": "恐縮ですが、",
+          "textKana": "きょうしゅくですが、",
+          "role": "CONJUNCTIVE",
+          "hint": "mohon maaf merepotkan,"
+        },
+        {
+          "textKanji": "営業部の鈴木様を",
+          "textKana": "えいぎょうぶのすずきさまを",
+          "role": "OBJECT_NOUN",
+          "hint": "Bapak Suzuki dari Divisi Sales (objek)"
+        },
+        {
+          "textKanji": "お呼び出しいただけますか？",
+          "textKana": "およびだしいただけますか？",
+          "role": "PREDICATE_VERB",
+          "hint": "bisakah tolong dipanggilkan?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 8,
+      "sentenceJa": "{申|もう}し{訳|わけ}ございませんが、お{電話|でんわ}が{少|すこ}し{遠|とお}いようでございます。",
+      "sentenceKana": "もうしわけございませんが、おでんわがすこしとおいようでございます。",
+      "sentenceRomaji": "Moushiwake gozaimasen ga, odenwa ga sukoshi tooi you de gozaimasu.",
+      "translationId": "Mohon maaf sekali, sambungan suara teleponnya terdengar agak jauh dan sayup.",
+      "situation": "Situasi: Menjelaskan dengan sopan bahwa sinyal telepon kurang baik sehingga suara lawan bicara terdengar samar.",
+      "chunks": [
+        {
+          "textKanji": "申し訳ございませんが、",
+          "textKana": "もうしわけございませんが、",
+          "role": "CONJUNCTIVE",
+          "hint": "kami memohon maaf sebesar-besarnya,"
+        },
+        {
+          "textKanji": "お電話が少し",
+          "textKana": "おでんわがすこし",
+          "role": "TOPIC_SUBJECT",
+          "hint": "suara teleponnya sedikit"
+        },
+        {
+          "textKanji": "遠いようでございます。",
+          "textKana": "とおいようでございます。",
+          "role": "PREDICATE_VERB",
+          "hint": "terdengar sayup / jauh."
+        }
+      ]
+    },
+    {
+      "orderIndex": 9,
+      "sentenceJa": "{田中|たなか}{様|さま}からお{電話|でんわ}をいただいた{旨|むね}、{必|かなら}ず{申|もう}し{伝|つた}えます。",
+      "sentenceKana": "たなかさまからおでんわをいただいたむね、かならずもうしつたえます。",
+      "sentenceRomaji": "Tanaka-sama kara odenwa o itadaita mune, kanarazu moushitsutaemasu.",
+      "translationId": "Perihal telah menerima telepon dari Bapak Tanaka, pasti akan saya sampaikan kepadanya.",
+      "situation": "Situasi: Memastikan kepada penelepon bahwa pesan panggilannya pasti akan disampaikan kepada yang bersangkutan.",
+      "chunks": [
+        {
+          "textKanji": "田中様からお電話をいただいた旨、",
+          "textKana": "たなかさまからおでんわをいただいたむね、",
+          "role": "OBJECT_NOUN",
+          "hint": "perihal menerima telepon dari Bapak Tanaka,"
+        },
+        {
+          "textKanji": "必ず",
+          "textKana": "かならず",
+          "role": "TIME_PLACE",
+          "hint": "pasti"
+        },
+        {
+          "textKanji": "申し伝えます。",
+          "textKana": "もうしつたえます。",
+          "role": "PREDICATE_VERB",
+          "hint": "akan saya sampaikan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 10,
+      "sentenceJa": "{本日|ほんじつ}はご{多忙|たぼう}のところ、お{時間|じかん}をいただき{誠|まこと}にありがとうございます。",
+      "sentenceKana": "ほんじつはごたぼうのところ、おじかんをいただきまことにありがとうございます。",
+      "sentenceRomaji": "Honjitsu wa gotabou no tokoro, ojikan o itadaki makoto ni arigatou gozaimasu.",
+      "translationId": "Di tengah kesibukan Anda hari ini, terima kasih yang sebesar-besarnya telah meluangkan waktu.",
+      "situation": "Situasi: Mengucapkan terima kasih yang sebesar-besarnya atas kesediaan klien meluangkan waktu pertemuan.",
+      "chunks": [
+        {
+          "textKanji": "本日はご多忙のところ、",
+          "textKana": "ほんじつはごたぼうのところ、",
+          "role": "TIME_PLACE",
+          "hint": "di tengah kesibukan Anda hari ini,"
+        },
+        {
+          "textKanji": "お時間をいただき",
+          "textKana": "おじかんをいただき",
+          "role": "TIME_PLACE",
+          "hint": "telah meluangkan waktu dan"
+        },
+        {
+          "textKanji": "誠にありがとうございます。",
+          "textKana": "まことにありがとうございます。",
+          "role": "PREDICATE_VERB",
+          "hint": "terima kasih yang sebesar-besarnya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 11,
+      "sentenceJa": "お{足元|あしもと}の{悪|わる}い{中|なか}、ご{来社|らいしゃ}いただき{恐縮|きょうしゅく}でございます。",
+      "sentenceKana": "おあしもとのわるいなか、ごらいしゃいただききょうしゅくでございます。",
+      "sentenceRomaji": "Oashimoto no warui naka, goraisha itadaki kyoushuku de gozaimasu.",
+      "translationId": "Di tengah kondisi jalan yang becek karena cuaca buruk, kami sangat berterima kasih Anda telah berkenan hadir ke kantor kami.",
+      "situation": "Situasi: Menyambut tamu yang datang berkunjung ke kantor saat kondisi cuaca buruk hujan deras.",
+      "chunks": [
+        {
+          "textKanji": "お足元の悪い中、",
+          "textKana": "おあしもとのわるいなか、",
+          "role": "CONJUNCTIVE",
+          "hint": "di tengah kondisi jalan yang buruk / hujan,"
+        },
+        {
+          "textKanji": "ご来社いただき",
+          "textKana": "ごらいしゃいただき",
+          "role": "TIME_PLACE",
+          "hint": "telah berkenan hadir ke kantor kami dan"
+        },
+        {
+          "textKanji": "恐縮でございます。",
+          "textKana": "きょうしゅくでございます。",
+          "role": "PREDICATE_VERB",
+          "hint": "kami sangat berterima kasih / segan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 12,
+      "sentenceJa": "お{疲|つか}れさまでした。お{先|さき}に{失礼|しつれい}いたします。",
+      "sentenceKana": "おつかれさまでした。おさきにしつれいいたします。",
+      "sentenceRomaji": "Otsukaresama deshita. Osaki ni shitsurei itashimasu.",
+      "translationId": "Terima kasih atas kerja samanya hari ini. Saya pamit pulang lebih dahulu.",
+      "situation": "Situasi: Berpamitan mendahului rekan kantor saat pekerjaan kita telah usai.",
+      "chunks": [
+        {
+          "textKanji": "お疲れさまでした。",
+          "textKana": "おつかれさまでした。",
+          "role": "CONJUNCTIVE",
+          "hint": "terima kasih atas kerja kerasnya."
+        },
+        {
+          "textKanji": "お先に",
+          "textKana": "おさきに",
+          "role": "TIME_PLACE",
+          "hint": "lebih dahulu"
+        },
+        {
+          "textKanji": "失礼いたします。",
+          "textKana": "しつれいいたします。",
+          "role": "PREDICATE_VERB",
+          "hint": "saya pamit pulang."
+        }
+      ]
+    },
+    {
+      "orderIndex": 13,
+      "sentenceJa": "お{名前|なまえ}とご{連絡先|れんらくさき}を、もう{一度|いちど}お{伺|うかが}いできますでしょうか？",
+      "sentenceKana": "おなまえとごれんらくさきを、もういちどおうかがいできますでしょうか？",
+      "sentenceRomaji": "Onamae to gorenrakusaki o, mou ichido oukagai dekimasu deshou ka ？",
+      "translationId": "Bolehkah saya menanyakan kembali sekali lagi nama dan nomor kontak Anda?",
+      "situation": "Situasi: Meminta lawan bicara menyebutkan kembali nama dan nomor telepon kontaknya dengan hormat.",
+      "chunks": [
+        {
+          "textKanji": "お名前とご連絡先を、",
+          "textKana": "おなまえとごれんらくさきを、",
+          "role": "OBJECT_NOUN",
+          "hint": "nama beserta nomor kontak Anda (objek),"
+        },
+        {
+          "textKanji": "もう一度",
+          "textKana": "もういちど",
+          "role": "TIME_PLACE",
+          "hint": "sekali lagi"
+        },
+        {
+          "textKanji": "お伺いできますでしょうか？",
+          "textKana": "おうかがいできますでしょうか？",
+          "role": "PREDICATE_VERB",
+          "hint": "bolehkah saya tanyakan kembali?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 14,
+      "sentenceJa": "{本日|ほんじつ}のお{打|う}ち{合|あ}わせの{件|けん}で、{確認|かくにん}のお{電話|でんわ}をいたしました。",
+      "sentenceKana": "ほんじつのおうちあわせのけんで、かくにんのおでんわをいたしました。",
+      "sentenceRomaji": "Honjitsu no ouchiawase no ken de, kakunin no odenwa o itashimashita.",
+      "translationId": "Mengenai agenda pertemuan kita hari ini, saya menelepon untuk memastikan jadwalnya.",
+      "situation": "Situasi: Mengawali telepon untuk mengonfirmasi jadwal janji temu pertemuan hari ini.",
+      "chunks": [
+        {
+          "textKanji": "本日のお打ち合わせの件で、",
+          "textKana": "ほんじつのおうちあわせのけんで、",
+          "role": "TIME_PLACE",
+          "hint": "mengenai agenda rapat pertemuan hari ini,"
+        },
+        {
+          "textKanji": "確認のお電話を",
+          "textKana": "かくにんのおでんわを",
+          "role": "OBJECT_NOUN",
+          "hint": "telepon konfirmasi (objek)"
+        },
+        {
+          "textKanji": "いたしました。",
+          "textKana": "いたしました。",
+          "role": "PREDICATE_VERB",
+          "hint": "telah saya lakukan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 15,
+      "sentenceJa": "{担当|たんとう}の{佐藤|さとう}は、{現在|げんざい}{別|べつ}の{電話|でんわ}に{対応|たいおう}{中|ちゅう}でございます。",
+      "sentenceKana": "たんとうのさとうは、げんざいべつのでんわにたいおうちゅうでございます。",
+      "sentenceRomaji": "Tantou no Satou wa, genzai betsu no denwa ni taiouchuu de gozaimasu.",
+      "translationId": "Staf penanggung jawab kami, Bapak Satou, saat ini sedang melayani telepon lain.",
+      "situation": "Situasi: Memberitahu penelepon bahwa staf yang dicari sedang melayani saluran telepon lain.",
+      "chunks": [
+        {
+          "textKanji": "担当の佐藤は、",
+          "textKana": "たんとうのさとうは、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "staf penanggung jawab kami Satou,"
+        },
+        {
+          "textKanji": "現在別の電話に",
+          "textKana": "げんざいべつのでんわに",
+          "role": "TIME_PLACE",
+          "hint": "saat ini pada saluran telepon lain"
+        },
+        {
+          "textKanji": "対応中でございます。",
+          "textKana": "たいおうちゅうでございます。",
+          "role": "PREDICATE_VERB",
+          "hint": "sedang melayani panggilan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 16,
+      "sentenceJa": "{後|のち}ほどメールにて、ミーティングのURLをお{送|おく}り{申|もう}し{上|あ}げます。",
+      "sentenceKana": "のちほどめーるにて、みーてぃんぐのゆーあーるえるをおくりもうしあげます。",
+      "sentenceRomaji": "Nochihodo meeru nite, miitingu no yuuaarueru o okuri moushiagemasu.",
+      "translationId": "Nanti melalui email, saya akan mengirimkan tautan URL rapat pertemuannya.",
+      "situation": "Situasi: Mengabarkan bahwa tautan link rapat online akan dikirimkan melalui email sesaat lagi.",
+      "chunks": [
+        {
+          "textKanji": "後ほどメールにて、",
+          "textKana": "のちほどめーるにて、",
+          "role": "TIME_PLACE",
+          "hint": "nanti melalui email,"
+        },
+        {
+          "textKanji": "ミーティングのURLを",
+          "textKana": "みーてぃんぐのゆーあーるえるを",
+          "role": "OBJECT_NOUN",
+          "hint": "tautan link rapat pertemuan (objek)"
+        },
+        {
+          "textKanji": "お送り申し上げます。",
+          "textKana": "おくりもうしあげます。",
+          "role": "PREDICATE_VERB",
+          "hint": "akan kami kirimkan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 17,
+      "sentenceJa": "いつもお{世話|せわ}になっております。{企画部|きかくぶ}の{佐藤|さとう}でございます。",
+      "sentenceKana": "いつもおせわになっております。きかくぶのさとうでございます。",
+      "sentenceRomaji": "Itsumo osewa ni natteorimasu. Kikakubu no Satou de gozaimasu.",
+      "translationId": "Terima kasih selalu atas kerjasamanya. Saya Satou dari Divisi Perencanaan.",
+      "situation": "Situasi: Memperkenalkan identitas divisi dan nama di baris pembuka email bisnis.",
+      "chunks": [
+        {
+          "textKanji": "いつもお世話になっております。",
+          "textKana": "いつもおせわになっております。",
+          "role": "CONJUNCTIVE",
+          "hint": "terima kasih selalu atas kerjasamanya / bantuannya."
+        },
+        {
+          "textKanji": "企画部の佐藤で",
+          "textKana": "きかくぶのさとうで",
+          "role": "TOPIC_SUBJECT",
+          "hint": "Satou dari Divisi Perencanaan"
+        },
+        {
+          "textKanji": "ございます。",
+          "textKana": "ございます。",
+          "role": "PREDICATE_VERB",
+          "hint": "ada / tersedia."
+        }
+      ]
+    },
+    {
+      "orderIndex": 18,
+      "sentenceJa": "{最新|さいしん}の{企画書|きかくしょ}を{添付|てんぷ}いたしましたので、ご{査収|さしゅう}ください。",
+      "sentenceKana": "さいしんのきかくしょをてんぷいたしましたので、ごさしゅうください。",
+      "sentenceRomaji": "Saishin no kikakusho o tempu itashimashita node, gosashuu kudasai.",
+      "translationId": "Karena kami telah melampirkan draf proposal terbaru, mohon untuk diperiksa dan diterima.",
+      "situation": "Situasi: Melampirkan proposal terbaru di email dan memohon klien untuk memeriksanya.",
+      "chunks": [
+        {
+          "textKanji": "最新の企画書を",
+          "textKana": "さいしんのきかくしょを",
+          "role": "OBJECT_NOUN",
+          "hint": "draf proposal terbaru (objek)"
+        },
+        {
+          "textKanji": "添付いたしましたので、",
+          "textKana": "てんぷいたしましたので、",
+          "role": "CONJUNCTIVE",
+          "hint": "karena telah kami lampirkan,"
+        },
+        {
+          "textKanji": "ご査収ください。",
+          "textKana": "ごさしゅうください。",
+          "role": "PREDICATE_VERB",
+          "hint": "mohon diperiksa dan diterima."
+        }
+      ]
+    },
+    {
+      "orderIndex": 19,
+      "sentenceJa": "ご{多忙|たぼう}のところ{恐縮|きょうしゅく}ですが、{内容|ないよう}をご{確認|かくにん}いただけますでしょうか。",
+      "sentenceKana": "ごたぼうのところきょうしゅくですが、ないようをごかくにんいただけますでしょうか。",
+      "sentenceRomaji": "Gotabou no tokoro kyoushuku desu ga, naiyou o gokakunin itadakemasu deshou ka.",
+      "translationId": "Mohon maaf di tengah kesibukan Anda, apakah Anda bersedia memeriksa isinya?",
+      "situation": "Situasi: Meminta klien memeriksa isi dokumen dengan sopan di tengah kesibukan mereka.",
+      "chunks": [
+        {
+          "textKanji": "ご多忙のところ恐縮ですが、",
+          "textKana": "ごたぼうのところきょうしゅくですが、",
+          "role": "CONJUNCTIVE",
+          "hint": "di tengah kesibukan Anda mohon maaf merepotkan,"
+        },
+        {
+          "textKanji": "内容を",
+          "textKana": "ないようを",
+          "role": "OBJECT_NOUN",
+          "hint": "isi dokumen tersebut (objek)"
+        },
+        {
+          "textKanji": "ご確認いただけますでしょうか。",
+          "textKana": "ごかくにんいただけますでしょうか。",
+          "role": "PREDICATE_VERB",
+          "hint": "apakah berkenan untuk memeriksa?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 20,
+      "sentenceJa": "{契約書|けいやくしょ}の{修正|しゅうせい}{版|ばん}を、{先|さき}ほどメールにてお{送|おく}りいたしました。",
+      "sentenceKana": "けいやくしょのしゅうせいばんを、さきほどめーるにておくりいたしました。",
+      "sentenceRomaji": "Keiyakusho no shuuseiban o, sakihodo meeru nite okuri itashimashita.",
+      "translationId": "Versi revisi dari surat perjanjian kontrak, baru saja saya kirimkan lewat email.",
+      "situation": "Situasi: Mengabarkan bahwa versi revisi surat kontrak baru saja dikirimkan melalui email.",
+      "chunks": [
+        {
+          "textKanji": "契約書の修正版を、",
+          "textKana": "けいやくしょのしゅうせいばんを、",
+          "role": "OBJECT_NOUN",
+          "hint": "versi revisi surat kontrak (objek),"
+        },
+        {
+          "textKanji": "先ほどメールにて",
+          "textKana": "さきほどめーるにて",
+          "role": "TIME_PLACE",
+          "hint": "baru saja melalui email"
+        },
+        {
+          "textKanji": "お送りいたしました。",
+          "textKana": "おくりいたしました。",
+          "role": "PREDICATE_VERB",
+          "hint": "telah kami kirimkan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 21,
+      "sentenceJa": "{来週|らいしゅう}の{火曜日|かようび}までに、ご{返信|へんしん}いただけますと{幸|さいわ}いです。",
+      "sentenceKana": "らいしゅうのかようびまでに、ごへんしんいただけますとさいわいです。",
+      "sentenceRomaji": "Raishuu no kayoubi made ni, gohenshin itadakemasu to saiwai desu.",
+      "translationId": "Kami akan sangat berterima kasih jika Anda dapat memberikan balasan paling lambat Selasa depan.",
+      "situation": "Situasi: Menetapkan batas waktu balasan email hingga hari Selasa pekan depan.",
+      "chunks": [
+        {
+          "textKanji": "来週の火曜日までに、",
+          "textKana": "らいしゅうのかようびまでに、",
+          "role": "TIME_PLACE",
+          "hint": "paling lambat hari Selasa pekan depan,"
+        },
+        {
+          "textKanji": "ご返信いただけますと",
+          "textKana": "ごへんしんいただけますと",
+          "role": "CONJUNCTIVE",
+          "hint": "apabila Anda berkenan membalas"
+        },
+        {
+          "textKanji": "幸いです。",
+          "textKana": "さいわいです。",
+          "role": "PREDICATE_VERB",
+          "hint": "kami akan sangat berbahagia / berterima kasih."
+        }
+      ]
+    },
+    {
+      "orderIndex": 22,
+      "sentenceJa": "お{打|う}ち{合|あ}わせの{日程|にってい}について、{候補|こうほ}{日|び}を{三|みっ}つご{提案|ていあん}いたします。",
+      "sentenceKana": "おうちあわせのにっていについて、こうほびをみっつごていあんいたします。",
+      "sentenceRomaji": "Ouchiawase no nittei ni tsuite, kouhobi o mittsu goteian itashimasu.",
+      "translationId": "Mengenai tanggal pertemuan, kami ingin mengusulkan tiga alternatif pilihan hari.",
+      "situation": "Situasi: Mengajukan tiga pilihan alternatif tanggal untuk jadwal pertemuan.",
+      "chunks": [
+        {
+          "textKanji": "お打ち合わせの日程について、",
+          "textKana": "おうちあわせのにっていについて、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "mengenai tanggal agenda pertemuan,"
+        },
+        {
+          "textKanji": "候補日を三つ",
+          "textKana": "こうほびをみっつ",
+          "role": "OBJECT_NOUN",
+          "hint": "tiga pilihan tanggal (objek)"
+        },
+        {
+          "textKanji": "ご提案いたします。",
+          "textKana": "ごていあんいたします。",
+          "role": "PREDICATE_VERB",
+          "hint": "kami ajukan usulannya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 23,
+      "sentenceJa": "お{見積書|みつもりしょ}の{内容|ないよう}に、ご{不明|ふめい}な{点|てん}がございましたらお{知|し}らせください。",
+      "sentenceKana": "おみつもりしょのないように、ごふめいなてんがございましたらおしらせください。",
+      "sentenceRomaji": "Omitsumorisho no naiyou ni, gofumei na ten ga gozaimashitara oshirase kudasai.",
+      "translationId": "Jika ada poin yang belum jelas pada isi surat penawaran harga, mohon jangan ragu untuk memberitahu kami.",
+      "situation": "Situasi: Mempersilakan klien bertanya jika ada rincian yang belum jelas pada surat penawaran harga.",
+      "chunks": [
+        {
+          "textKanji": "お見積書の内容に、",
+          "textKana": "おみつもりしょのないように、",
+          "role": "TIME_PLACE",
+          "hint": "pada isi surat penawaran harga,"
+        },
+        {
+          "textKanji": "ご不明な点がございましたら",
+          "textKana": "ごふめいなてんがございましたら",
+          "role": "CONJUNCTIVE",
+          "hint": "apabila terdapat hal yang belum jelas"
+        },
+        {
+          "textKanji": "お知らせください。",
+          "textKana": "おしらせください。",
+          "role": "PREDICATE_VERB",
+          "hint": "mohon beri tahu kami."
+        }
+      ]
+    },
+    {
+      "orderIndex": 24,
+      "sentenceJa": "{添付|てんぷ}ファイルのパスワードは、{別|べつ}メールにてお{送|おく}りいたします。",
+      "sentenceKana": "てんぷふぁいるのぱすわーどは、べつめーるにておくりいたします。",
+      "sentenceRomaji": "Tempu fairu no pasuwaado wa, betsumeeru nite okuri itashimasu.",
+      "translationId": "Kata sandi untuk berkas lampiran, akan kami kirimkan melalui email terpisah.",
+      "situation": "Situasi: Mengabarkan bahwa kata sandi berkas lampiran akan dikirimkan menyusul di email terpisah.",
+      "chunks": [
+        {
+          "textKanji": "添付ファイルのパスワードは、",
+          "textKana": "てんぷふぁいるのぱすわーどは、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "kata sandi untuk berkas lampiran,"
+        },
+        {
+          "textKanji": "別メールにて",
+          "textKana": "べつめーるにて",
+          "role": "TIME_PLACE",
+          "hint": "melalui email terpisah"
+        },
+        {
+          "textKanji": "お送りいたします。",
+          "textKana": "おくりいたします。",
+          "role": "PREDICATE_VERB",
+          "hint": "akan kami kirimkan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 25,
+      "sentenceJa": "{先刻|せんこく}のご{要望|ようぼう}を{反映|はんえい}させた{資料|しりょう}を、{共有|きょうゆう}させていただきます。",
+      "sentenceKana": "せんこくのごようぼうをはんえいさせたしりょうを、きょうゆうさせていただきます。",
+      "sentenceRomaji": "Senkoku no goyoubou o han'ei saseta shiryou o, kyouyuu saseteitadakimasu.",
+      "translationId": "Kami izin membagikan materi yang telah disesuaikan dengan permintaan Anda sebelumnya.",
+      "situation": "Situasi: Membagikan materi presentasi yang telah disesuaikan dengan masukan klien pada pertemuan sebelumnya.",
+      "chunks": [
+        {
+          "textKanji": "先刻のご要望を反映させた資料を、",
+          "textKana": "せんこくのごようぼうをはんえいさせたしりょうを、",
+          "role": "OBJECT_NOUN",
+          "hint": "materi yang telah disesuaikan dengan permintaan sebelumnya,"
+        },
+        {
+          "textKanji": "共有させて",
+          "textKana": "きょうゆうさせて",
+          "role": "TIME_PLACE",
+          "hint": "membagikan bersama"
+        },
+        {
+          "textKanji": "いただきます。",
+          "textKana": "いただきます。",
+          "role": "PREDICATE_VERB",
+          "hint": "kami izin lakukan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 26,
+      "sentenceJa": "{重|かさ}ねてのお{願|ねが}いとなり{恐縮|きょうしゅく}ですが、ご{確認|かくにん}のほどお{願|ねが}いします。",
+      "sentenceKana": "かさねてのおねがいとなりきょうしゅくですが、ごかくにんのおねがいします。",
+      "sentenceRomaji": "Kasanete no onegai to nari kyoushuku desu ga, gokakunin no onegaishimasu.",
+      "translationId": "Mohon maaf karena berulang kali meminta bantuan, namun mohon untuk diperiksa kembali.",
+      "situation": "Situasi: Memohon maaf karena berulang kali mengirimkan permintaan konfirmasi kepada klien.",
+      "chunks": [
+        {
+          "textKanji": "重ねてのお願いとなり",
+          "textKana": "かさねてのおねがいとなり",
+          "role": "CONJUNCTIVE",
+          "hint": "menjadi permintaan berulang kali dan"
+        },
+        {
+          "textKanji": "恐縮ですが、",
+          "textKana": "きょうしゅくですが、",
+          "role": "CONJUNCTIVE",
+          "hint": "mohon maaf merepotkan,"
+        },
+        {
+          "textKanji": "ご確認のほどお願いします。",
+          "textKana": "ごかくにんのおねがいします。",
+          "role": "PREDICATE_VERB",
+          "hint": "mohon bantuannya untuk dicek kembali."
+        }
+      ]
+    },
+    {
+      "orderIndex": 27,
+      "sentenceJa": "メールにて{大変|たいへん}{恐縮|きょうしゅく}ですが、{取|と}り{急|いそ}ぎお{礼|れい}{申|もう}し{上|あ}げます。",
+      "sentenceKana": "めーるにてたいへんきょうしゅくですが、とりいそぎおれいもうしあげます。",
+      "sentenceRomaji": "Meeru nite taihen kyoushuku desu ga, toriisogi orei moushiagemasu.",
+      "translationId": "Meski melalui email terasa kurang sopan, izinkan saya menyampaikan terima kasih sesegera mungkin.",
+      "situation": "Situasi: Menyampaikan ucapan terima kasih secara singkat terlebih dahulu melalui email.",
+      "chunks": [
+        {
+          "textKanji": "メールにて大変恐縮ですが、",
+          "textKana": "めーるにてたいへんきょうしゅくですが、",
+          "role": "CONJUNCTIVE",
+          "hint": "melalui email mohon maaf sebelumnya,"
+        },
+        {
+          "textKanji": "取り急ぎ",
+          "textKana": "とりいそぎ",
+          "role": "TIME_PLACE",
+          "hint": "sesegera mungkin terlebih dahulu"
+        },
+        {
+          "textKanji": "お礼申し上げます。",
+          "textKana": "おれいもうしあげます。",
+          "role": "PREDICATE_VERB",
+          "hint": "saya sampaikan rasa terima kasih."
+        }
+      ]
+    },
+    {
+      "orderIndex": 28,
+      "sentenceJa": "{急|きゅう}な{日程|にってい}{変更|へんこう}により、ご{不便|ふべん}をおかけして{申|もう}し{訳|わけ}ございません。",
+      "sentenceKana": "きゅうなにっていへんこうにより、ごふべんをおかけしてもうしわけございません。",
+      "sentenceRomaji": "Kyuu na nitteihenkou ni yori, gofuben o okakeshite moushiwake gozaimasen.",
+      "translationId": "Akibat perubahan jadwal yang mendadak, kami memohon maaf sebesar-besarnya atas ketidaknyamanan yang terjadi.",
+      "situation": "Situasi: Memohon maaf sebesar-besarnya atas ketidaknyamanan karena perubahan mendadak jadwal rapat.",
+      "chunks": [
+        {
+          "textKanji": "急な日程変更により、",
+          "textKana": "きゅうなにっていへんこうにより、",
+          "role": "CONJUNCTIVE",
+          "hint": "akibat perubahan jadwal yang mendadak,"
+        },
+        {
+          "textKanji": "ご不便をおかけして",
+          "textKana": "ごふべんをおかけして",
+          "role": "TIME_PLACE",
+          "hint": "menimbulkan ketidaknyamanan bagi Anda dan"
+        },
+        {
+          "textKanji": "申し訳ございません。",
+          "textKana": "もうしわけございません。",
+          "role": "PREDICATE_VERB",
+          "hint": "kami memohon maaf sebesar-besarnya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 29,
+      "sentenceJa": "ご{指定|してい}いただいた{期日|きじつ}までに、{必|かなら}ず{納品|のうひん}できるよう{進|すす}めてまいります。",
+      "sentenceKana": "ごしていいただいたきじつまでに、かならずのうひんできるようすすめてまいります。",
+      "sentenceRomaji": "Goshitei itadaita kijitsu made ni, kanarazu nouhin dekiru you susumete mairimasu.",
+      "translationId": "Paling lambat pada tenggat waktu yang Anda tentukan, kami akan memproses agar pengiriman pasti terselesaikan.",
+      "situation": "Situasi: Menegaskan komitmen bahwa proses pekerjaan akan dituntaskan tepat sebelum tenggat waktu pengiriman.",
+      "chunks": [
+        {
+          "textKanji": "ご指定いただいた期日までに、",
+          "textKana": "ごしていいただいたきじつまでに、",
+          "role": "TIME_PLACE",
+          "hint": "paling lambat tenggat waktu yang Anda tentukan,"
+        },
+        {
+          "textKanji": "必ず納品できるよう",
+          "textKana": "かならずのうひんできるよう",
+          "role": "TIME_PLACE",
+          "hint": "agar pengiriman pasti selesai"
+        },
+        {
+          "textKanji": "進めてまいります。",
+          "textKana": "すすめてまいります。",
+          "role": "PREDICATE_VERB",
+          "hint": "akan kami proses dengan sungguh-sungguh."
+        }
+      ]
+    },
+    {
+      "orderIndex": 30,
+      "sentenceJa": "{変更|へんこう}{箇所|かしょ}の{詳細|しょうさい}は、{添付|てんぷ}ファイルに{赤字|あかじ}で{記載|きさい}しております。",
+      "sentenceKana": "へんこうかしょのしょうさいは、てんぷふぁいるにあかじできさいしております。",
+      "sentenceRomaji": "Henkou kasho no shousai wa, tempu fairu ni akaji de kisai shiteorimasu.",
+      "translationId": "Rincian bagian yang diubah telah kami cantumkan dengan tulisan merah pada berkas terlampir.",
+      "situation": "Situasi: Menjelaskan bahwa poin revisi telah ditandai dengan tulisan tinta merah di dokumen terlampir.",
+      "chunks": [
+        {
+          "textKanji": "変更箇所の詳細は、",
+          "textKana": "へんこうかしょのしょうさいは、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "rincian bagian yang diubah,"
+        },
+        {
+          "textKanji": "添付ファイルに赤字で",
+          "textKana": "てんぷふぁいるにあかじで",
+          "role": "TIME_PLACE",
+          "hint": "dengan tulisan merah pada berkas terlampir"
+        },
+        {
+          "textKanji": "記載しております。",
+          "textKana": "きさいしております。",
+          "role": "PREDICATE_VERB",
+          "hint": "telah kami cantumkan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 31,
+      "sentenceJa": "お{手数|てすう}をおかけいたしますが、{何卒|なにとぞ}ご{容赦|ようしゃ}のほどお{願|ねが}いします。",
+      "sentenceKana": "おてすうをおかけいたしますが、なにとぞごようしゃのほどおねがいします。",
+      "sentenceRomaji": "Otesuu o okake itashimasu ga, nanitozo goyousha no hodo onegaishimasu.",
+      "translationId": "Meski telah merepotkan Anda, kami sangat memohon kemakluman dan permaafan sebesar-besarnya.",
+      "situation": "Situasi: Memohon kemakluman dan permaafan atas kerepotan kerja yang ditimbulkan pada pihak mitra.",
+      "chunks": [
+        {
+          "textKanji": "お手数をおかけいたしますが、",
+          "textKana": "おてすうをおかけいたしますが、",
+          "role": "CONJUNCTIVE",
+          "hint": "meski telah merepotkan Anda,"
+        },
+        {
+          "textKanji": "何卒",
+          "textKana": "なにとぞ",
+          "role": "TIME_PLACE",
+          "hint": "kiranya / sangat kami mohon"
+        },
+        {
+          "textKanji": "ご容赦のほどお願いします。",
+          "textKana": "ごようしゃのほどおねがいします。",
+          "role": "PREDICATE_VERB",
+          "hint": "mohon maklum dan maaf sebesar-besarnya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 32,
+      "sentenceJa": "{今後|こんご}とも{変|か}わらぬお{引|ひ}き{立|た}てを、{賜|たまわ}りますようお{願|ねが}い{申|もう}し{上|あ}げます。",
+      "sentenceKana": "こんごともかわらぬおひきたてを、たまわりますようおねがいもうしあげます。",
+      "sentenceRomaji": "Kongo tomo kawaranu ohikitate o, tamawarimasu you onegai moushiagemasu.",
+      "translationId": "Untuk ke depannya pun, kami memohon kiranya Anda berkenan terus memberikan dukungan dan bimbingan kepada kami.",
+      "situation": "Situasi: Menutup email bisnis dengan harapan kerja sama yang langgeng dan berkesinambungan.",
+      "chunks": [
+        {
+          "textKanji": "今後とも変わらぬお引き立てを、",
+          "textKana": "こんごともかわらぬおひきたてを、",
+          "role": "OBJECT_NOUN",
+          "hint": "dukungan setia yang tidak berubah untuk ke depannya,"
+        },
+        {
+          "textKanji": "賜りますよう",
+          "textKana": "たまわりますよう",
+          "role": "CONJUNCTIVE",
+          "hint": "kiranya berkenan memberikan dan"
+        },
+        {
+          "textKanji": "お願い申し上げます。",
+          "textKana": "おねがいもうしあげます。",
+          "role": "PREDICATE_VERB",
+          "hint": "kami memohon doa restu / bimbingan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 33,
+      "sentenceJa": "{新規|しんき}{案件|あんけん}の{進捗|しんちょく}について、ご{報告|ほうこく}{申|もう}し{上|あ}げます。",
+      "sentenceKana": "しんきあんけんのしんちょくについて、ごほうこくもうしあげます。",
+      "sentenceRomaji": "Shinki anken no shinchoku ni tsuite, gohoukoku moushiagemasu.",
+      "translationId": "Mengenai kemajuan proyek baru, izinkan saya menyampaikan laporannya.",
+      "situation": "Situasi: Melaporkan perkembangan proyek baru kepada atasan di divisi.",
+      "chunks": [
+        {
+          "textKanji": "新規案件の進捗について、",
+          "textKana": "しんきあんけんのしんちょくについて、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "mengenai kemajuan proyek baru,"
+        },
+        {
+          "textKanji": "ご報告",
+          "textKana": "ごほうこく",
+          "role": "TIME_PLACE",
+          "hint": "laporan perkembangan"
+        },
+        {
+          "textKanji": "申し上げます。",
+          "textKana": "もうしあげます。",
+          "role": "PREDICATE_VERB",
+          "hint": "kami sampaikan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 34,
+      "sentenceJa": "{部長|ぶちょう}、ただいま{少|すこ}しだけお{時間|じかん}をいただいてもよろしいでしょうか？",
+      "sentenceKana": "ぶちょう、ただいますこしだけおじかんをいただいてもよろしいでしょうか？",
+      "sentenceRomaji": "Buchou, tadaima sukoshi dake ojikan o itadaitemo yoroshii deshou ka ？",
+      "translationId": "Bapak Manajer, apakah saat ini saya boleh meminta sedikit waktu luang Bapak?",
+      "situation": "Situasi: Meminta izin kepada manajer divisi untuk meluangkan sedikit waktu guna berdiskusi.",
+      "chunks": [
+        {
+          "textKanji": "部長、",
+          "textKana": "ぶちょう、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "Bapak Kepala Bagian (Manajer),"
+        },
+        {
+          "textKanji": "ただいま少しだけ",
+          "textKana": "ただいますこしだけ",
+          "role": "TIME_PLACE",
+          "hint": "saat ini sedikit saja"
+        },
+        {
+          "textKanji": "お時間をいただいても",
+          "textKana": "おじかんをいただいても",
+          "role": "OBJECT_NOUN",
+          "hint": "apabila meminta waktu luang"
+        },
+        {
+          "textKanji": "よろしいでしょうか？",
+          "textKana": "よろしいでしょうか？",
+          "role": "PREDICATE_VERB",
+          "hint": "apakah diizinkan / diperkenankan?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 35,
+      "sentenceJa": "{来期|らいき}の{予算|よさん}{案|あん}について、{一点|いってん}ご{相談|そうだん}させていただけますでしょうか。",
+      "sentenceKana": "らいきのよさんあんについて、いってんごそうだんさせていただけますでしょうか。",
+      "sentenceRomaji": "Raiki no yosan'an ni tsuite, itten gosoudan saseteitadakemasu deshou ka.",
+      "translationId": "Mengenai rancangan anggaran periode berikutnya, bolehkah saya mengonsultasikan satu hal?",
+      "situation": "Situasi: Mengajukan konsultasi satu poin penting perihal rencana anggaran periode berikutnya.",
+      "chunks": [
+        {
+          "textKanji": "来期の予算案について、",
+          "textKana": "らいきのよさんあんについて、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "mengenai rencana anggaran periode berikutnya,"
+        },
+        {
+          "textKanji": "一点ご相談させて",
+          "textKana": "いってんごそうだんさせて",
+          "role": "TIME_PLACE",
+          "hint": "berkonsultasi satu hal"
+        },
+        {
+          "textKanji": "いただけますでしょうか。",
+          "textKana": "いただけますでしょうか。",
+          "role": "PREDICATE_VERB",
+          "hint": "いただけますでしょうか (PREDICATE_VERB)"
+        }
+      ]
+    },
+    {
+      "orderIndex": 36,
+      "sentenceJa": "{昨日|きのう}の{会議|かいぎ}の{議事録|ぎじろく}を、{共有|きょうゆう}フォルダに{保存|ほぞん}いたしました。",
+      "sentenceKana": "きのうのかいぎのぎじろくを、きょうゆうふぉるだにほぞんいたしました。",
+      "sentenceRomaji": "Kinou no kaigi no gijiroku o, kyouyuu foruda ni hozon itashimashita.",
+      "translationId": "Notula hasil rapat kemarin telah saya simpan di dalam folder bersama.",
+      "situation": "Situasi: Memberitahukan bahwa notula rapat kemarin sudah diarsipkan di folder bersama kantor.",
+      "chunks": [
+        {
+          "textKanji": "昨日の会議の議事録を、",
+          "textKana": "きのうのかいぎのぎじろくを、",
+          "role": "OBJECT_NOUN",
+          "hint": "notula hasil rapat kemarin (objek),"
+        },
+        {
+          "textKanji": "共有フォルダに",
+          "textKana": "きょうゆうふぉるだに",
+          "role": "TIME_PLACE",
+          "hint": "di dalam folder bersama"
+        },
+        {
+          "textKanji": "保存いたしました。",
+          "textKana": "ほぞんいたしました。",
+          "role": "PREDICATE_VERB",
+          "hint": "telah saya simpan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 37,
+      "sentenceJa": "{体調|たいちょう}を{崩|くず}してしまいましたため、{本日|ほんじつ}は{有給|ゆうきゅう}{休暇|きゅうか}をいただきたく{存|ぞん}じます。",
+      "sentenceKana": "たいちょうをくずしてしまいましたため、ほんじつはゆうきゅうきゅうかをいただきたくぞんじます。",
+      "sentenceRomaji": "Taichou o kuzushiteshimaimashita tame, honjitsu wa yuukyuu kyuuka o itadakitaku zonjimasu.",
+      "translationId": "Dikarenakan kondisi fisik saya menurun, pada hari ini saya bermaksud mengajukan cuti berbayar.",
+      "situation": "Situasi: Mengajukan cuti sakit hari ini kepada atasan karena kondisi badan tiba-tiba menurun drastis.",
+      "chunks": [
+        {
+          "textKanji": "体調を崩してしまいましたため、",
+          "textKana": "たいちょうをくずしてしまいましたため、",
+          "role": "CONJUNCTIVE",
+          "hint": "karena kondisi fisik saya menurun,"
+        },
+        {
+          "textKanji": "本日は有給休暇を",
+          "textKana": "ほんじつはゆうきゅうきゅうかを",
+          "role": "OBJECT_NOUN",
+          "hint": "pada hari ini cuti berbayar (objek)"
+        },
+        {
+          "textKanji": "いただきたく存じます。",
+          "textKana": "いただきたくぞんじます。",
+          "role": "PREDICATE_VERB",
+          "hint": "saya bermaksud meminta izin."
+        }
+      ]
+    },
+    {
+      "orderIndex": 38,
+      "sentenceJa": "システムの{不具合|ふぐあい}につきまして、{原因|げんいん}と{対策|たいさく}を{早急|さっきゅう}に{調査|ちょうさ}いたします。",
+      "sentenceKana": "しすてむのふぐあいにつきまして、げんいんとたいさくをさっきゅうにちょうさいたします。",
+      "sentenceRomaji": "Shisutemu no fuguai ni tsukimashite, gen'in to taisaku o sakkyuu ni chousa itashimasu.",
+      "translationId": "Mengenai kendala malafungsi pada sistem, kami akan segera menyelidiki penyebab beserta langkah solusinya.",
+      "situation": "Situasi: Berjanji akan segera menyelidiki penyebab dan solusi gangguan kendala server sistem.",
+      "chunks": [
+        {
+          "textKanji": "システムの不具合につきまして、",
+          "textKana": "しすてむのふぐあいにつきまして、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "mengenai kendala error pada sistem,"
+        },
+        {
+          "textKanji": "原因と対策を早急に",
+          "textKana": "げんいんとたいさくをさっきゅうに",
+          "role": "OBJECT_NOUN",
+          "hint": "penyebab beserta langkah solusi dengan sigap"
+        },
+        {
+          "textKanji": "調査いたします。",
+          "textKana": "ちょうさいたします。",
+          "role": "PREDICATE_VERB",
+          "hint": "akan kami selidiki."
+        }
+      ]
+    },
+    {
+      "orderIndex": 39,
+      "sentenceJa": "{仕様|しよう}{変更|へんこう}により、スケジュールの{再調整|さいちょうせい}が{必要|ひつよう}となりました。",
+      "sentenceKana": "しようへんこうにより、すけじゅーるのさいちょうせいがひつようとなりました。",
+      "sentenceRomaji": "Shiyouhenkou ni yori, sukejuuru no saichousei ga hitsuyou to narimashita.",
+      "translationId": "Akibat perubahan spesifikasi, penyesuaian ulang jadwal menjadi perlu dilakukan.",
+      "situation": "Situasi: Melaporkan bahwa jadwal perlu disusun ulang akibat perubahan spesifikasi mendadak dari klien.",
+      "chunks": [
+        {
+          "textKanji": "仕様変更により、",
+          "textKana": "しようへんこうにより、",
+          "role": "CONJUNCTIVE",
+          "hint": "akibat adanya perubahan spesifikasi,"
+        },
+        {
+          "textKanji": "スケジュールの再調整が",
+          "textKana": "すけじゅーるのさいちょうせいが",
+          "role": "TOPIC_SUBJECT",
+          "hint": "penjadwalan ulang jadwal kerja"
+        },
+        {
+          "textKanji": "必要となりました。",
+          "textKana": "ひつようとなりました。",
+          "role": "PREDICATE_VERB",
+          "hint": "menjadi diperlukan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 40,
+      "sentenceJa": "この{案件|あんけん}の{最終|さいしゅう}{決定|けってい}は、どなたにお{伺|うかが}いすればよろしいでしょうか？",
+      "sentenceKana": "このあんけんのさいしゅうけっていは、どなたにおうかがいすればよろしいでしょうか？",
+      "sentenceRomaji": "Kono anken no saishuu kettei wa, donata ni oukagai sureba yoroshii deshou ka ？",
+      "translationId": "Mengenai keputusan final proyek ini, kepada siapakah sebaiknya saya meminta arahan?",
+      "situation": "Situasi: Menanyakan kepada rekan kerja siapa pihak pemegang wewenang keputusan akhir proyek ini.",
+      "chunks": [
+        {
+          "textKanji": "この案件の最終決定は、",
+          "textKana": "このあんけんのさいしゅうけっていは、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "keputusan akhir dari proyek ini,"
+        },
+        {
+          "textKanji": "どなたにお伺いすれば",
+          "textKana": "どなたにおうかがいすれば",
+          "role": "TIME_PLACE",
+          "hint": "kepada siapakah sebaiknya bertanya"
+        },
+        {
+          "textKanji": "よろしいでしょうか？",
+          "textKana": "よろしいでしょうか？",
+          "role": "PREDICATE_VERB",
+          "hint": "apakah diizinkan / diperkenankan?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 41,
+      "sentenceJa": "{部長|ぶちょう}にご{確認|かくにん}いただきたい{申請書|しんせいしょ}が、{手元|てもと}にございます。",
+      "sentenceKana": "ぶちょうにごかくにんいただきたいしんせいしょが、てもとにございます。",
+      "sentenceRomaji": "Buchou ni gokakunin itadakitai shinseisho ga, temoto ni gozaimasu.",
+      "translationId": "Ada formulir permohonan yang ingin kami mintakan pemeriksaan Bapak Manajer di tangan saya.",
+      "situation": "Situasi: Memberitahukan bahwa ada berkas formulir permohonan yang perlu diverifikasi oleh kepala bagian.",
+      "chunks": [
+        {
+          "textKanji": "部長にご確認いただきたい",
+          "textKana": "ぶちょうにごかくにんいただきたい",
+          "role": "TOPIC_SUBJECT",
+          "hint": "yang ingin dimintakan persetujuan Manajer"
+        },
+        {
+          "textKanji": "申請書が、手元に",
+          "textKana": "しんせいしょが、てもとに",
+          "role": "TIME_PLACE",
+          "hint": "formulir pengajuan, di tangan saya"
+        },
+        {
+          "textKanji": "ございます。",
+          "textKana": "ございます。",
+          "role": "PREDICATE_VERB",
+          "hint": "ada / tersedia."
+        }
+      ]
+    },
+    {
+      "orderIndex": 42,
+      "sentenceJa": "{午後|ごご}からの{資料|しりょう}の{印刷|いんさつ}を、お手伝いさせていただきましょうか？",
+      "sentenceKana": "ごごからのしりょうのいんさつを、おてつだいさせていただきましょうか？",
+      "sentenceRomaji": "Gogo kara no shiryou no insatsu o, otetsudai saseteitadakimashou ka ？",
+      "translationId": "Untuk pencetakan dokumen presentasi siang nanti, apakah boleh saya bantu?",
+      "situation": "Situasi: Menawarkan bantuan untuk mencetak materi presentasi yang akan digunakan siang nanti.",
+      "chunks": [
+        {
+          "textKanji": "午後からの資料の印刷を、",
+          "textKana": "ごごからのしりょうのいんさつを、",
+          "role": "OBJECT_NOUN",
+          "hint": "pencetakan dokumen untuk siang nanti (objek),"
+        },
+        {
+          "textKanji": "お手伝いさせて",
+          "textKana": "おてつだいさせて",
+          "role": "TIME_PLACE",
+          "hint": "membantu mengerjakannya"
+        },
+        {
+          "textKanji": "いただきましょうか？",
+          "textKana": "いただきましょうか？",
+          "role": "PREDICATE_VERB",
+          "hint": "apakah boleh saya bantu?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 43,
+      "sentenceJa": "{明日|あす}の{定例|ていれい}ミーティングは、{午前|ごぜん}{十時|じゅうじ}から{第二|だいに}{会議室|かいぎしつ}にて{開催|かいさい}いたします。",
+      "sentenceKana": "あすのていれいみーてぃんぐは、ごぜんじゅうじからだいにかいぎしつにてかいさいいたします。",
+      "sentenceRomaji": "Asu no teirei miitingu wa, gozen juuji kara daini kaigishitsu nite kaisai itashimasu.",
+      "translationId": "Rapat rutin besok akan diselenggarakan di Ruang Rapat 2 mulai pukul sepuluh pagi.",
+      "situation": "Situasi: Mengumumkan waktu dan lokasi ruang rapat untuk pertemuan rutin esok hari.",
+      "chunks": [
+        {
+          "textKanji": "明日の定例ミーティングは、",
+          "textKana": "あすのていれいみーてぃんぐは、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "rapat rutin esok hari,"
+        },
+        {
+          "textKanji": "午前十時から第二会議室にて",
+          "textKana": "ごぜんじゅうじからだいにかいぎしつにて",
+          "role": "TIME_PLACE",
+          "hint": "mulai pukul 10:00 pagi di Ruang Rapat 2"
+        },
+        {
+          "textKanji": "開催いたします。",
+          "textKana": "かいさいいたします。",
+          "role": "PREDICATE_VERB",
+          "hint": "akan diselenggarakan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 44,
+      "sentenceJa": "{業務|ぎょうむ}の{引|ひ}き{継|つ}ぎ{資料|しりょう}を、まとめましたのでご{一読|いちどく}ください。",
+      "sentenceKana": "ぎょうむのひきつぎしりょうを、まとめましたのでごいちどくください。",
+      "sentenceRomaji": "Gyoumu no hikitsugi shiryou o, matamemashita node goichidoku kudasai.",
+      "translationId": "Karena berkas serah terima tugas pekerjaan telah saya rangkum, mohon untuk dibaca sekilas.",
+      "situation": "Situasi: Mempersilakan rekan kerja membaca rangkuman berkas serah terima tugas pekerjaan.",
+      "chunks": [
+        {
+          "textKanji": "業務の引き継ぎ資料を、",
+          "textKana": "ぎょうむのひきつぎしりょうを、",
+          "role": "OBJECT_NOUN",
+          "hint": "dokumen serah terima tugas pekerjaan (objek),"
+        },
+        {
+          "textKanji": "まとめましたので",
+          "textKana": "まとめましたので",
+          "role": "CONJUNCTIVE",
+          "hint": "karena telah saya rangkumkan,"
+        },
+        {
+          "textKanji": "ご一読ください。",
+          "textKana": "ごいちどくください。",
+          "role": "PREDICATE_VERB",
+          "hint": "mohon untuk dibaca sekilas."
+        }
+      ]
+    },
+    {
+      "orderIndex": 45,
+      "sentenceJa": "{私|わたし}の{認識|にんしき}に{誤|あやま}りがございましたら、ご{指摘|してき}いただけますと{幸|さいわ}いです。",
+      "sentenceKana": "わたしのにんしきにあやまりがございましたら、ごしてきいただけますとさいわいです。",
+      "sentenceRomaji": "Watashi no ninshiki ni ayamari ga gozaimashitara, goshiteki itadakemasu to saiwai desu.",
+      "translationId": "Apabila terdapat kekeliruan dalam pemahaman saya, kami sangat berterima kasih jika Anda berkenan menegurnya.",
+      "situation": "Situasi: Meminta rekan kerja atau atasan mengoreksi tanpa sungkan jika pemahaman kita ada kekeliruan.",
+      "chunks": [
+        {
+          "textKanji": "私の認識に誤りがございましたら、",
+          "textKana": "わたしのにんしきにあやまりがございましたら、",
+          "role": "CONJUNCTIVE",
+          "hint": "apabila ada kekeliruan dalam pemahaman saya,"
+        },
+        {
+          "textKanji": "ご指摘いただけますと",
+          "textKana": "ごしてきいただけますと",
+          "role": "TIME_PLACE",
+          "hint": "apabila berkenan memberi teguran koreksi"
+        },
+        {
+          "textKanji": "幸いです。",
+          "textKana": "さいわいです。",
+          "role": "PREDICATE_VERB",
+          "hint": "kami akan sangat berbahagia / berterima kasih."
+        }
+      ]
+    },
+    {
+      "orderIndex": 46,
+      "sentenceJa": "{専門家|せんもんか}の{意見|いけん}を{仰|あお}ぐため、ヒアリングの{機会|きかい}を{設|もう}けたいと{思|おも}います。",
+      "sentenceKana": "せんもんかのいけんをあおぐため、ひありんぐのきかいをもうけたいとおもいます。",
+      "sentenceRomaji": "Semmonka no iken o aogu tame, hiaringu no kikai o mouketai to omoimasu.",
+      "translationId": "Guna memohon pendapat dari tenaga ahli pakar, kami bermaksud mengadakan kesempatan wawancara masukan.",
+      "situation": "Situasi: Berencana mengagendakan sesi dengar pendapat untuk meminta masukan dari pakar eksternal.",
+      "chunks": [
+        {
+          "textKanji": "専門家の意見を仰ぐため、",
+          "textKana": "せんもんかのいけんをあおぐため、",
+          "role": "CONJUNCTIVE",
+          "hint": "guna memohon pendapat dari tenaga ahli pakar,"
+        },
+        {
+          "textKanji": "ヒアリングの機会を",
+          "textKana": "ひありんぐのきかいを",
+          "role": "OBJECT_NOUN",
+          "hint": "kesempatan wawancara dengar pendapat (objek)"
+        },
+        {
+          "textKanji": "設けたいと思います。",
+          "textKana": "もうけたいとおもいます。",
+          "role": "PREDICATE_VERB",
+          "hint": "bermaksud kami selenggarakan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 47,
+      "sentenceJa": "いただいたご{意見|いけん}を{踏|ふ}まえ、デザイン{案|あん}を{早急|さっきゅう}に{修正|しゅうせい}いたします。",
+      "sentenceKana": "いただいたごいけんをふまえ、でざいんあんをさっきゅうにしゅうせいいたします。",
+      "sentenceRomaji": "Itadaita goiken o fumae, dezain'an o sakkyuu ni shuusei itashimasu.",
+      "translationId": "Berdasarkan masukan pendapat yang telah diberikan, kami akan segera merevisi draf desain tersebut.",
+      "situation": "Situasi: Berjanji merevisi draf desain secara sigap berlandaskan masukan dari klien.",
+      "chunks": [
+        {
+          "textKanji": "いただいたご意見を踏まえ、",
+          "textKana": "いただいたごいけんをふまえ、",
+          "role": "CONJUNCTIVE",
+          "hint": "berdasarkan masukan pendapat yang diberikan,"
+        },
+        {
+          "textKanji": "デザイン案を早急に",
+          "textKana": "でざいんあんをさっきゅうに",
+          "role": "OBJECT_NOUN",
+          "hint": "draf desain secara sigap"
+        },
+        {
+          "textKanji": "修正いたします。",
+          "textKana": "しゅうせいいたします。",
+          "role": "PREDICATE_VERB",
+          "hint": "akan kami revisi."
+        }
+      ]
+    },
+    {
+      "orderIndex": 48,
+      "sentenceJa": "{本件|ほんけん}の{最終|さいしゅう}{報告書|ほうこくしょ}は、{明日|あす}の{夕方|ゆうがた}までに{提出|ていしゅつ}いたします。",
+      "sentenceKana": "ほんけんのさいしゅうほうこくしょは、あすのゆうがたまでにていしゅついたします。",
+      "sentenceRomaji": "Honken no saishuu houkokusho wa, asu no yuugata made ni teishutsu itashimasu.",
+      "translationId": "Mengenai laporan akhir perkara ini, akan kami serahkan paling lambat besok petang.",
+      "situation": "Situasi: Menjanjikan bahwa laporan akhir perkara ini akan diserahkan sebelum petang esok hari.",
+      "chunks": [
+        {
+          "textKanji": "本件の最終報告書は、",
+          "textKana": "ほんけんのさいしゅうほうこくしょは、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "laporan akhir mengenai perkara ini,"
+        },
+        {
+          "textKanji": "明日の夕方までに",
+          "textKana": "あすのゆうがたまでに",
+          "role": "TIME_PLACE",
+          "hint": "paling lambat besok petang"
+        },
+        {
+          "textKanji": "提出いたします。",
+          "textKana": "ていしゅついたします。",
+          "role": "PREDICATE_VERB",
+          "hint": "akan kami serahkan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 49,
+      "sentenceJa": "{当方|とうほう}の{手違|てちが}いにより、ご{迷惑|めいわく}をおかけしたことを{深|ふか}くお{詫|わ}び{申|もう}し{上|あ}げます。",
+      "sentenceKana": "とうほうのてちがいにより、ごめいわくをおかけしたことをふかくおわびもうしあげます。",
+      "sentenceRomaji": "Touhou no techigai ni yori, gomeiwaku o okakeshita koto o fukaku owabi moushiagemasu.",
+      "translationId": "Akibat kekeliruan dari pihak kami, kami memohon maaf yang sebesar-besarnya atas segala kesulitan yang ditimbulkan.",
+      "situation": "Situasi: Memohon maaf sedalam-dalamnya atas kekeliruan fatal dari pihak internal perusahaan.",
+      "chunks": [
+        {
+          "textKanji": "当方の手違いにより、",
+          "textKana": "とうほうのてちがいにより、",
+          "role": "CONJUNCTIVE",
+          "hint": "akibat kelalaian dari pihak kami,"
+        },
+        {
+          "textKanji": "ご迷惑をおかけしたことを",
+          "textKana": "ごめいわくをおかけしたことを",
+          "role": "OBJECT_NOUN",
+          "hint": "atas kerepotan yang ditimbulkan (objek)"
+        },
+        {
+          "textKanji": "深くお詫び申し上げます。",
+          "textKana": "ふかくおわびもうしあげます。",
+          "role": "PREDICATE_VERB",
+          "hint": "kami memohon maaf sedalam-dalamnya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 50,
+      "sentenceJa": "{再発|さいはつ}{防止|ぼうし}のため、{社内|しゃない}の{確認|かくにん}{体制|たいせい}を{徹底|てってい}いたします。",
+      "sentenceKana": "さいはつぼうしのため、しゃないのかくにんたいせいをてっていいたします。",
+      "sentenceRomaji": "Saihatsuboushi no tame, shanai no kakunin taisei o tettei itashimasu.",
+      "translationId": "Demi mencegah terulangnya kejadian serupa, kami akan memperketat dan menegakkan sistem verifikasi di internal perusahaan.",
+      "situation": "Situasi: Berkomitmen memperketat sistem verifikasi internal agar kelalaian serupa tidak terulang kembali.",
+      "chunks": [
+        {
+          "textKanji": "再発防止のため、",
+          "textKana": "さいはつぼうしのため、",
+          "role": "CONJUNCTIVE",
+          "hint": "demi mencegah terulangnya kesalahan serupa,"
+        },
+        {
+          "textKanji": "社内の確認体制を",
+          "textKana": "しゃないのかくにんたいせいを",
+          "role": "OBJECT_NOUN",
+          "hint": "sistem verifikasi internal kantor (objek)"
+        },
+        {
+          "textKanji": "徹底いたします。",
+          "textKana": "てっていいたします。",
+          "role": "PREDICATE_VERB",
+          "hint": "akan kami tegakkan dengan tuntas."
+        }
+      ]
+    },
+    {
+      "orderIndex": 51,
+      "sentenceJa": "こちらの{都合|つごう}で{恐縮|きょうしゅく}ですが、ご{理解|りかい}とご{協力|きょうりょく}をお{願|ねが}いいたします。",
+      "sentenceKana": "こちらのつごうできょうしゅくですが、ごりかいとごきょうりょくをおねがいいたします。",
+      "sentenceRomaji": "Kochira no tsugou de kyoushuku desu ga, gorikai to gokyouryoku o onegai itashimasu.",
+      "translationId": "Mohon maaf atas alasan kenyamanan pihak kami, namun kami sangat memohon pengertian dan kerja samanya.",
+      "situation": "Situasi: Memohon kemurahan hati klien untuk memahami dan bekerja sama di tengah keterbatasan perusahaan.",
+      "chunks": [
+        {
+          "textKanji": "こちらの都合で恐縮ですが、",
+          "textKana": "こちらのつごうできょうしゅくですが、",
+          "role": "CONJUNCTIVE",
+          "hint": "atas alasan kenyamanan pihak kami mohon maaf,"
+        },
+        {
+          "textKanji": "ご理解とご協力を",
+          "textKana": "ごりかいとごきょうりょくを",
+          "role": "OBJECT_NOUN",
+          "hint": "pengertian dan kerja sama Anda (objek)"
+        },
+        {
+          "textKanji": "お願いいたします。",
+          "textKana": "おねがいいたします。",
+          "role": "PREDICATE_VERB",
+          "hint": "kami mohonkan dengan hormat."
+        }
+      ]
+    },
+    {
+      "orderIndex": 52,
+      "sentenceJa": "{前向|まえむ}きにご{検討|けんとう}いただけますと、{大変|たいへん}ありがたく{存|ぞん}じます。",
+      "sentenceKana": "まえむきにごけんとういただけますと、たいへんありがたくぞんじます。",
+      "sentenceRomaji": "Maemuki ni gokentou itadakemasu to, taihen arigataku zonjimasu.",
+      "translationId": "Apabila Anda berkenan mempertimbangkannya secara positif, kami akan merasa sangat berterima kasih.",
+      "situation": "Situasi: Mengungkapkan rasa syukur mendalam apabila mitra berkenan mempertimbangkan proposal secara positif.",
+      "chunks": [
+        {
+          "textKanji": "前向きにご検討いただけますと、",
+          "textKana": "まえむきにごけんとういただけますと、",
+          "role": "CONJUNCTIVE",
+          "hint": "apabila berkenan mempertimbangkannya secara positif,"
+        },
+        {
+          "textKanji": "大変",
+          "textKana": "たいへん",
+          "role": "TIME_PLACE",
+          "hint": "amat / sangat"
+        },
+        {
+          "textKanji": "ありがたく存じます。",
+          "textKana": "ありがたくぞんじます。",
+          "role": "PREDICATE_VERB",
+          "hint": "kami akan sangat bersyukur / berterima kasih."
+        }
+      ]
+    },
+    {
+      "orderIndex": 53,
+      "sentenceJa": "{遠方|えんぽう}よりご{足労|そくろう}いただき、{誠|まこと}にありがとうございました。",
+      "sentenceKana": "えんぽうよりごそくろういただき、まことにありがとうございました。",
+      "sentenceRomaji": "Empou yori gosokurou itadaki, makoto ni arigatou gozaimashita.",
+      "translationId": "Terima kasih yang sebesar-besarnya Anda telah berkenan repot-repot menempuh perjalanan jauh ke tempat kami.",
+      "situation": "Situasi: Mengucapkan terima kasih atas kesediaan mitra datang berkunjung dari tempat yang jauh.",
+      "chunks": [
+        {
+          "textKanji": "遠方より",
+          "textKana": "えんぽうより",
+          "role": "TIME_PLACE",
+          "hint": "dari tempat yang jauh"
+        },
+        {
+          "textKanji": "ご足労いただき、",
+          "textKana": "ごそくろういただき、",
+          "role": "CONJUNCTIVE",
+          "hint": "telah berkenan repot-repot datang,"
+        },
+        {
+          "textKanji": "誠にありがとうございました。",
+          "textKana": "まことにありがとうございました。",
+          "role": "PREDICATE_VERB",
+          "hint": "terima kasih yang sebesar-besarnya."
+        }
+      ]
+    },
+    {
+      "orderIndex": 54,
+      "sentenceJa": "{冷|さ}めてしまいましたので、お{茶|ちゃ}のおかわりをお{持|も}ちいたしましょうか？",
+      "sentenceKana": "さめてしまいましたので、おちゃのおかわりをおもちいたしましょうか？",
+      "sentenceRomaji": "Sameteshimaimashita node, ocha no okawari o omochi itashimashou ka ？",
+      "translationId": "Karena sudah menjadi dingin, apakah berkenan saya bawakan pengganti teh yang baru?",
+      "situation": "Situasi: Menawarkan minuman teh pengganti karena teh tamu di meja sudah mendingin.",
+      "chunks": [
+        {
+          "textKanji": "冷めてしまいましたので、",
+          "textKana": "さめてしまいましたので、",
+          "role": "CONJUNCTIVE",
+          "hint": "karena minumannya sudah mendingin,"
+        },
+        {
+          "textKanji": "お茶のおかわりを",
+          "textKana": "おちゃのおかわりを",
+          "role": "OBJECT_NOUN",
+          "hint": "minuman teh tambahan pengganti (objek)"
+        },
+        {
+          "textKanji": "お持ちいたしましょうか？",
+          "textKana": "おもちいたしましょうか？",
+          "role": "PREDICATE_VERB",
+          "hint": "apakah berkenan saya bawakan?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 55,
+      "sentenceJa": "エレベーターホールまで、{私|わたくし}がお{見送|みおく}りさせていただきます。",
+      "sentenceKana": "えれべーたーほーるまで、わたくしがおみおくりさせていただきます。",
+      "sentenceRomaji": "Erebeetaahooru made, watakushi ga omiokuri saseteitadakimasu.",
+      "translationId": "Sampai ke area lorong lobi lift, izinkan saya yang mengantarkan kepulangan Anda.",
+      "situation": "Situasi: Menyatakan akan mengantar tamu kehormatan sampai ke depan lorong lift kantor.",
+      "chunks": [
+        {
+          "textKanji": "エレベーターホールまで、",
+          "textKana": "えれべーたーほーるまで、",
+          "role": "TIME_PLACE",
+          "hint": "sampai ke area lobi lift,"
+        },
+        {
+          "textKanji": "私がお見送り",
+          "textKana": "わたくしがおみおくり",
+          "role": "TOPIC_SUBJECT",
+          "hint": "saya yang mengantarkan Anda"
+        },
+        {
+          "textKanji": "させていただきます。",
+          "textKana": "させていただきます。",
+          "role": "PREDICATE_VERB",
+          "hint": "izin kami lakukan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 56,
+      "sentenceJa": "{雨脚|あまあし}が{強|つよ}くなってまいりましたので、どうぞお{気|き}をつけてお{帰|かえ}りください。",
+      "sentenceKana": "あまあしがつよくなってまいりましたので、どうぞおきをつけておかえりください。",
+      "sentenceRomaji": "Amaashi ga tsuyoku nattemairimashita node, douzo okio tsukete okaeri kudasai.",
+      "translationId": "Karena curah hujan semakin lebat, silakan berhati-hati dalam perjalanan pulang Anda.",
+      "situation": "Situasi: Mengingatkan tamu agar berhati-hati melangkah pulang karena hujan di luar semakin deras.",
+      "chunks": [
+        {
+          "textKanji": "雨脚が強くなってまいりましたので、",
+          "textKana": "あまあしがつよくなってまいりましたので、",
+          "role": "CONJUNCTIVE",
+          "hint": "karena curah hujan semakin lebat,"
+        },
+        {
+          "textKanji": "どうぞお気をつけて",
+          "textKana": "どうぞおきをつけて",
+          "role": "TIME_PLACE",
+          "hint": "silakan berhati-hati dan"
+        },
+        {
+          "textKanji": "お帰りください。",
+          "textKana": "おかえりください。",
+          "role": "PREDICATE_VERB",
+          "hint": "selamat pulang dalam perjalanan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 57,
+      "sentenceJa": "{誠|まこと}に{心苦|こころぐる}しい{限|かぎ}りですが、{今回|こんかい}は見{送|おく}らせていただきます。",
+      "sentenceKana": "まことにこころぐるしいかぎりですが、こんかいはみおくらせていただきます。",
+      "sentenceRomaji": "Makoto ni kokorogurushii kagiri desu ga, konkai wa miokuraseteitadakimasu.",
+      "translationId": "Sungguh ini sangat memberatkan hati kami, namun untuk kesempatan kali ini dengan berat hati kami izin melewatkannya.",
+      "situation": "Situasi: Menolak tawaran kerja sama dengan amat halus dan penuh rasa hormat penyesalan.",
+      "chunks": [
+        {
+          "textKanji": "誠に心苦しい限りですが、",
+          "textKana": "まことにこころぐるしいかぎりですが、",
+          "role": "CONJUNCTIVE",
+          "hint": "sungguh ini amat memberatkan hati kami tapi,"
+        },
+        {
+          "textKanji": "今回は",
+          "textKana": "こんかいは",
+          "role": "TIME_PLACE",
+          "hint": "untuk kali ini"
+        },
+        {
+          "textKanji": "見送らせていただきます。",
+          "textKana": "みおくらせていただきます。",
+          "role": "PREDICATE_VERB",
+          "hint": "kami izin melewatkannya / menolak halus."
+        }
+      ]
+    },
+    {
+      "orderIndex": 58,
+      "sentenceJa": "ご{提示|ていじ}いただいた{条件|じょうけん}は、{社内|しゃない}に{持|も}ち{帰|かえ}って{協議|きょうぎ}いたします。",
+      "sentenceKana": "ごていじいただいたじょうけんは、しゃないにもちかえってきょうぎいたします。",
+      "sentenceRomaji": "Goteiji itadaita jouken wa, shanai ni mochikaette kyougi itashimasu.",
+      "translationId": "Kondisi persyaratan yang telah Anda ajukan, akan kami bawa kembali ke internal kantor untuk dimusyawarahkan.",
+      "situation": "Situasi: Membawa pulang poin persyaratan yang diajukan untuk dirapatkan secara positif di internal perusahaan.",
+      "chunks": [
+        {
+          "textKanji": "ご提示いただいた条件は、",
+          "textKana": "ごていじいただいたじょうけんは、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "kondisi persyaratan yang Anda ajukan,"
+        },
+        {
+          "textKanji": "社内に持ち帰って",
+          "textKana": "しゃないにもちかえって",
+          "role": "TIME_PLACE",
+          "hint": "dibawa kembali ke internal kantor dan"
+        },
+        {
+          "textKanji": "協議いたします。",
+          "textKana": "きょうぎいたします。",
+          "role": "PREDICATE_VERB",
+          "hint": "akan kami musyawarahkan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 59,
+      "sentenceJa": "{契約|けいやく}の{締結|ていけつ}に{向|む}けて、リーガルチェックを{進|すす}めております。",
+      "sentenceKana": "けいやくのていけつにむけて、りーがるちぇっくをすすめております。",
+      "sentenceRomaji": "Keiyaku no teiketsu ni mukete, riigaruchekku o susumeteorimasu.",
+      "translationId": "Menjelang penandatanganan kesepakatan kontrak, kami sedang menjalankan telaah hukum (legal check).",
+      "situation": "Situasi: Mengabarkan bahwa proses telaah hukum bersama tim penasihat hukum sedang berlangsung.",
+      "chunks": [
+        {
+          "textKanji": "契約の締結に向けて、",
+          "textKana": "けいやくのていけつにむけて、",
+          "role": "TIME_PLACE",
+          "hint": "menjelang penandatanganan kesepakatan kontrak,"
+        },
+        {
+          "textKanji": "リーガルチェックを",
+          "textKana": "りーがるちぇっくを",
+          "role": "OBJECT_NOUN",
+          "hint": "telaah hukum / legal check (objek)"
+        },
+        {
+          "textKanji": "進めております。",
+          "textKana": "すすめております。",
+          "role": "PREDICATE_VERB",
+          "hint": "sedang kami jalankan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 60,
+      "sentenceJa": "いただいた{貴重|きちょう}なご{意見|いけん}は、サービスの{改善|かいぜん}に{活|い}かしてまいります。",
+      "sentenceKana": "いただいたきちょうなごいけんは、さーびすのかいぜんにいかしてまいります。",
+      "sentenceRomaji": "Itadaita kichou na goiken wa, saabisu no kaizen ni ikashitemairimasu.",
+      "translationId": "Pendapat berharga yang telah kami terima, pasti akan kami manfaatkan untuk perbaikan mutu layanan kami.",
+      "situation": "Situasi: Berkomitmen memanfaatkan masukan berharga dari klien demi penyempurnaan layanan di masa depan.",
+      "chunks": [
+        {
+          "textKanji": "いただいた貴重なご意見は、",
+          "textKana": "いただいたきちょうなごいけんは、",
+          "role": "TOPIC_SUBJECT",
+          "hint": "pendapat berharga yang telah kami terima,"
+        },
+        {
+          "textKanji": "サービスの改善に",
+          "textKana": "さーびすのかいぜんに",
+          "role": "TIME_PLACE",
+          "hint": "pada perbaikan mutu layanan"
+        },
+        {
+          "textKanji": "活かしてまいります。",
+          "textKana": "いかしてまいります。",
+          "role": "PREDICATE_VERB",
+          "hint": "pasti akan kami manfaatkan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 61,
+      "sentenceJa": "{今年度|こんねんど}の{目標|もくひょう}を{達成|たっせい}でき、{心|こころ}より{感謝|かんしゃ}{申|もう}し{上|あ}げます。",
+      "sentenceKana": "こんねんどのもくひょうをたっせいでき、こころよりかんしゃもうしあげます。",
+      "sentenceRomaji": "Konnendo no mokuhyou o tassei deki, kokoro yori kansha moushiagemasu.",
+      "translationId": "Berkat berhasil tercapainya target kerja tahun buku ini, dari lubuk hati terdalam kami menyampaikan rasa terima kasih.",
+      "situation": "Situasi: Mengucapkan terima kasih mendalam atas tercapainya target penjualan tahun fiskal ini bersama tim.",
+      "chunks": [
+        {
+          "textKanji": "今年度の目標を達成でき、",
+          "textKana": "こんねんどのもくひょうをたっせいでき、",
+          "role": "CONJUNCTIVE",
+          "hint": "berhasil meraih target tahun buku ini dan,"
+        },
+        {
+          "textKanji": "心より感謝",
+          "textKana": "こころよりかんしゃ",
+          "role": "TIME_PLACE",
+          "hint": "rasa terima kasih dari lubuk hati terdalam"
+        },
+        {
+          "textKanji": "申し上げます。",
+          "textKana": "もうしあげます。",
+          "role": "PREDICATE_VERB",
+          "hint": "kami sampaikan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 62,
+      "sentenceJa": "{勝手|かって}ながら、{弊社|へいしゃ}は{来週|らいしゅう}{月曜日|げつようび}を{夏季|かき}{休業|きゅうぎょう}といたします。",
+      "sentenceKana": "かってながら、へいしゃはらいしゅうげつようびをかききゅうぎょうといたします。",
+      "sentenceRomaji": "Katte nagara, heisha wa raishuu getsuyoubi o kaki kyuugyou to itashimasu.",
+      "translationId": "Mohon maaf atas ketidaknyamanannya, kantor kami akan menetapkan hari Senin depan sebagai libur musim panas.",
+      "situation": "Situasi: Memberitahukan bahwa perusahaan akan mengambil libur musim panas pada hari Senin pekan depan.",
+      "chunks": [
+        {
+          "textKanji": "勝手ながら、",
+          "textKana": "かってながら、",
+          "role": "CONJUNCTIVE",
+          "hint": "mohon maaf atas ketidaknyamanannya,"
+        },
+        {
+          "textKanji": "弊社は来週月曜日を",
+          "textKana": "へいしゃはらいしゅうげつようびを",
+          "role": "TOPIC_SUBJECT",
+          "hint": "perusahaan kami pada hari Senin depan"
+        },
+        {
+          "textKanji": "夏季休業といたします。",
+          "textKana": "かききゅうぎょうといたします。",
+          "role": "PREDICATE_VERB",
+          "hint": "menetapkan sebagai libur musim panas."
+        }
+      ]
+    },
+    {
+      "orderIndex": 63,
+      "sentenceJa": "{長年|ながねん}にわたるご{愛顧|あいこ}に、{深|ふか}く{感謝|かんしゃ}の{意|い}を{表|ひょう}します。",
+      "sentenceKana": "ながねんにわたるごあいこに、ふかくかんしゃのいをひょうします。",
+      "sentenceRomaji": "Naganen ni wataru goaiko ni, fukaku kansha no i o hyoushimasu.",
+      "translationId": "Atas naungan dan dukungan setia Anda selama bertahun-tahun, kami menyampaikan rasa terima kasih yang mendalam.",
+      "situation": "Situasi: Mengungkapkan rasa terima kasih mendalam atas dukungan dan naungan selama bertahun-tahun.",
+      "chunks": [
+        {
+          "textKanji": "長年にわたるご愛顧に、",
+          "textKana": "ながねんにわたるごあいこに、",
+          "role": "TIME_PLACE",
+          "hint": "atas naungan dan dukungan setia bertahun-tahun,"
+        },
+        {
+          "textKanji": "深く感謝の意を",
+          "textKana": "ふかくかんしゃのいを",
+          "role": "OBJECT_NOUN",
+          "hint": "rasa terima kasih yang mendalam (objek)"
+        },
+        {
+          "textKanji": "表します。",
+          "textKana": "ひょうします。",
+          "role": "PREDICATE_VERB",
+          "hint": "kami nyatakan."
+        }
+      ]
+    },
+    {
+      "orderIndex": 64,
+      "sentenceJa": "{引|ひ}き{続|つづ}きご{指導|しどう}ご{鞭撻|べんたつ}のほど、よろしくお{願|ねが}い{申|もう}し{上|あ}げます。",
+      "sentenceKana": "ひきつづきごしどうごべんたつのほど、よろしくおねがいもうしあげます。",
+      "sentenceRomaji": "Hikitsuzuki goshidou gobentatsu no hodo, yoroshiku onegai moushiagemasu.",
+      "translationId": "Secara berkesinambungan kami memohon bimbingan dan arahan kiranya dari Anda ke depannya.",
+      "situation": "Situasi: Memohon bimbingan dan arahan secara berkelanjutan di masa-masa mendatang.",
+      "chunks": [
+        {
+          "textKanji": "引き続き",
+          "textKana": "ひきつづき",
+          "role": "TIME_PLACE",
+          "hint": "secara berkesinambungan"
+        },
+        {
+          "textKanji": "ご指導ご鞭撻のほど、",
+          "textKana": "ごしどうごべんたつのほど、",
+          "role": "OBJECT_NOUN",
+          "hint": "bimbingan dan arahan Anda,"
+        },
+        {
+          "textKanji": "よろしくお願い申し上げます。",
+          "textKana": "よろしくおねがいもうしあげます。",
+          "role": "PREDICATE_VERB",
+          "hint": "kami memohon kiranya dari Anda."
+        }
+      ]
+    }
+  ]
+}

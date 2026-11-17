@@ -2,17 +2,10 @@ package com.obenkyou.pro.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,15 +22,16 @@ import com.obenkyou.pro.domain.engine.SentenceChunk
 
 /**
  * Komponen blok Lego 3D taktil dengan pewarnaan peran sintaktis (Kumi-tate).
- * Memiliki aksen stud Lego di bagian atas, bevel highlight, dan alas tebal 3D.
+ * Memiliki alas tebal 3D, bevel highlight permukaan, dan respon sentuh mekanis.
  */
 @Composable
 fun LegoTile(
     chunk: SentenceChunk,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    useKanji: Boolean = false,
-    isEnabled: Boolean = true
+    useKanji: Boolean = true,
+    isEnabled: Boolean = true,
+    onLongClick: (() -> Unit)? = null
 ) {
     val baseColor = chunk.role.color
     val darkEdgeColor = chunk.role.darkBorderColor
@@ -45,50 +39,33 @@ fun LegoTile(
 
     Box(
         modifier = modifier
-            .bounceClick(scaleDown = 0.92f, enabled = isEnabled, onClick = onClick)
+            .bounceClick(
+                scaleDown = 0.90f,
+                enabled = isEnabled,
+                longClickEnabled = onLongClick != null,
+                onLongClick = onLongClick,
+                onClick = onClick
+            )
             .shadow(
                 elevation = 6.dp,
                 shape = shape,
-                ambientColor = darkEdgeColor.copy(alpha = 0.45f),
-                spotColor = darkEdgeColor.copy(alpha = 0.6f)
+                ambientColor = darkEdgeColor.copy(alpha = 0.35f),
+                spotColor = darkEdgeColor.copy(alpha = 0.5f)
             )
             .clip(shape)
-            .background(darkEdgeColor) // Bagian bawah tebal 4dp untuk ilusi kedalaman 3D
-            .padding(bottom = 4.dp)   // Offset base plate 3D
+            .background(darkEdgeColor) // Bagian bawah tebal 4dp untuk kedalaman fisik 3D
+            .padding(bottom = 4.dp)   // Offset bevel 3D mechanical button
             .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 8.dp, bottomEnd = 8.dp))
             .background(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        baseColor.copy(alpha = 1f),
+                        baseColor.copy(alpha = 0.95f),
                         baseColor
                     )
                 )
             )
     ) {
-        // Baris mini-studs khas Lego di bagian paling atas
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .offset(y = (-3).dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(width = 12.dp, height = 4.dp)
-                    .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-                    .background(baseColor.copy(alpha = 0.85f))
-                    .border(0.5.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-            )
-            Box(
-                modifier = Modifier
-                    .size(width = 12.dp, height = 4.dp)
-                    .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-                    .background(baseColor.copy(alpha = 0.85f))
-                    .border(0.5.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-            )
-        }
-
-        // Highlight kilau halus di tepi atas
+        // Highlight kilau halus di tepi atas permukaan
         Box(
             modifier = Modifier
                 .matchParentSize()
@@ -104,7 +81,7 @@ fun LegoTile(
                 )
         )
 
-        // Konten teks chunk (Hiragana bersih / Kanji)
+        // Konten teks chunk (Aksara Kanji natural / Kana)
         val displayText = if (useKanji && chunk.textKanji.isNotBlank()) chunk.textKanji else chunk.textKana
         Text(
             text = displayText,
@@ -135,13 +112,6 @@ fun LegoPlaceholderSlot(
                 color = Color.Gray.copy(alpha = 0.35f),
                 shape = shape
             )
-            .background(Color.Gray.copy(alpha = 0.08f), shape = shape),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .size(width = 16.dp, height = 3.dp)
-                .background(Color.Gray.copy(alpha = 0.3f), CircleShape)
-        )
-    }
+            .background(Color.Gray.copy(alpha = 0.08f), shape = shape)
+    )
 }

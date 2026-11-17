@@ -36,8 +36,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -89,36 +87,12 @@ fun GrammarTestScreen(
     initialTab: Int = 0,
     onBack: () -> Unit
 ) {
-    var selectedTab by remember { mutableIntStateOf(initialTab) }
-
-    if (selectedTab == 1) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            TabRow(
-                selectedTabIndex = selectedTab,
-                containerColor = LocalObenkyouPalette.current.background,
-                contentColor = LocalObenkyouPalette.current.primary
-            ) {
-                Tab(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    text = { Text("Kenali Pola", fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Normal) }
-                )
-                Tab(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    text = { Text("Susun Kalimat", fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Normal) }
-                )
-            }
-            Box(modifier = Modifier.weight(1f)) {
-                ChunkingTestScreen(
-                    database = database,
-                    jlptLevel = jlptLevel,
-                    onBack = {
-                        if (initialTab == 1) onBack() else selectedTab = 0
-                    }
-                )
-            }
-        }
+    if (initialTab == 1) {
+        ChunkingTestScreen(
+            database = database,
+            jlptLevel = jlptLevel,
+            onBack = onBack
+        )
         return
     }
 
@@ -237,54 +211,35 @@ fun GrammarTestScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             topBar = {
-                Column {
-                    if (!session.finished) {
-                        QuizTopBar(
-                            title = "Tes Tata Bahasa",
-                            subtitle = if (categoryScope == "ALL" || categoryScope.isBlank()) "Acak • JLPT ${if (jlptLevel == 0) "Semua" else "N$jlptLevel"}"
-                            else "$categoryScope • N${if (jlptLevel == 0) "All" else jlptLevel}",
-                            score = session.score,
-                            errors = session.errors,
-                            currentIndex = session.index,
-                            totalQuestions = session.total,
-                            onBack = handleBack,
-                            streak = streak
-                        )
-                    } else {
-                        TopAppBar(
-                            title = {
-                                Text(
-                                    text = "Hasil Sesi Tes Tata Bahasa",
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = palette.textPrimary
-                                )
-                            },
-                            navigationIcon = {
-                                IconButton(onClick = { session.restart(); onBack() }) {
-                                    Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali", tint = palette.textPrimary)
-                                }
-                            },
-                            colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.background)
-                        )
-                    }
-
-                    TabRow(
-                        selectedTabIndex = selectedTab,
-                        containerColor = palette.background,
-                        contentColor = palette.primary
-                    ) {
-                        Tab(
-                            selected = selectedTab == 0,
-                            onClick = { selectedTab = 0 },
-                            text = { Text("Kenali Pola", fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Normal) }
-                        )
-                        Tab(
-                            selected = selectedTab == 1,
-                            onClick = { selectedTab = 1 },
-                            text = { Text("Susun Kalimat", fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Normal) }
-                        )
-                    }
+                if (!session.finished) {
+                    QuizTopBar(
+                        title = "Tes Tata Bahasa",
+                        subtitle = if (categoryScope == "ALL" || categoryScope.isBlank()) "Acak • JLPT ${if (jlptLevel == 0) "Semua" else "N$jlptLevel"}"
+                        else "$categoryScope • N${if (jlptLevel == 0) "All" else jlptLevel}",
+                        score = session.score,
+                        errors = session.errors,
+                        currentIndex = session.index,
+                        totalQuestions = session.total,
+                        onBack = handleBack,
+                        streak = streak
+                    )
+                } else {
+                    TopAppBar(
+                        title = {
+                            Text(
+                                text = "Hasil Sesi Tes Tata Bahasa",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.textPrimary
+                            )
+                        },
+                        navigationIcon = {
+                            IconButton(onClick = { session.restart(); onBack() }) {
+                                Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali", tint = palette.textPrimary)
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.background)
+                    )
                 }
             },
             bottomBar = {

@@ -194,7 +194,7 @@ Saat tombol kanan Bento Card Grammar ("Mulai Tes") diklik, pengguna diarahkan ke
      - `BottomAnswerDrawer` menampilkan pembahasan instan dan nuansa kalimatnya.
      - Terhubung langsung dengan sistem penguasaan `user_stats`, combo streak, dan XP engine.
    - **Mode 2: Tantangan Kyoben Generative AI (Live Gemini AI)**:
-     - Menggunakan `GeminiSenseiService.generateQuizQuestions` (Gemini 3.5 Flash-Lite) untuk meracik soal-soal percakapan baru secara *live* sesuai tema/level yang dipilih.
+     - Menggunakan `GeminiSenseiService.generateQuizQuestions` (Gemini 4 Hydrogen) untuk meracik soal-soal percakapan baru secara *live* sesuai tema/level yang dipilih.
      - Memberikan variasi soal tak terbatas dengan konteks cerita budaya atau percakapan nyata di Jepang.
 
 ---
