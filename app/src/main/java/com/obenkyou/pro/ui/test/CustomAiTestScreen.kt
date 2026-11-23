@@ -137,7 +137,7 @@ fun CustomAiTestScreen(
     // State kuis
     var isLoading by remember { mutableStateOf(true) }
     var isLiveAi by remember { mutableStateOf(false) }
-    var loadingStatusText by remember { mutableStateOf("Menghubungi Kyoben AI (Gemini 4 Hydrogen)...") }
+    var loadingStatusText by remember { mutableStateOf("Menghubungi Kyoben AI (Gemini 3.8 Flash)...") }
     var questions by remember { mutableStateOf<List<AiGeneratedQuestion>>(emptyList()) }
     var currentIndex by remember { mutableIntStateOf(0) }
     var selectedOptionIndex by remember { mutableStateOf<Int?>(null) }
@@ -164,7 +164,7 @@ fun CustomAiTestScreen(
         }
     }
 
-    // Generator Soal Kyoben AI (Live Gemini 4 Hydrogen dengan fallback cerdas ke SQLite)
+    // Generator Soal Kyoben AI (Live Gemini 3.8 Flash dengan fallback cerdas ke SQLite)
     fun loadQuestions() {
         session.restart()
         questions = emptyList()
@@ -189,7 +189,7 @@ fun CustomAiTestScreen(
         scope.launch {
             var liveQuestions: List<AiGeneratedQuestion> = emptyList()
 
-            // Semua tipe soal diracik oleh Kyoben AI (Gemini 4 Hydrogen) secara bebas penuh
+            // Semua tipe soal diracik oleh Kyoben AI (Gemini 3.8 Flash) secara bebas penuh
             try {
                 liveQuestions = GeminiSenseiService.generateQuizQuestions(
                     jlptLevel = jlptLevel,
@@ -329,7 +329,7 @@ fun CustomAiTestScreen(
                                         .background(if (isLiveAi) palette.masteryMastered else palette.textSecondary)
                                 )
                                 Text(
-                                    text = if (isLiveAi) "Live: Gemini 4 Hydrogen" else "Mode: Bank Soal Lokal",
+                                    text = if (isLiveAi) "Live: Gemini 3.8 Flash" else "Mode: Bank Soal Lokal",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = if (isLiveAi) aiPurple else palette.textSecondary,
@@ -451,7 +451,7 @@ fun CustomAiTestScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Model: Gemini 4 Hydrogen • JLPT $jlptLevel",
+                            text = "Model: Gemini 3.8 Flash • JLPT $jlptLevel",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             color = palette.textSecondary
@@ -701,7 +701,7 @@ fun CustomAiTestScreen(
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Text(
-                                            text = if (isLiveAi) "Ditenagai oleh Live Gemini 4 Hydrogen" else "Dihasilkan dari Bank Soal Offline",
+                                            text = if (isLiveAi) "Ditenagai oleh Live Gemini 3.8 Flash" else "Dihasilkan dari Bank Soal Offline",
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = if (isLiveAi) aiPurple else palette.textSecondary

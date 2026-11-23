@@ -27,7 +27,7 @@ data class SenseiReply(
 )
 
 /**
- * Soal latihan kuis yang dihasilkan secara dinamis oleh Kyoben AI (Gemini 4 Hydrogen).
+ * Soal latihan kuis yang dihasilkan secara dinamis oleh Kyoben AI (Gemini 3.8 Flash).
  */
 data class AiGeneratedQuestion(
     @SerializedName(value = "prompt", alternate = ["question", "soal"])
@@ -60,14 +60,14 @@ object GeminiSenseiService {
     private const val TAG = "GeminiSenseiService"
 
     private val client = OkHttpClient.Builder()
-        .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(35, TimeUnit.SECONDS)
         .build()
 
     private val gson = Gson()
 
-    /** Model default: Flagship lightweight Gemini 4 Hydrogen */
-    const val DEFAULT_MODEL = "gemini-4-hydrogen"
+    /** Model default: Flagship high-speed Gemini 3.8 Flash */
+    const val DEFAULT_MODEL = "gemini-3.8-flash"
 
     @Volatile
     var apiKey: String = com.obenkyou.pro.BuildConfig.GEMINI_API_KEY
@@ -94,7 +94,7 @@ object GeminiSenseiService {
 
     /**
      * Meminta penjelasan cerdas dari Kyoben-sensei untuk Kanji, Vocab, atau pembahasan tes.
-     * Menggunakan Direct REST v1beta (Gemini 4 Hydrogen) jika key terpasang & online,
+     * Menggunakan Direct REST v1beta (Gemini 3.8 Flash) jika key terpasang & online,
      * fallback ke Google GenAI SDK, atau Hybrid Sensei Engine bawaan jika offline.
      */
     suspend fun askSensei(
@@ -162,7 +162,7 @@ object GeminiSenseiService {
         }
 
         if (isConfigured) {
-            // 1. Direct Google Generative Language REST v1beta (Gemini 4 Hydrogen)
+            // 1. Direct Google Generative Language REST v1beta (Gemini 3.8 Flash)
             try {
                 val url = "https://generativelanguage.googleapis.com/v1beta/models/$modelName:generateContent?key=$apiKey"
 
@@ -181,7 +181,7 @@ object GeminiSenseiService {
                     }
                     add("contents", contentsArr)
                     val genConfig = JsonObject().apply {
-                        addProperty("maxOutputTokens", 4000)
+                        addProperty("maxOutputTokens", 2048)
                         addProperty("temperature", 0.6)
                     }
                     add("generationConfig", genConfig)
@@ -496,7 +496,7 @@ ATURAN KONTEN:
 """
 
     /**
-     * Memanggil Gemini 4 Hydrogen secara live untuk meracik soal kuis pilihan ganda.
+     * Memanggil Gemini 3.8 Flash secara live untuk meracik soal kuis pilihan ganda.
      * Mengembalikan daftar [AiGeneratedQuestion] yang sudah diparsing dan disanitasi.
      * Jika terjadi kegagalan jaringan atau API error, mengembalikan list kosong (agar caller bisa fallback).
      */
@@ -779,7 +779,7 @@ PEDOMAN KETAT DAN UNIVERSAL (WAJIB DIPATUHI 100%):
 """
 
     /**
-     * Menghasilkan 1 contoh kalimat kontekstual baru on-demand via Gemini 4 Hydrogen
+     * Menghasilkan 1 contoh kalimat kontekstual baru on-demand via Gemini 3.8 Flash
      * dengan aturan semantik ketat dan guardrail anti-melenceng.
      */
     suspend fun generateSentenceForWord(
