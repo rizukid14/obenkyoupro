@@ -1,5 +1,6 @@
 # Built application files
 *.apk
+!/Obenkyou Pro 1.1.0 Release.apk
 *.aar
 *.ap_
 *.aab

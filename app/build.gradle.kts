@@ -60,6 +60,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // Keep public release builds free of embedded local developer API keys
+            buildConfigField("String", "GEMINI_API_KEY", "\"\"")
             signingConfig = if (hasKeystore) {
                 signingConfigs.getByName("release")
             } else {
